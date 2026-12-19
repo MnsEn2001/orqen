@@ -20,7 +20,9 @@ import kotlinx.coroutines.launch
 
 internal typealias WorkspaceFolderLoader = suspend (String, String, String) -> List<WorkspaceEntry>?
 internal typealias WorkspaceTransferHandler =
-    suspend (String, String, Set<String>, String, WorkspaceTransfer.Mode) -> Boolean
+    suspend (String, String, Set<String>, String, WorkspaceTransfer.Mode, Boolean) -> WorkspaceTransferOutcome
+internal typealias WorkspaceDeleteHandler = suspend (String, String, Set<String>) -> Boolean
+internal enum class WorkspaceTransferOutcome { DONE, FAILED, MERGE_REQUIRED }
 
 internal data class FilesTransferAccess(
     val projectId: String,
@@ -28,6 +30,7 @@ internal data class FilesTransferAccess(
     val enabled: Boolean,
     val listFolders: WorkspaceFolderLoader,
     val transfer: WorkspaceTransferHandler,
+    val deleteSelection: WorkspaceDeleteHandler,
 )
 
 @Composable
@@ -46,6 +49,7 @@ internal fun WorkspaceTransferPicker(
     var children by remember { mutableStateOf<List<WorkspaceEntry>?>(null) }
     var running by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    var mergeReview by remember { mutableStateOf(false) }
     LaunchedEffect(folder, reload) {
         loading = true
         loadedPath = null
@@ -63,6 +67,44 @@ internal fun WorkspaceTransferPicker(
     val allAlreadyHere = paths.all { it.substringBeforeLast('/', "") == selectedFolder }
     val someAlreadyHere = paths.any { it.substringBeforeLast('/', "") == selectedFolder }
     val action = stringResource(if (mode == WorkspaceTransfer.Mode.MOVE) R.string.fm_transfer_move else R.string.fm_transfer_copy)
+    fun transfer(approved: Boolean) {
+        if (running || !access.enabled) return
+        mergeReview = false
+        running = true
+        onBusy(true)
+        scope.launch {
+            try {
+                when (access.transfer(access.projectId, access.rootPath, paths, selectedFolder, mode, approved)) {
+                    WorkspaceTransferOutcome.DONE -> onComplete()
+                    WorkspaceTransferOutcome.MERGE_REQUIRED -> mergeReview = true
+                    WorkspaceTransferOutcome.FAILED -> Unit
+                }
+            } finally {
+                running = false
+                onBusy(false)
+            }
+        }
+    }
+    if (mergeReview) {
+        AlertDialog(
+            onDismissRequest = { mergeReview = false },
+            title = { Text(stringResource(R.string.fm_transfer_merge_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(selectedFolder.ifEmpty { stringResource(R.string.fm_transfer_root) }, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(stringResource(R.string.fm_transfer_merge_explain))
+                    if (mode == WorkspaceTransfer.Mode.MOVE) Text(stringResource(R.string.fm_transfer_merge_move_hint))
+                }
+            },
+            confirmButton = {
+                Button(enabled = access.enabled, onClick = { transfer(true) }) {
+                    Text(stringResource(R.string.fm_transfer_merge_confirm))
+                }
+            },
+            dismissButton = { TextButton(onClick = { mergeReview = false }) { Text(stringResource(R.string.cancel)) } },
+        )
+        return
+    }
     AlertDialog(
         onDismissRequest = { if (!running) onDismiss() },
         title = { Text(stringResource(R.string.fm_transfer_pick_title, action)) },
@@ -117,28 +159,64 @@ internal fun WorkspaceTransferPicker(
                         )
                     }
                 }
-                Text(stringResource(R.string.fm_transfer_no_overwrite), style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.fm_transfer_conflict_ask), style = MaterialTheme.typography.bodySmall)
             }
         },
         confirmButton = {
             Button(
                 enabled = access.enabled && !running && !loading && loadedPath == selectedFolder && children != null && !allAlreadyHere,
+                onClick = { transfer(false) },
+            ) { Text(stringResource(R.string.fm_transfer_here, action)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, enabled = !running) { Text(stringResource(R.string.cancel)) }
+        },
+    )
+}
+
+@Composable
+internal fun WorkspaceBulkDeleteDialog(
+    access: FilesTransferAccess,
+    paths: Set<String>,
+    onBusy: (Boolean) -> Unit,
+    onDismiss: () -> Unit,
+    onComplete: () -> Unit,
+) {
+    var running by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    AlertDialog(
+        onDismissRequest = { if (!running) onDismiss() },
+        title = { Text(stringResource(R.string.fm_transfer_delete_title, paths.size)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.fm_transfer_delete_warning))
+                LazyColumn(Modifier.heightIn(max = 165.dp)) {
+                    items(paths.sorted(), key = { it }) { path ->
+                        Text(path, modifier = Modifier.padding(vertical = 4.dp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+                if (running) LinearProgressIndicator(Modifier.fillMaxWidth())
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss, enabled = !running) { Text(stringResource(R.string.cancel)) } },
+        confirmButton = {
+            Button(
                 onClick = {
                     running = true
                     onBusy(true)
                     scope.launch {
                         try {
-                            if (access.transfer(access.projectId, access.rootPath, paths, selectedFolder, mode)) onComplete()
+                            if (access.deleteSelection(access.projectId, access.rootPath, paths)) onComplete()
                         } finally {
                             running = false
                             onBusy(false)
                         }
                     }
                 },
-            ) { Text(stringResource(R.string.fm_transfer_here, action)) }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !running) { Text(stringResource(R.string.cancel)) }
+                enabled = access.enabled && !running && paths.isNotEmpty(),
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error,
+                    contentColor = MaterialTheme.colorScheme.onError),
+            ) { Text(stringResource(R.string.fm_transfer_delete_confirm)) }
         },
     )
 }

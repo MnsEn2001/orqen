@@ -206,6 +206,36 @@ class MainStartupRegressionTest {
             assertEquals("Other project's notes", otherFile.readText())
             assertEquals(1, vm.state.value.workspaceTransferRevisions[selected.id])
             assertNull(vm.state.value.workspaceTransferRevisions[active.id])
+            val uploaded = File(selectedRoot, "upload/art/logo.svg").apply { parentFile!!.mkdirs(); writeText("new art") }
+            val existing = File(selectedRoot, "art/logo.svg")
+            val kept = File(selectedRoot, "art/keep.txt").apply { writeText("keep") }
+            suspend fun <T> onMain(block: suspend () -> T): T {
+                val operation = async(start = CoroutineStart.UNDISPATCHED) { block() }
+                withTimeout(5000) {
+                    while (!operation.isCompleted) {
+                        shadowOf(Looper.getMainLooper()).idle()
+                        kotlinx.coroutines.delay(10)
+                    }
+                }
+                return operation.await()
+            }
+            val needsReview = onMain {
+                vm.transferWorkspaceWithReview(selected.id, "site", setOf("upload/art"), "", mode, false)
+            }
+            assertEquals(WorkspaceTransferOutcome.MERGE_REQUIRED, needsReview)
+            assertEquals("art asset", existing.readText())
+            assertTrue(uploaded.exists())
+            val merged = onMain {
+                vm.transferWorkspaceWithReview(selected.id, "site", setOf("upload/art"), "", mode, true)
+            }
+            assertEquals(WorkspaceTransferOutcome.DONE, merged)
+            assertEquals("new art", existing.readText())
+            assertEquals("keep", kept.readText())
+            assertFalse(uploaded.exists())
+            assertTrue(onMain { vm.deleteWorkspaceSelection(selected.id, "site", setOf("art", "audio")) })
+            assertFalse(existing.exists())
+            assertEquals("Other project's notes", otherFile.readText())
+            assertEquals(3, vm.state.value.workspaceTransferRevisions[selected.id])
         } finally {
             store.clear()
         }

@@ -6497,6 +6497,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     ) {
         val environment = mutableMapOf(
             "GIT_TERMINAL_PROMPT" to "0",
+            "LC_ALL" to "C",
             "GIT_LFS_SKIP_SMUDGE" to "1",
             "GH_PROMPT_DISABLED" to "1",
             "GH_NO_UPDATE_NOTIFIER" to "1",
@@ -6504,11 +6505,36 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val installed = installer.installedRuntime()
         var plan = GitClonePlan(url = url, branch = branch)
         var lastFailure: com.orqen.harness.runtime.GitFailure? = null
+        var missingBranchFailure: com.orqen.harness.runtime.GitFailure? = null
+        var emptyRetry = false
+        var degradedRetry = false
+        val guestPath = "/workspace/$guestSlug"
+        val plainGit = listOf("/usr/bin/git", "--literal-pathspecs", "-c", "safe.directory=$guestPath")
+        val gh = RuntimeInstaller.GITHUB_CLI_GUEST_PATH
+        val authenticatedGithubGit = plainGit + listOf("-c", "http.followRedirects=false",
+            "-c", "credential.helper=", "-c", "credential.https://github.com.helper=!$gh auth git-credential")
+        suspend fun execute(command: List<String>, isolatedHttps: Boolean = false): Pair<Int, String> {
+            output.writeText("")
+            val process = installer.process(
+                installed.proot, installed.rootfs, workspace,
+                if (isolatedHttps) environment + mapOf("GIT_CONFIG_GLOBAL" to "/dev/null",
+                    "GIT_CONFIG_NOSYSTEM" to "1", "GIT_ALLOW_PROTOCOL" to "https")
+                else environment, command,
+                guestWorkspacePath = guestPath, outputFile = output,
+                prepareAgentWorkspace = false, bindAgentBridge = false,
+            )
+            runCatching { process.outputStream.close() }
+            val exit = awaitClone(process, output)
+            return exit to output.readTailText(MAX_PROCESS_OUTPUT_BYTES).trim()
+        }
 
         // A remote that does not support partial clone or shallow history answers with an
         // explicit error; retry once with fewer advanced options instead of failing the import.
-        for (attempt in 0..1) {
-            val command = if (useGitHubCli && repositoryName != null) {
+        repeat(3) {
+            val command = if (emptyRetry) {
+                // Read the same checked GitHub origin over HTTPS, using the connected account.
+                authenticatedGithubGit + plan.arguments()
+            } else if (useGitHubCli && repositoryName != null) {
                 buildList {
                     addAll(
                         listOf(
@@ -6522,34 +6548,42 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     plan.branch?.takeIf(String::isNotBlank)?.let { addAll(listOf("--branch", it)) }
                 }
             } else {
-                listOf("/usr/bin/git", "--literal-pathspecs") + plan.arguments()
+                plainGit + plan.arguments()
             }
 
-            val process = installer.process(
-                installed.proot,
-                installed.rootfs,
-                workspace,
-                environment,
-                command,
-                guestWorkspacePath = "/workspace/$guestSlug",
-                outputFile = output,
-                prepareAgentWorkspace = false,
-                bindAgentBridge = false,
-            )
-            runCatching { process.outputStream.close() }
+            val (exit, details) = execute(command, isolatedHttps = emptyRetry)
+            if (exit == 0) {
+                if (!emptyRetry) return
+                val metadata = workspace.toPath().resolve(".git")
+                if (Files.isDirectory(metadata, java.nio.file.LinkOption.NOFOLLOW_LINKS) &&
+                    com.orqen.harness.runtime.bindEmptyCloneHead(checkNotNull(branch)) { execute(plainGit + it, isolatedHttps = true) }) return
+                throw IllegalStateException(checkNotNull(missingBranchFailure).message)
+            }
 
-            val exit = awaitClone(process, output)
-            if (exit == 0) return
-
-            val details = output.readTailText(MAX_PROCESS_OUTPUT_BYTES).trim()
             val failure = GitFailureClassifier.classify(exit, details, timedOut = exit == CLONE_TIMEOUT_EXIT)
             lastFailure = failure
-            val unsupported = attempt == 0 &&
+            val canTryEmpty = !emptyRetry && useGitHubCli && repositoryName != null &&
+                com.orqen.harness.cloud.cleanPushRepository(url)?.equals(repositoryName, ignoreCase = true) == true &&
+                com.orqen.harness.runtime.mayRetryUnbornClone(branch, details)
+            if (canTryEmpty) {
+                workspace.listFiles()?.forEach(::safeDeleteProjectTree)
+                // A branchless clone can omit tag-only refs with an unborn remote HEAD. Require
+                // Git's explicit "no matching refs" exit, not a transport or authentication error.
+                val probe = execute(authenticatedGithubGit + com.orqen.harness.runtime.emptyCloneProbeArguments(url),
+                    isolatedHttps = true)
+                if (!com.orqen.harness.runtime.provedNoAdvertisedGitRefs(probe))
+                    throw IllegalStateException(failure.message)
+                missingBranchFailure = failure
+                emptyRetry = true
+                plan = GitClonePlan(url = url, branch = null, depth = 1, partial = false, singleBranch = false, tags = true)
+                return@repeat
+            }
+            val unsupported = !emptyRetry && !degradedRetry &&
                 ("filter" in failure.detail.lowercase() || "shallow" in failure.detail.lowercase() ||
                     "depth" in failure.detail.lowercase() || "partial" in failure.detail.lowercase())
-            if (!unsupported) break
-            // The degraded attempt starts from a clean directory: git refuses to clone into one
-            // that already has a half-written `.git`.
+            if (!unsupported) throw IllegalStateException(failure.message)
+            degradedRetry = true
+            // Git refuses to clone into a half-written checkout.
             workspace.listFiles()?.forEach(::safeDeleteProjectTree)
             plan = plan.degraded(failure.detail)
         }
@@ -10397,29 +10431,42 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     internal suspend fun transferWorkspaceEntries(
         projectId: String, expectedRoot: String, selection: Set<String>, destination: String, mode: WorkspaceTransfer.Mode,
-    ): Boolean = viewModelScope.async {
-        val project = visibleTransferProject(projectId, expectedRoot) ?: return@async false
+    ): Boolean = mutateWorkspaceSelection(projectId, expectedRoot, selection, destination, mode, false, false) ==
+        WorkspaceTransferOutcome.DONE
+
+    internal suspend fun transferWorkspaceWithReview(
+        projectId: String, expectedRoot: String, selection: Set<String>, destination: String,
+        mode: WorkspaceTransfer.Mode, mergeApproved: Boolean,
+    ): WorkspaceTransferOutcome =
+        mutateWorkspaceSelection(projectId, expectedRoot, selection, destination, mode, true, mergeApproved)
+
+    internal suspend fun deleteWorkspaceSelection(projectId: String, expectedRoot: String, selection: Set<String>): Boolean =
+        mutateWorkspaceSelection(projectId, expectedRoot, selection, "", null, false, false) == WorkspaceTransferOutcome.DONE
+
+    private suspend fun mutateWorkspaceSelection(
+        projectId: String, expectedRoot: String, selection: Set<String>, destination: String,
+        mode: WorkspaceTransfer.Mode?, reportMerge: Boolean, mergeApproved: Boolean,
+    ): WorkspaceTransferOutcome = viewModelScope.async {
+        val project = visibleTransferProject(projectId, expectedRoot) ?: return@async WorkspaceTransferOutcome.FAILED
         val lock = workspaceUploadLocks.getOrPut(projectId) { kotlinx.coroutines.sync.Mutex() }
         val current = state.value
         if (projectHasLiveWork(projectId, current) ||
             (current.activeProject?.id == projectId && current.projectExportRunning) || !lock.tryLock()
         ) {
             _state.update { it.copy(toastMessage = str(R.string.fm_busy)) }
-            return@async false
+            return@async WorkspaceTransferOutcome.FAILED
         }
         if (!scopedFilesPublishing.add(projectId)) {
             lock.unlock()
             _state.update { it.copy(toastMessage = str(R.string.fm_busy)) }
-            return@async false
+            return@async WorkspaceTransferOutcome.FAILED
         }
         val result = try {
             withContext(Dispatchers.IO) {
                 val task = currentCoroutineContext()
                 runCatching {
                     val binding = manualTransferWorkspace(project) ?: throw WorkspaceTransfer.Rejected(WorkspaceTransfer.Problem.UNAVAILABLE)
-                    WorkspaceTransfer.run(binding.root, selection, destination, mode,
-                        check = { task.ensureActive() }, fallbackKey = ::workspaceTransferInode,
-                    ) {
+                    val guard = {
                         check(state.value.projects.any { it.id == projectId && it.rootPath == expectedRoot } &&
                             state.value.deletingProjectId != projectId && manualTransferWorkspace(project) == binding) {
                             str(R.string.fm_protected)
@@ -10428,6 +10475,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             str(R.string.fm_busy)
                         }
                     }
+                    if (mode == null) WorkspaceTransfer.delete(binding.root, selection,
+                        check = { task.ensureActive() }, fallbackKey = ::workspaceTransferInode, beforeWrite = guard)
+                    else WorkspaceTransfer.run(binding.root, selection, destination, mode,
+                        check = { task.ensureActive() }, fallbackKey = ::workspaceTransferInode,
+                        reportMerge = reportMerge, mergeApproved = mergeApproved, beforePublish = guard)
                 }.onFailure { if (it is CancellationException) throw it }
             }
         } finally {
@@ -10437,6 +10489,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val count = result.getOrNull()
         val failure = result.exceptionOrNull()
         val rejection = failure as? WorkspaceTransfer.Rejected
+        if (rejection?.problem == WorkspaceTransfer.Problem.MERGE_REQUIRED) return@async WorkspaceTransferOutcome.MERGE_REQUIRED
         if (count != null || rejection?.problem == WorkspaceTransfer.Problem.RECOVERY) {
             folderMetadataCache.keys.removeAll { it.startsWith("$projectId:") }
             touchProject(projectId)
@@ -10456,12 +10509,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             WorkspaceTransfer.Problem.INSIDE_SELECTION -> str(R.string.fm_transfer_inside)
             WorkspaceTransfer.Problem.SAME_FOLDER -> str(R.string.fm_transfer_same_folder)
             WorkspaceTransfer.Problem.UNAVAILABLE -> str(R.string.fm_transfer_unavailable)
+            WorkspaceTransfer.Problem.MERGE_REQUIRED -> str(R.string.fm_transfer_merge_title)
             WorkspaceTransfer.Problem.RECOVERY -> str(R.string.fm_transfer_recovery)
             null -> if (count == null) str(R.string.fm_failed, str(R.string.fm_transfer_io_failed)) else
-                str(if (mode == WorkspaceTransfer.Mode.MOVE) R.string.fm_transfer_moved else R.string.fm_transfer_copied, count)
+                str(when {
+                    mode == null -> R.string.fm_transfer_deleted
+                    mergeApproved -> R.string.fm_transfer_merged
+                    mode == WorkspaceTransfer.Mode.MOVE -> R.string.fm_transfer_moved
+                    else -> R.string.fm_transfer_copied
+                }, count)
         }
         _state.update { it.copy(toastMessage = message) }
-        count != null
+        if (count != null) WorkspaceTransferOutcome.DONE else WorkspaceTransferOutcome.FAILED
     }.await()
 
     internal suspend fun uploadSelectionToWorkspace(

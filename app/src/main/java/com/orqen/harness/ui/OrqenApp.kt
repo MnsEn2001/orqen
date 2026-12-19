@@ -615,7 +615,8 @@ fun OrqenApp(viewModel: MainViewModel = viewModel(), holdStartupBrand: Boolean =
             onManageRepository = viewModel::showCloudRepositoryForProject,
             onUploadSelectionToWorkspace = viewModel::uploadSelectionToWorkspace,
             listTransferFolders = viewModel::workspaceTransferFolders,
-            onTransferFiles = viewModel::transferWorkspaceEntries,
+            onTransferFiles = viewModel::transferWorkspaceWithReview,
+            onDeleteSelectedFiles = viewModel::deleteWorkspaceSelection,
             onCancelFilesPush = viewModel::cancelParallelFilesPush,
             onConfirmFilesPush = viewModel::confirmParallelFilesPush,
             listDirectory = viewModel::parallelDirectory,
@@ -673,7 +674,8 @@ fun OrqenApp(viewModel: MainViewModel = viewModel(), holdStartupBrand: Boolean =
                 onDeleteWorkspaceEntry = viewModel::deleteWorkspaceEntry,
                 onUploadSelectionToWorkspace = viewModel::uploadSelectionToWorkspace,
                 listTransferFolders = viewModel::workspaceTransferFolders,
-                onTransferFiles = viewModel::transferWorkspaceEntries,
+                onTransferFiles = viewModel::transferWorkspaceWithReview,
+                onDeleteSelectedFiles = viewModel::deleteWorkspaceSelection,
                 onShareWorkspaceFile = viewModel::shareWorkspaceFile,
                 onSurveyWorkspaceEntry = viewModel::surveyWorkspaceEntry,
                 onSaveWorkspaceFileCopy = viewModel::saveWorkspaceFileCopy,
@@ -5189,6 +5191,7 @@ private fun ConcurrentProjectChatScreen(
     onUploadSelectionToWorkspace: WorkspaceUploadHandler,
     listTransferFolders: WorkspaceFolderLoader,
     onTransferFiles: WorkspaceTransferHandler,
+    onDeleteSelectedFiles: WorkspaceDeleteHandler,
     onCancelFilesPush: (String, String) -> Unit,
     onConfirmFilesPush: (String, String, String) -> Unit,
     listDirectory: suspend (String, String) -> List<WorkspaceEntry>,
@@ -5412,7 +5415,7 @@ private fun ConcurrentProjectChatScreen(
                         transferAccess = FilesTransferAccess(
                             project.id, project.rootPath,
                             parallel?.running != true && state.filesPushByProject[project.id]?.busy != true,
-                            listTransferFolders, onTransferFiles,
+                            listTransferFolders, onTransferFiles, onDeleteSelectedFiles,
                         ),
                         transferRevision = state.workspaceTransferRevisions[project.id] ?: 0,
                         push = state.filesPushByProject[project.id],
@@ -5666,6 +5669,7 @@ private fun WorkspaceScreen(
     onUploadSelectionToWorkspace: WorkspaceUploadHandler,
     listTransferFolders: WorkspaceFolderLoader,
     onTransferFiles: WorkspaceTransferHandler,
+    onDeleteSelectedFiles: WorkspaceDeleteHandler,
     onShareWorkspaceFile: (String) -> Unit,
     onSurveyWorkspaceEntry: (String, Boolean) -> Unit,
     onSaveWorkspaceFileCopy: (String, Uri) -> Unit,
@@ -6403,7 +6407,7 @@ private fun WorkspaceScreen(
                         FilesTransferAccess(project.id, project.rootPath,
                             !state.isRunning && !state.projectTerminalRunning && !state.androidBuildRunning &&
                                 !state.projectExportRunning && state.filesPushByProject[project.id]?.busy != true,
-                            listTransferFolders, onTransferFiles)
+                            listTransferFolders, onTransferFiles, onDeleteSelectedFiles)
                     },
                     onCreateEntry = onCreateWorkspaceEntry,
                     onRenameEntry = onRenameWorkspaceEntry,
@@ -7650,9 +7654,11 @@ private fun FilesTab(
     var transferPaths by remember(transferKey) { mutableStateOf(emptySet<String>()) }
     var transferMode by remember(transferKey) { mutableStateOf<WorkspaceTransfer.Mode?>(null) }
     var transferRunning by remember(transferKey) { mutableStateOf(false) }
+    var deleteSelectionReview by remember(transferKey) { mutableStateOf<Set<String>?>(null) }
     var rangeAnchor by remember(transferKey) { mutableStateOf<String?>(null) }
     fun cancelTransferSelection() {
         transferMode = null
+        deleteSelectionReview = null
         transferPaths = emptySet()
         rangeAnchor = null
         transferSelectionMode = false
@@ -7665,6 +7671,12 @@ private fun FilesTab(
         }
     }
     if (transferAccess != null) {
+        deleteSelectionReview?.let { paths ->
+            WorkspaceBulkDeleteDialog(
+                transferAccess.copy(enabled = transferAccess.enabled && !folderUploadBusy), paths,
+                { transferRunning = it }, { deleteSelectionReview = null }, ::cancelTransferSelection,
+            )
+        }
         transferMode?.let { mode ->
             WorkspaceTransferPicker(
                 transferAccess.copy(enabled = transferAccess.enabled && !folderUploadBusy),
@@ -7724,7 +7736,7 @@ private fun FilesTab(
     val fileListState = rememberLazyListState()
     val transferSelectionAvailable = transferAccess?.enabled == true && !transferRunning && !folderUploadBusy
     val dragModifier = workspaceRangeDrag(
-        enabled = transferSelectionMode && transferSelectionAvailable && transferMode == null,
+        enabled = transferSelectionMode && transferSelectionAvailable && transferMode == null && deleteSelectionReview == null,
         projectKey = transferKey, list = fileListState, ordered = displayedPaths, selected = transferPaths,
         onSelected = { transferPaths = it },
     )
@@ -7920,6 +7932,12 @@ private fun FilesTab(
                         }
                         Button(enabled = enabled, onClick = { transferMode = WorkspaceTransfer.Mode.MOVE }) {
                             Text(stringResource(R.string.fm_transfer_move))
+                        }
+                        IconButton(
+                            onClick = { deleteSelectionReview = WorkspaceTransfer.topLevel(transferPaths) }, enabled = enabled,
+                        ) {
+                            Icon(Icons.Default.Delete, stringResource(R.string.fm_transfer_delete_action),
+                                tint = if (enabled) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                     Text(stringResource(R.string.fm_transfer_drag_hint), style = MaterialTheme.typography.bodySmall)

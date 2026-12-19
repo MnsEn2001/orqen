@@ -1,5 +1,10 @@
 # ปัญหาที่พบ / Known issues
 
+## 1.2.51
+- ก่อนหน้านี้เลือกหลายรายการเพื่อลบไม่ได้และย้ายข้อมูลจากโฟลเดอร์อัปโหลดไปวางทับโครงสร้างเดิมไม่ได้ รุ่นนี้มีรีวิวก่อนลบ และขออนุมัติแยกก่อนรวมไฟล์ชื่อซ้ำ
+- การชนกันของไฟล์กับโฟลเดอร์และพาธที่ถูกป้องกันยังหยุดงานก่อนทำการเปลี่ยนแปลง ไม่มีการหมุนพฤติกรรมลบเป็นการพุช Git และการย้อนกลับไม่รับประกันเมื่อโปรเซสถูกฆ่า
+- Previously, Git clone with an explicit default branch failed when a remote repository had no commits. The bounded fallback verifies no HEAD or refs before linking that exact unborn branch; the public URL path remains a regular branchless clone.
+
 ## 1.2.50
 - 1.2.49 compared creation time as part of directory identity. On a filesystem reporting mutable change time there, the first move (or copy staging) could invalidate the root even though the folder was not replaced. Stable file keys (Android device/inode fallback) now distinguish self-mutations from a real replacement. Tested using simulated mutable directory timestamps; personal handset filesystem and gestures not verified.
 

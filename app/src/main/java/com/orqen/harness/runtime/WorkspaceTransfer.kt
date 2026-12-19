@@ -8,11 +8,11 @@ import java.nio.file.StandardOpenOption.READ
 import java.nio.file.StandardOpenOption.WRITE
 import java.nio.file.attribute.BasicFileAttributes
 
-/** User-initiated filesystem transfer. Neither mode replaces or merges an existing entry. */
+/** Explicit local owner operations. Replacing existing content requires a separately confirmed merge. */
 internal object WorkspaceTransfer {
     enum class Mode { COPY, MOVE }
     enum class Problem {
-        UNAVAILABLE, PROTECTED, MISSING, UNSAFE, CHANGED, SAME_FOLDER, INSIDE_SELECTION, COLLISION, RECOVERY,
+        UNAVAILABLE, PROTECTED, MISSING, UNSAFE, CHANGED, SAME_FOLDER, INSIDE_SELECTION, COLLISION, MERGE_REQUIRED, RECOVERY,
     }
     class Rejected(val problem: Problem, val entry: String = "", cause: Exception? = null) :
         IllegalStateException(problem.name, cause)
@@ -110,6 +110,8 @@ internal object WorkspaceTransfer {
         check: () -> Unit = {},
         readAttributes: (Path) -> BasicFileAttributes = ::attributes,
         fallbackKey: (Path) -> Any? = { null },
+        reportMerge: Boolean = false,
+        mergeApproved: Boolean = false,
         beforePublish: () -> Unit = {},
     ): Int {
         if (selection.isEmpty()) throw Rejected(Problem.UNAVAILABLE)
@@ -138,10 +140,11 @@ internal object WorkspaceTransfer {
         if (entries.isEmpty()) throw Rejected(Problem.SAME_FOLDER)
         val targets = entries.map { parent.resolve(it.path.fileName) }
         val names = mutableSetOf<Path>()
-        targets.forEach { target ->
-            if (!names.add(target) || Files.exists(target, NOFOLLOW_LINKS)) {
-                throw Rejected(Problem.COLLISION, target.fileName.toString())
-            }
+        val conflicts = targets.filter { target ->
+            if (!names.add(target)) throw Rejected(Problem.COLLISION, target.fileName.toString())
+            if (entries.any { e -> e.path.startsWith(target) || target.startsWith(e.path) })
+                throw Rejected(Problem.INSIDE_SELECTION, relative(root, target))
+            Files.exists(target, NOFOLLOW_LINKS)
         }
         fun guard() {
             check()
@@ -151,6 +154,22 @@ internal object WorkspaceTransfer {
             }
         }
         guard()
+        if (conflicts.isNotEmpty()) {
+            val first = conflicts.first()
+            if (!reportMerge && !mergeApproved) throw Rejected(Problem.COLLISION, first.fileName.toString())
+            // Reject file/folder mismatches and unsafe existing entries before offering replacement.
+            for (target in conflicts) {
+                val rel = relative(root, target)
+                requireOwnerPath(rel)
+                val prior = snapshot(existingPath(root, rel))
+                val from = entries[targets.indexOf(target)].stamp
+                if (prior.identity.directory != from.identity.directory ||
+                    prior.identity.regularFile != from.identity.regularFile)
+                    throw Rejected(Problem.COLLISION, rel)
+            }
+            if (!mergeApproved) throw Rejected(Problem.MERGE_REQUIRED, first.fileName.toString())
+            return merge(root, entries, targets, parent, mode, check, ::snapshot, ::guard)
+        }
         val stage = if (mode == Mode.COPY) Files.createTempDirectory(parent, STAGE_PREFIX) else null
         val published = mutableListOf<Pair<Path, Path>>()
         var retainStage = false
@@ -222,6 +241,219 @@ internal object WorkspaceTransfer {
             ) runCatching { Files.walk(stage).use { paths ->
                 paths.sorted(Comparator.reverseOrder()).forEach { Files.deleteIfExists(it) }
             } }
+        }
+    }
+
+    private fun relative(root: Path, path: Path): String =
+        root.relativize(path).joinToString("/") { it.toString() }
+
+    private fun validateTree(root: Path, source: Path, destination: Path?, check: () -> Unit) {
+        Files.walk(source).use { stream ->
+            val paths = stream.iterator()
+            while (paths.hasNext()) {
+                check()
+                val item = paths.next()
+                val rel = relative(root, item)
+                requireOwnerPath(rel)
+                val checked = existingPath(root, rel)
+                if (!Files.isDirectory(checked, NOFOLLOW_LINKS) && !Files.isRegularFile(checked, NOFOLLOW_LINKS))
+                    throw Rejected(Problem.UNSAFE, rel)
+                if (destination != null) requireOwnerPath(relative(root, destination.resolve(source.relativize(item))))
+            }
+        }
+    }
+
+    private data class MergeWrite(
+        val index: Int, val suffix: Path, val target: Path, val sourceStamp: Stamp,
+        val parent: Identity, val old: Stamp?, val equal: Boolean,
+    )
+
+    /** Use same-workspace renames as an undo journal. Nothing untouched under the old tree
+     * is deleted. Type conflicts/symlinks fail before moving the first source. */
+    private fun merge(
+        root: Path, entries: List<Entry>, targets: List<Path>, parent: Path, mode: Mode,
+        check: () -> Unit, snapshot: (Path) -> Stamp, guard: () -> Unit,
+    ): Int {
+        val writes = mutableListOf<MergeWrite>()
+        val mergedDirectories = linkedMapOf<Path, Identity>()
+        fun plan(index: Int, source: Path, target: Path) {
+            check()
+            val rel = relative(root, target)
+            val parentIdentity = snapshot(existingPath(root, relative(root, target.parent))).identity
+            val stamp = snapshot(existingPath(root, relative(root, source)))
+            val old = if (Files.exists(target, NOFOLLOW_LINKS)) snapshot(existingPath(root, rel)) else null
+            if (old != null && (stamp.identity.directory != old.identity.directory ||
+                    stamp.identity.regularFile != old.identity.regularFile)) throw Rejected(Problem.COLLISION, rel)
+            if (old != null && stamp.identity.directory) {
+                mergedDirectories[target] = old.identity
+                Files.newDirectoryStream(source).use { children ->
+                    for (child in children) plan(index, child, target.resolve(child.fileName))
+                }
+            } else {
+                val equal = old != null && stamp.attrs.size() == old.attrs.size() && equalFileData(source, target, check)
+                if (!stamp.sameSource(snapshot(source)) || (old != null && !old.sameSource(snapshot(target))))
+                    throw Rejected(Problem.CHANGED, rel)
+                writes += MergeWrite(index, entries[index].path.relativize(source), target, stamp, parentIdentity, old, equal)
+            }
+        }
+        entries.forEachIndexed { index, entry ->
+            validateTree(root, entry.path, targets[index], check)
+            plan(index, entry.path, targets[index])
+        }
+        guard()
+        return stagedOperation(root, parent) { stage, rename ->
+            val payload = Files.createDirectory(stage.resolve("incoming"))
+            val backups = Files.createDirectory(stage.resolve("previous"))
+            entries.forEachIndexed { i, entry ->
+                guard()
+                val from = existingPath(root, entry.relative)
+                if (!entry.stamp.sameSource(snapshot(from))) throw Rejected(Problem.CHANGED, entry.relative)
+                val staged = payload.resolve(i.toString())
+                if (mode == Mode.MOVE) rename(from, staged) else {
+                    Files.walk(from).use { tree ->
+                        val paths = tree.iterator()
+                        while (paths.hasNext()) {
+                            check()
+                            val item = paths.next()
+                            val rel = relative(root, item)
+                            requireOwnerPath(rel)
+                            val current = snapshot(existingPath(root, rel))
+                            val to = staged.resolve(from.relativize(item))
+                            if (current.identity.directory) Files.createDirectory(to)
+                            else if (current.identity.regularFile) copyFile(item, to, current, check, snapshot)
+                            else throw Rejected(Problem.UNSAFE, rel)
+                        }
+                    }
+                }
+            }
+            mergedDirectories.forEach { (folder, identity) ->
+                val rel = relative(root, folder)
+                if (snapshot(existingPath(root, rel)).identity != identity) throw Rejected(Problem.CHANGED, rel)
+            }
+            writes.forEachIndexed { index, write ->
+                guard()
+                val rel = relative(root, write.target)
+                val targetParent = existingPath(root, relative(root, write.target.parent))
+                if (snapshot(targetParent).identity != write.parent) throw Rejected(Problem.CHANGED, rel)
+                val present = Files.exists(write.target, NOFOLLOW_LINKS)
+                if (present != (write.old != null) || (present &&
+                        !checkNotNull(write.old).sameSource(snapshot(existingPath(root, rel)))))
+                    throw Rejected(Problem.CHANGED, rel)
+                val staged = payload.resolve(write.index.toString()).resolve(write.suffix)
+                val current = snapshot(existingPath(root, relative(root, staged)))
+                // Copies have a new inode; moves must retain the original.
+                if (mode == Mode.MOVE && !write.sourceStamp.sameSource(current)) throw Rejected(Problem.CHANGED, rel)
+                if (mode == Mode.COPY) {
+                    val original = entries[write.index].path.resolve(write.suffix)
+                    if (!write.sourceStamp.sameSource(snapshot(existingPath(root, relative(root, original)))) ||
+                        current.attrs.isRegularFile && write.sourceStamp.attrs.size() != current.attrs.size())
+                        throw Rejected(Problem.CHANGED, rel)
+                }
+                if (!write.equal) {
+                    if (present) rename(write.target, backups.resolve(index.toString()))
+                    rename(staged, write.target)
+                }
+            }
+            entries.size
+        }
+    }
+
+    private fun equalFileData(a: Path, b: Path, check: () -> Unit): Boolean {
+        fun fill(input: java.io.InputStream, bytes: ByteArray): Int {
+            var offset = 0
+            while (offset < bytes.size) {
+                check()
+                val n = input.read(bytes, offset, bytes.size - offset)
+                if (n < 0) break
+                offset += n
+            }
+            return offset
+        }
+        val x = ByteArray(128 * 1024)
+        val y = ByteArray(x.size)
+        Files.newInputStream(a, READ, NOFOLLOW_LINKS).use { first ->
+            Files.newInputStream(b, READ, NOFOLLOW_LINKS).use { second ->
+                while (true) {
+                    val n = fill(first, x)
+                    if (fill(second, y) != n) return false
+                    for (i in 0 until n) if (x[i] != y[i]) return false
+                    if (n < x.size) return true
+                }
+            }
+        }
+    }
+
+    /** The caller must confirm a review of the selected entries. Deletion is local only. */
+    fun delete(
+        root: Path, selection: Set<String>, check: () -> Unit = {},
+        fallbackKey: (Path) -> Any? = { null }, beforeWrite: () -> Unit = {},
+    ): Int {
+        if (selection.isEmpty()) throw Rejected(Problem.UNAVAILABLE)
+        selection.forEach {
+            if (it.isEmpty()) throw Rejected(Problem.UNSAFE)
+            requireOwnerPath(it)
+        }
+        fun identity(path: Path): Any = attributes(path).fileKey() ?: fallbackKey(path)
+            ?: throw Rejected(Problem.UNAVAILABLE)
+        val canonical = destinationOrThrow(root, "")
+        val rootKey = identity(canonical)
+        val entries = topLevel(selection).map { rel ->
+            val path = existingPath(root, rel)
+            validateTree(root, path, null, check)
+            path to identity(path)
+        }
+        fun guard() {
+            check(); beforeWrite()
+            if (identity(destinationOrThrow(root, "")) != rootKey) throw Rejected(Problem.CHANGED)
+        }
+        guard()
+        return stagedOperation(root, root) { stage, rename ->
+            entries.forEachIndexed { i, (path, key) ->
+                guard()
+                val rel = relative(root, path)
+                if (identity(existingPath(root, rel)) != key) throw Rejected(Problem.CHANGED, rel)
+                rename(path, stage.resolve(i.toString()))
+            }
+            entries.size
+        }
+    }
+
+    private fun stagedOperation(
+        root: Path, parent: Path, operation: (Path, (Path, Path) -> Unit) -> Int,
+    ): Int {
+        val stage = Files.createTempDirectory(parent, STAGE_PREFIX)
+        val journal = mutableListOf<Pair<Path, Path>>()
+        var retain = false
+        var committed = false
+        try {
+            val count = operation(stage) { from, to ->
+                existingPath(root, relative(root, from))
+                existingPath(root, relative(root, to.parent))
+                Files.move(from, to)
+                journal += from to to
+            }
+            committed = true
+            return count
+        } catch (failure: Exception) {
+            for ((from, to) in journal.asReversed()) {
+                if (runCatching {
+                    existingPath(root, relative(root, from.parent))
+                    existingPath(root, relative(root, to))
+                    Files.move(to, from)
+                }.isFailure) retain = true
+            }
+            if (retain) throw Rejected(Problem.RECOVERY, "", failure)
+            throw failure
+        } finally {
+            if (!retain) {
+                val removed = runCatching {
+                    existingPath(root, relative(root, stage))
+                    Files.walk(stage).use { paths ->
+                        paths.sorted(Comparator.reverseOrder()).forEach { Files.deleteIfExists(it) }
+                    }
+                }.isSuccess
+                if (committed && !removed) throw Rejected(Problem.RECOVERY)
+            }
         }
     }
 

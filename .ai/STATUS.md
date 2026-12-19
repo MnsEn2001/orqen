@@ -1,5 +1,10 @@
 # สถานะล่าสุด / Current status
 
+## 1.2.51 — ลบหลายรายการและอัปเดตไฟล์ชื่อซ้ำ
+- เลือกหลายรายการจากแท็บไฟล์แล้วเปิดรายการยืนยันก่อนลบถาวร
+- ย้ายหรือคัดลอกเข้าสู่ root หรือโฟลเดอร์อื่นได้ หากชนชื่อจะขออนุมัติรวมโฟลเดอร์และแก้เฉพาะไฟล์ที่เปลี่ยน ไม่ลบไฟล์เดิมที่ไม่มีในชุดใหม่
+- โคลนรีโป GitHub ว่างได้ก่อนมี commit แรก แล้วเพิ่มไฟล์ในแท็บไฟล์และ Commit & Push ด้วยตัวเอง
+
 ## 1.2.50 — ย้ายเป็นชุดและลากเพื่อเลือก
 - Fix a false destination-replaced error after moving an item to root on filesystems with mutable directory timestamps. Pin the directory by its stable identity instead.
 - In Files → เลือกหลายรายการ, drag the handle on the right to select a range; it follows the list across scrolling. Long press and select-shown are alternative controls.

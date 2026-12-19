@@ -1,5 +1,13 @@
 # หลักฐานและรายงาน / Verification
 
+## 1.2.51 — Batch delete, confirmed updates and unborn Git branch
+- Host JVM: 30 file/range tests passed. Coverage includes refusal to modify without merge approval, changed/identical/new files, preservation of destination-only content, conflicting types, staging rollback, and protected paths during batch deletion.
+- AAPT2 compiled 40 transfer strings in both languages. Android online ARM64 assembly and lint-vital passed. 51 filtered Android release unit tests passed with no failures, errors or skips: EmptyGitCloneTest (6), MainStartupRegressionTest (6), WorkspaceRangeSelectionTest (4), WorkspaceTransferTest (26), WorkspaceUploadTest (9).
+- Android API 36 Robolectric verifies the real project-scoped move → review → merge → delete path while a different project remains untouched. Local bare Git fixtures test the empty-clone path and first Commit & Push, including rejection of a missing branch on a nonempty repo. No real GitHub push, credential change or workflow dispatch occurred.
+- Signed Orqen 1.2.51 (2154), com.orqen.harness, ARM64, same pinned certificate; checked v1/v2/v3 APK signing, 16 KiB alignment, ZIP CRC and extracted APK hash.
+- APK SHA-256: `50b26acb320eb7cf57e382feb820f9a4539313d72a72d025f991b69923cf2f53`. APK ZIP (46,285,162 bytes) SHA-256: `52e78978bcb0867f18cbc20270f1f65248aeed8b0091241bbbb6791e5e9030f0`.
+- Not tested on a real handset or live GitHub account. No app data migration. Abrupt process death during file changes remains outside rollback guarantees.
+
 ## 1.2.50 — Batch move and range selection
 - Host JVM: 22 focused tests passed (transfer and range). Simulated a filesystem with a mutable reported creation time: moved three folders into root despite its timestamp changing; copied two files through staging with injected device/inode identity when the regular file key was unavailable. Replacing a destination with a new directory still failed before any publication. Range tests check either direction, shrinking, skipping reserved entries, and collapsing folder descendants.
 - AAPT2 compiled matching English/Thai resources (29 string keys). Android online ARM64 assembly and lint-vital passed; 37 targeted release tests passed (18 WorkspaceTransfer, 4 WorkspaceRangeSelection, 9 WorkspaceUpload, 6 MainStartupRegression; no skipped tests). The real ViewModel entry-point fixture moved two folders and two files to root in the visible project while a different project remained untouched on API 36 Robolectric.

@@ -268,6 +268,108 @@ class WorkspaceTransferTest {
         assertFalse(Files.exists(root.resolve("a.txt")))
     }
 
+    @Test fun asksBeforeMergingOrReplacingAndLeavesEveryPathUntouched() {
+        val old = write("src/config.txt", "old")
+        val update = write("incoming/src/config.txt", "new")
+        val ask = assertThrows(WorkspaceTransfer.Rejected::class.java) {
+            WorkspaceTransfer.run(root, setOf("incoming/src"), "", Mode.MOVE, reportMerge = true)
+        }
+        assertEquals(Problem.MERGE_REQUIRED, ask.problem)
+        assertEquals("old", read(old))
+        assertEquals("new", read(update))
+    }
+
+    @Test fun mergesConfirmedMoveWithoutRemovingOldOnlyOrRewritingIdenticalFiles() {
+        val oldOnly = write("src/keep.txt", "keep")
+        val same = write("src/same.txt", "same")
+        Files.setLastModifiedTime(same, FileTime.fromMillis(1600000000000))
+        write("src/config.txt", "old")
+        write("incoming/src/config.txt", "new")
+        write("incoming/src/same.txt", "same")
+        write("incoming/src/sub/new.txt", "new asset")
+        folder("incoming/src/empty")
+        assertEquals(1, WorkspaceTransfer.run(root, setOf("incoming/src"), "", Mode.MOVE, mergeApproved = true))
+        assertFalse(Files.exists(root.resolve("incoming/src")))
+        assertEquals("new", read(root.resolve("src/config.txt")))
+        assertEquals("keep", read(oldOnly))
+        assertEquals(FileTime.fromMillis(1600000000000), Files.getLastModifiedTime(same))
+        assertEquals("new asset", read(root.resolve("src/sub/new.txt")))
+        assertTrue(Files.isDirectory(root.resolve("src/empty")))
+    }
+
+    @Test fun confirmedCopyKeepsTheUploadedFolder() {
+        write("src/old.txt", "old")
+        val from = write("incoming/src/old.txt", "updated")
+        write("incoming/src/another.txt", "added")
+        WorkspaceTransfer.run(root, setOf("incoming/src"), "", Mode.COPY, mergeApproved = true)
+        assertTrue(Files.exists(from))
+        assertEquals("updated", read(root.resolve("src/old.txt")))
+        assertEquals("added", read(root.resolve("src/another.txt")))
+    }
+
+    @Test fun incompatibleNestedTypeStopsBeforeAnythingIsChanged() {
+        val existing = write("src/nested", "old file")
+        val incoming = write("incoming/src/nested/new.txt", "new")
+        val extra = write("incoming/src/added.txt", "added")
+        val e = assertThrows(WorkspaceTransfer.Rejected::class.java) {
+            WorkspaceTransfer.run(root, setOf("incoming/src"), "", Mode.MOVE, mergeApproved = true)
+        }
+        assertEquals(Problem.COLLISION, e.problem)
+        assertEquals("old file", read(existing))
+        assertTrue(Files.exists(incoming))
+        assertTrue(Files.exists(extra))
+        assertFalse(Files.exists(root.resolve("src/added.txt")))
+    }
+
+    @Test fun updateRollbackRestoresBothUploadedAndExistingVersions() {
+        val originalA = write("a.txt", "old a")
+        val originalB = write("b.txt", "old b")
+        val newA = write("incoming/a.txt", "new a")
+        val newB = write("incoming/b.txt", "new b")
+        assertThrows(IOException::class.java) {
+            WorkspaceTransfer.run(root, linkedSetOf("incoming/a.txt", "incoming/b.txt"), "", Mode.MOVE, mergeApproved = true) {
+                if (read(originalA) == "new a") throw IOException("interrupted")
+            }
+        }
+        assertEquals("old a", read(originalA))
+        assertEquals("old b", read(originalB))
+        assertEquals("new a", read(newA))
+        assertEquals("new b", read(newB))
+    }
+
+    @Test fun deletesExactlyTheSelectedFilesAndDirectories() {
+        val single = write("single.txt", "remove")
+        val nested = write("selected/assets/image.txt", "remove")
+        val keep = write("untouched/keep.txt", "keep")
+        assertEquals(2, WorkspaceTransfer.delete(root, linkedSetOf("single.txt", "selected", "selected/assets/image.txt")))
+        assertFalse(Files.exists(single))
+        assertFalse(Files.exists(nested))
+        assertFalse(Files.exists(root.resolve("selected")))
+        assertEquals("keep", read(keep))
+    }
+
+    @Test fun protectedChildAbortsWholeBatchDeletion() {
+        val remove = write("safe.txt", "unchanged")
+        val internal = write("parent/.signing/contents", "protected")
+        assertEquals(Problem.PROTECTED, assertThrows(WorkspaceTransfer.Rejected::class.java) {
+            WorkspaceTransfer.delete(root, setOf("safe.txt", "parent"))
+        }.problem)
+        assertEquals("unchanged", read(remove))
+        assertEquals("protected", read(internal))
+    }
+
+    @Test fun interruptedBulkDeletionRestoresStagedItems() {
+        val a = write("a.txt", "before")
+        val b = write("b.txt", "before")
+        assertThrows(IOException::class.java) {
+            WorkspaceTransfer.delete(root, linkedSetOf("a.txt", "b.txt")) {
+                if (!Files.exists(a)) throw IOException("interrupted")
+            }
+        }
+        assertEquals("before", read(a))
+        assertEquals("before", read(b))
+    }
+
     @Test fun ifPublishFailsHalfwayMovesAlreadyPublishedItemsBack() {
         val sources = listOf(write("a.txt", "a"), write("b.txt", "b"))
         val target = folder("dst")

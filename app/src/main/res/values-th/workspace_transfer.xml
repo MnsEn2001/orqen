@@ -29,4 +29,15 @@
     <string name="fm_transfer_select_shown">เลือกที่แสดง</string>
     <string name="fm_transfer_clear_selection">ล้าง</string>
     <string name="fm_transfer_drag_hint">ลากที่ขีดด้านขวาผ่านแถวที่ต้องการเลือก</string>
+    <string name="fm_transfer_conflict_ask">ทำได้เฉพาะในโปรเจกต์นี้ แอปจะถามก่อนอัปเดตไฟล์เดิม</string>
+    <string name="fm_transfer_merge_title">อัปเดตไฟล์ที่ชื่อซ้ำไหม?</string>
+    <string name="fm_transfer_merge_explain">มีชื่อซ้ำที่ปลายทาง แอปจะรวมโฟลเดอร์และอัปเดตเฉพาะไฟล์ที่เนื้อหาต่างกัน ส่วนไฟล์เดิมที่ไม่มีในชุดใหม่จะยังอยู่</string>
+    <string name="fm_transfer_merge_move_hint">เมื่ออัปเดตสำเร็จ รายการที่เลือกจะถูกย้ายออกจากตำแหน่งเดิม เพราะคุณเลือกย้าย</string>
+    <string name="fm_transfer_merge_confirm">รวมและอัปเดต</string>
+    <string name="fm_transfer_merged">รวมและอัปเดตแล้ว %1$d รายการ</string>
+    <string name="fm_transfer_delete_action">ลบรายการที่เลือก</string>
+    <string name="fm_transfer_delete_title">ลบ %1$d รายการที่เลือกไหม?</string>
+    <string name="fm_transfer_delete_warning">ระบบจะลบรายการเหล่านี้และไฟล์ข้างในโฟลเดอร์ที่เลือกออกจากโปรเจกต์อย่างถาวร โปรดตรวจรายการก่อนยืนยัน</string>
+    <string name="fm_transfer_delete_confirm">ลบถาวร</string>
+    <string name="fm_transfer_deleted">ลบแล้ว %1$d รายการ</string>
 </resources>

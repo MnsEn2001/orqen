@@ -29,4 +29,15 @@
     <string name="fm_transfer_select_shown">Select shown</string>
     <string name="fm_transfer_clear_selection">Clear</string>
     <string name="fm_transfer_drag_hint">Drag the handle at the right across the rows you want.</string>
+    <string name="fm_transfer_conflict_ask">Only this project. You will be asked before updating an existing file.</string>
+    <string name="fm_transfer_merge_title">Update matching files?</string>
+    <string name="fm_transfer_merge_explain">Some names already exist here. Folders will be combined, only files with different contents will be updated, and files present only in the destination will stay.</string>
+    <string name="fm_transfer_merge_move_hint">Because you chose Move, the selected originals will be removed from their old location when the update succeeds.</string>
+    <string name="fm_transfer_merge_confirm">Merge and update</string>
+    <string name="fm_transfer_merged">Merged and updated %1$d selected items.</string>
+    <string name="fm_transfer_delete_action">Delete selected items</string>
+    <string name="fm_transfer_delete_title">Delete %1$d selected items?</string>
+    <string name="fm_transfer_delete_warning">This permanently deletes the selected entries and the contents of selected folders in this project. Review the paths below before deleting.</string>
+    <string name="fm_transfer_delete_confirm">Delete permanently</string>
+    <string name="fm_transfer_deleted">Deleted %1$d items.</string>
 </resources>

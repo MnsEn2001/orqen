@@ -1,5 +1,10 @@
 # สิ่งที่แก้ไปแล้ว / Shipped changes
 
+## 1.2.51 — Multiple deletion and explicit merge
+- Bulk delete reviews exact paths, requires a separate confirmation, validates the full local selection and stages entries before irreversible cleanup. On a pre-commit error previously staged entries are restored if still possible.
+- Same-project move or copy offers an explicit update when names match. Same-kind directories merge, identical files keep the destination copy, changed files are replaced, and existing-only files stay. The move uses a local rename journal and can restore both the original destination and the incoming entries on a recoverable runtime error.
+- The connected GitHub clone retries a verified empty repository without selecting a nonexistent branch, then sets its unborn HEAD to the selected default branch. Existing branch errors for nonempty repositories still fail. No initial content or automatic push.
+
 ## 1.2.50 — Batch directory identity and quick selection
 - Pin source/target identity during manual transfers. Keep real replacement and no-overwrite checks, and validate queued source-file data using size and modification time. Manual workspace binding uses stable Android fallback identity when the provider omits its key.
 - Files selection: right-hand range handle with edge scrolling, long-press range selection, select shown and clear. Selection alone never executes a transfer. Existing selected folders still cover their contents.
