@@ -1,0 +1,10 @@
+<resources>
+    <string name="providers_tab_more">รายอื่น</string>
+    <string name="providers_browse_search">ค้นหาผู้ให้บริการ</string>
+    <string name="providers_browse_all">ทั้งหมด</string>
+    <string name="providers_browse_accounts_short">บัญชี</string>
+    <string name="providers_browse_api_short">API โดยตรง</string>
+    <string name="providers_browse_gateways_short">เกตเวย์</string>
+    <string name="providers_browse_no_match">ไม่พบผู้ให้บริการ ลองเปลี่ยนคำค้นหรือเลือกทั้งหมด</string>
+    <string name="providers_browse_manage_active">จัดการผู้ให้บริการที่ใช้อยู่</string>
+</resources>

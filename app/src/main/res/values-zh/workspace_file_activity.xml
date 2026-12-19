@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fm_active_read">正在读取 %1$s</string>
+    <string name="fm_active_edit">正在编辑 %1$s</string>
+    <string name="fm_active_copy">正在复制 %1$s</string>
+    <string name="fm_active_delete">正在删除 %1$s</string>
+    <string name="fm_active_check">正在检查 %1$s</string>
+    <string name="fm_active_age">%1$s | %2$s</string>
+</resources>

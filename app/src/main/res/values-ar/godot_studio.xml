@@ -1,0 +1,28 @@
+<resources>
+    <string name="godot_studio_kicker">استوديو اختبارات GODOT</string>
+    <string name="godot_studio_actions">بدء اختبار</string>
+    <string name="godot_studio_results">أحدث النتائج</string>
+    <string name="godot_studio_empty">لا توجد نتائج في هذه اللوحة بعد.</string>
+    <string name="godot_studio_visual">اختبار مرئي تلقائي</string>
+    <string name="godot_studio_visual_desc">اعرض اللعبة على Android والتقط صورة وجرّب زر البدء.</string>
+    <string name="godot_studio_headless_desc">استورد المشهد الرئيسي وشغّله دون عرض. لا يختبر الرسومات.</string>
+    <string name="godot_studio_play_desc">افتح اللعبة لتجربة عناصر التحكم يدويًا.</string>
+    <string name="godot_studio_checking_visual">جارٍ التقاط الصور…</string>
+    <string name="godot_studio_visual_done">تم استلام تقرير الاختبار المرئي.</string>
+    <string name="godot_studio_visual_timeout">انتهت مهلة الاختبار المرئي دون تسجيل نجاح.</string>
+    <string name="godot_studio_visual_incomplete">أُغلق مشغّل اللعبة قبل اكتمال التقرير المرئي.</string>
+    <string name="godot_studio_headless_pass">نجح الاختبار دون عرض</string>
+    <string name="godot_studio_headless_fail">فشل الاختبار دون عرض</string>
+    <string name="godot_studio_headless_unknown">لم يُتحقق من الاختبار دون عرض</string>
+    <string name="godot_studio_no_frame">لم تُلتقط صورة بدء اللعبة.</string>
+    <string name="godot_studio_dark_frame">الصورة سوداء تقريبًا. راجع الصورة أدناه.</string>
+    <string name="godot_studio_frame_ok">تم التقاط صورة غير سوداء.</string>
+    <string name="godot_studio_button_ambiguous">عُثر على عدة أزرار بدء. لم يُضغط أي زر.</string>
+    <string name="godot_studio_button_missing">لم يُعثر على زر بدء مدعوم.</string>
+    <string name="godot_studio_button_no_response">لم يستجب زر البدء للمسة المحاكاة.</string>
+    <string name="godot_studio_scene_changed">استجاب زر البدء وتغيّر المشهد الرئيسي.</string>
+    <string name="godot_studio_button_only">استجاب الزر لكن لم يُتحقق من تغيّر المشهد الرئيسي.</string>
+    <string name="godot_studio_before">صورة بدء اللعبة</string>
+    <string name="godot_studio_after">بعد اللمسة المحاكية</string>
+    <string name="godot_studio_visual_limits">النتيجة تخص منفذ العرض فقط، ولا تتحقق من جميع الشاشات أو التصميم أو اللمس الفعلي أو APK الإصدار.</string>
+</resources>

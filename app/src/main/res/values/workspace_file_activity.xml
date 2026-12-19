@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fm_active_read">Reading %1$s</string>
+    <string name="fm_active_edit">Editing %1$s</string>
+    <string name="fm_active_copy">Copying %1$s</string>
+    <string name="fm_active_delete">Deleting %1$s</string>
+    <string name="fm_active_check">Checking %1$s</string>
+    <string name="fm_active_age">%1$s | %2$s</string>
+</resources>

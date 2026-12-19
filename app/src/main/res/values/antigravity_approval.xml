@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="antigravity_approval_unavailable">Antigravity CLI %1$s is installed, but Orqen has not verified approval support for this connection. No coding tools were started. Use a coding agent that supports approval in Orqen for this task. Updating the CLI alone does not enable this connection.</string>
+</resources>

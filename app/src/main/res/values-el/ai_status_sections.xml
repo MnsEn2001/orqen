@@ -1,0 +1,8 @@
+<resources>
+    <string name="ai_status_section_activity">Δραστηριότητα</string>
+    <string name="ai_status_no_problems">Δεν αναφέρθηκαν προβλήματα σε αυτή τη συνομιλία.</string>
+    <string name="ai_status_problem_badge">Πρόβλημα</string>
+    <string name="ai_status_steps_done">Ολοκληρώθηκαν %1$d από %2$d βήματα</string>
+    <string name="ai_status_last_active_step">Τελευταίο ενεργό βήμα</string>
+    <string name="ai_status_chat_step">Σε εξέλιξη το βήμα %1$d: %2$s</string>
+</resources>

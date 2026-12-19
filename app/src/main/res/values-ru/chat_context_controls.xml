@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ctx_chat_title">Контекст · Этот чат</string>
+    <string name="ctx_chat_managed_note">Изменения сохраняются сразу и применяются к следующему управляемому запросу. Уже отправленные запросы не меняются.</string>
+    <string name="ctx_chat_native_note">Изменения сохраняются для этого чата. Orqen не может менять окно контекста нативной среды выполнения.</string>
+    <string name="ctx_chat_budget">Заданный бюджет: %1$s токенов</string>
+    <string name="ctx_chat_inherit">Наследовать</string>
+    <string name="ctx_chat_custom">Свой вариант</string>
+    <string name="ctx_chat_auto_compact">Автоматическое сжатие контекста</string>
+    <string name="ctx_chat_advanced">Расширенные лимиты</string>
+    <string name="ctx_chat_less">Скрыть расширенные лимиты</string>
+    <string name="ctx_chat_reset">Использовать унаследованные настройки</string>
+    <string name="ctx_chat_apply">Применить лимиты</string>
+</resources>

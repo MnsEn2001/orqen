@@ -1,0 +1,10 @@
+<resources>
+    <string name="cloud_actions_account_disabled">Для подключённого аккаунта отключён GitHub Actions. Обратитесь в поддержку GitHub. Повторно отправлять изменения не нужно.</string>
+    <string name="godot_build_waiting_push">Для теста без интерфейса нужен текущий коммит. Отправьте изменения со страницы сборок игры и продолжите после теста.</string>
+    <string name="godot_build_waiting_workflow">Процесс Godot отсутствует или несовместим. Проверьте его на странице сборок игры.</string>
+    <string name="godot_build_waiting_external">Ожидание проверки текущего коммита на GitHub. Продолжите после теста без интерфейса.</string>
+    <string name="godot_build_waiting_label">Ожидание внешней проверки</string>
+    <string name="godot_build_start_remote">Запросить запуск на GitHub</string>
+    <string name="godot_build_requested">Найдите запрошенный запуск на GitHub. Не повторяйте запрос, пока результат неизвестен.</string>
+    <string name="godot_build_dispatch_rejected">Не удалось начать запуск. Проверьте, что рабочее дерево чистое, а ветка на GitHub указывает на отправленный коммит.</string>
+</resources>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fm_upload_folder_changed">พบไฟล์ที่อัปเดตในโฟลเดอร์</string>
+    <string name="fm_upload_file_changed">ไฟล์นี้มีเนื้อหาที่อัปเดต</string>
+    <string name="fm_upload_type_conflict">“%1$s” มีชื่อชนกับไฟล์หรือโฟลเดอร์ที่เป็นคนละชนิด เก็บรายการใหม่แยกโดยเติมเลขท้ายชื่อได้</string>
+    <string name="fm_upload_folder_merge">“%1$s” มีไฟล์ชื่อเดิมแต่เนื้อหาต่างกัน %2$d ไฟล์ อัปเดตไฟล์ที่ตรงกันและเพิ่มไฟล์ใหม่โดยไม่ลบไฟล์อื่น หรือเก็บเป็นโฟลเดอร์แยกที่มีเลขต่อท้าย</string>
+    <string name="fm_upload_file_replace">“%1$s” ชื่อเหมือนเดิมแต่เนื้อหาต่างกัน จะทับไฟล์เดิมหรือเก็บทั้งสองไฟล์โดยเติมเลขต่อท้าย?</string>
+    <string name="fm_upload_keep_both">เก็บทั้งสอง เติมเลขต่อท้าย</string>
+    <string name="fm_upload_merge_action">อัปเดตโฟลเดอร์เดิม</string>
+    <string name="fm_upload_replace_action">ทับไฟล์เดิม</string>
+    <string name="fm_upload_unchanged">เนื้อหาเหมือนของเดิม ไม่ได้สร้างไฟล์ซ้ำ</string>
+    <string name="ws_forget_project_edits_confirm_title">ล้างการอนุมัติแก้ไฟล์จริงหรือไม่?</string>
+    <string name="ws_forget_project_edits_confirm_body">ล้างการอนุมัติแก้ไฟล์ที่จดจำไว้สำหรับ “%1$s” หรือไม่? การล้างจะไม่ลบไฟล์และไม่กระทบโปรเจกต์อื่น</string>
+    <string name="fm_upload_recovery">คืนไฟล์เดิมบางรายการโดยอัตโนมัติไม่ได้ เก็บสำเนาสำหรับกู้คืนไว้ใน %1$s</string>
+    <string name="fm_upload_skip">ข้ามรายการนี้</string>
+</resources>

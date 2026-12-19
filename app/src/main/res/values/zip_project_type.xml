@@ -1,0 +1,7 @@
+<resources>
+<string name="zip_project_type_title">Choose the project type</string>
+<string name="zip_project_type_recommended">A type is suggested from the files. You can change it.</string>
+<string name="zip_project_type_multiple">Several project types were found. Choose how to import this archive.</string>
+<string name="zip_project_type_unknown">No clear project type was found. Choose the closest match.</string>
+<string name="zip_project_type_confirm">Import project</string>
+</resources>

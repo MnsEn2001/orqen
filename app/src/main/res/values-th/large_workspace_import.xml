@@ -1,0 +1,4 @@
+<resources>
+    <string name="chat_tools_folder_upload">อัปโหลดโฟลเดอร์</string>
+    <string name="chat_tools_folder_in_files">ดูโฟลเดอร์นี้ได้ในแท็บไฟล์ของโปรเจกต์</string>
+</resources>

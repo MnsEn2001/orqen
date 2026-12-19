@@ -1,0 +1,12 @@
+# Orqen 1.2.1 — Choose Project AI independently
+
+Select the provider label in Project Chat, or use Project AI settings (project menu). The provider tab shows the app default, then three groups: account login (Antigravity and Claude subscription), built-in API providers, and every saved custom API profile. The model tab is separate. Missing keys, installation, updates, or Google sign-in are distinguished; unavailable setup does not silently pick another provider.
+
+- All built-ins supported by either current agent registry route are included. OpenCode Zen remains outside the supported catalog; see the existing provider compatibility rule. The chooser is not a new integration for arbitrary services.
+- Each explicit project binding owns an exact runtime, provider profile and model. Custom IDs keep their own saved engine and vault destination. Changing one project does not change other projects, the app-default runtime, or the separately configured Global assistant. Existing bindings remain exact rather than being silently rewritten. Antigravity's account route does not masquerade as a Managed HTTP API; its cached official model catalog can be searched/refreshed after sign-in.
+- Foreground Work dispatch, retry and stop use the chosen runtime. Checkpoints include the routed model/runtime and cannot resume against a changed provider. Secondary and unattended work retain their existing compatible Managed API restrictions; no simultaneous native agents or bypass is introduced.
+- Installing/logging in remains separate in Settings. Antigravity can be selected and its available models configured, but Orqen does not enable its native project editing tools without verified per-action approval support. No Android, live vendor, or live Google account claims are inferred from the test suite.
+
+## Handset acceptance
+
+On an Android handset, open AI settings beside the project composer, confirm all three groups and the app default, then change one project to Antigravity and another to a configured API profile. Reopen both and check the exact selections. Confirm Antigravity's install/update/login notices, its model catalog after signing in, and the visible notice that native editing tools are unavailable. Run a harmless API project task with a configured test key; confirm the separate Global assistant is unchanged. Try a removed custom profile and a live task to confirm no fallback or mid-run provider changes.

@@ -1,0 +1,28 @@
+<resources>
+    <string name="godot_studio_kicker">ศูนย์ทดสอบ GODOT</string>
+    <string name="godot_studio_actions">เลือกวิธีทดสอบ</string>
+    <string name="godot_studio_results">ผลทดสอบล่าสุด</string>
+    <string name="godot_studio_empty">ยังไม่มีผลทดสอบในหน้านี้</string>
+    <string name="godot_studio_visual">ทดสอบภาพอัตโนมัติ</string>
+    <string name="godot_studio_visual_desc">เปิดเกมบน Android จับภาพในเกม แล้วลองกดปุ่มเริ่ม</string>
+    <string name="godot_studio_headless_desc">โหลดและรันฉากหลักโดยไม่แสดงภาพ จึงไม่ใช่การตรวจกราฟิก</string>
+    <string name="godot_studio_play_desc">เปิดเกมเพื่อดูและลองกดเล่นเอง</string>
+    <string name="godot_studio_checking_visual">กำลังจับภาพในเกม…</string>
+    <string name="godot_studio_visual_done">ได้รับผลตรวจภาพแล้ว</string>
+    <string name="godot_studio_visual_timeout">ทดสอบภาพหมดเวลา ยังไม่มีผลผ่าน</string>
+    <string name="godot_studio_visual_incomplete">ตัวเล่นปิดก่อนส่งผลตรวจภาพครบ</string>
+    <string name="godot_studio_headless_pass">Headless ผ่าน</string>
+    <string name="godot_studio_headless_fail">Headless ไม่ผ่าน</string>
+    <string name="godot_studio_headless_unknown">ยังไม่ยืนยันผล Headless</string>
+    <string name="godot_studio_no_frame">จับภาพตอนเปิดเกมไม่ได้</string>
+    <string name="godot_studio_dark_frame">พบภาพที่เกือบดำทั้งหมด ลองดูภาพด้านล่าง</string>
+    <string name="godot_studio_frame_ok">จับภาพที่มีการแสดงผลได้</string>
+    <string name="godot_studio_button_ambiguous">พบปุ่มเริ่มหลายปุ่ม ระบบไม่ได้กด</string>
+    <string name="godot_studio_button_missing">ไม่พบปุ่มเริ่มที่รองรับ ระบบไม่ได้กด</string>
+    <string name="godot_studio_button_no_response">ปุ่มเริ่มไม่ตอบสนองต่อการกดจำลอง</string>
+    <string name="godot_studio_scene_changed">ปุ่มเริ่มตอบสนองและฉากหลักเปลี่ยนแล้ว</string>
+    <string name="godot_studio_button_only">ปุ่มเริ่มตอบสนอง แต่ยังไม่พบการเปลี่ยนฉากหลัก</string>
+    <string name="godot_studio_before">ภาพตอนเปิดเกม</string>
+    <string name="godot_studio_after">หลังการกดจำลอง</string>
+    <string name="godot_studio_visual_limits">ผลนี้ตรวจเฉพาะภาพที่ตัวเล่นวาด ไม่ได้ตรวจทุกหน้า ความตรงกับแบบ การสัมผัสจริง หรือ APK เกมฉบับเผยแพร่</string>
+</resources>

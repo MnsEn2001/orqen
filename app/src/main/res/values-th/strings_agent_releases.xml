@@ -1,0 +1,6 @@
+<resources>
+    <string name="rt_install_release_unavailable">ตรวจสอบรุ่นล่าสุดของ %1$s ที่รองรับไม่ได้ ยังไม่ได้เปลี่ยนการติดตั้งเดิม ลองอีกครั้ง</string>
+    <string name="vm_agent_compatible_version">ติดตั้ง %1$s %2$s แล้ว เป็นรุ่นที่ตรวจสอบว่ารองรับ Android</string>
+    <string name="vm_agent_releases_unavailable">ตรวจสอบรุ่นล่าสุดของ %1$s ไม่ได้ ลองตรวจสอบอีกครั้ง</string>
+    <string name="vm_dsh_vetted_notice">DeepSeek Harness ตรวจเทียบกับรุ่นที่ผ่านการทดสอบกับ Android ของแอปนี้ ไม่ใช่รุ่นล่าสุดจากผู้พัฒนา</string>
+</resources>

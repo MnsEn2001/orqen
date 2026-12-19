@@ -1,0 +1,5 @@
+<resources>
+    <string name="cloud_timeline_copy_all">बिल्ड की पूरी जानकारी कॉपी करें</string>
+    <string name="cloud_timeline_copied">बिल्ड की जानकारी कॉपी हो गई।</string>
+    <string name="cloud_timeline_copy_failed">बिल्ड की जानकारी कॉपी नहीं हो सकी।</string>
+</resources>

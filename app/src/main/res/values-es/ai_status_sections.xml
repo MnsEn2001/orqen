@@ -1,0 +1,8 @@
+<resources>
+    <string name="ai_status_section_activity">Actividad</string>
+    <string name="ai_status_no_problems">No hay problemas registrados en este chat.</string>
+    <string name="ai_status_problem_badge">Problema</string>
+    <string name="ai_status_steps_done">%1$d de %2$d pasos completados</string>
+    <string name="ai_status_last_active_step">Último paso activo</string>
+    <string name="ai_status_chat_step">Trabajando en el paso %1$d: %2$s</string>
+</resources>

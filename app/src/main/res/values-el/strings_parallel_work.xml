@@ -1,0 +1,19 @@
+<resources>
+    <string name="parallel_work_title">Παράλληλη εργασία έργου</string>
+    <string name="parallel_work_stopped">Η παράλληλη εργασία σταμάτησε. Τα αποθηκευμένα αρχεία διατηρήθηκαν.</string>
+    <string name="parallel_work_incomplete">Η εργασία δεν ολοκληρώθηκε ή δεν αποθηκεύτηκε η σύνοψη. Οι αποθηκευμένες αλλαγές διατηρήθηκαν.</string>
+    <string name="parallel_work_slot_busy">Η επιπλέον θέση έργου είναι κατειλημμένη.</string>
+    <string name="parallel_work_stop">Διακοπή</string>
+    <string name="parallel_work_approval">Αυτή η εργασία απαιτεί έγκριση</string>
+    <string name="parallel_work_allow">Έγκριση για μία φορά</string>
+    <string name="parallel_work_decline">Απόρριψη</string>
+    <string name="parallel_work_approval_other_chat">Ανοίξτε την αρχική συνομιλία της εργασίας για έγκριση.</string>
+    <string name="parallel_work_start">Παράλληλη εργασία</string>
+    <string name="parallel_work_scope">Η εργασία χρησιμοποιεί ρυθμισμένο API και εργαλεία μόνο του έργου. Δεν εκτελεί Git, δεν δημοσιεύει αλλαγές και δεν δημιουργεί APK.</string>
+    <string name="parallel_work_no_provider">Προσθέστε πρώτα πάροχο και κλειδί API στις ρυθμίσεις.</string>
+    <string name="parallel_work_recommended">Πρόταση: %1$s</string>
+    <string name="parallel_work_prompt">Τι να κάνει αυτό το έργο;</string>
+    <string name="parallel_work_provider">Επιλογή παρόχου</string>
+    <string name="parallel_work_duplicate_title">Ο πάροχος χρησιμοποιείται ήδη</string>
+    <string name="parallel_work_duplicate_body">Άλλο έργο χρησιμοποιεί %1$s. Να χρησιμοποιηθεί κι εδώ; Οι δύο εργασίες μπορεί να έχουν κοινά όρια χρήσης.</string>
+</resources>

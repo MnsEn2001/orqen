@@ -1,0 +1,19 @@
+<resources>
+    <string name="palette_title">สีแอป</string>
+    <string name="palette_description">เลือกคู่สีที่ชอบหรือตั้งเอง แอปจะปรับเฉดให้อ่านง่ายทั้งในโหมดสว่างและมืด</string>
+    <string name="palette_default">มินต์ Orqen</string>
+    <string name="palette_matcha">ชาเขียวอ่อน</string>
+    <string name="palette_lavender">ม่วงหมอกลาเวนเดอร์</string>
+    <string name="palette_ocean">ฟ้าทะเลนิ่ง</string>
+    <string name="palette_peach">ชาพีชอุ่น</string>
+    <string name="palette_coffee">มอคค่าละมุน</string>
+    <string name="palette_custom">กำหนดสีเอง</string>
+    <string name="palette_primary">สีหลัก</string>
+    <string name="palette_secondary">สีรอง</string>
+    <string name="palette_hex_help">ใส่รหัสสี 6 หลัก เช่น #10B981</string>
+    <string name="palette_apply">ใช้คู่สีนี้</string>
+    <string name="palette_red">แดง</string>
+    <string name="palette_green">เขียว</string>
+    <string name="palette_blue">น้ำเงิน</string>
+    <string name="palette_hex">รหัสสี Hex</string>
+</resources>

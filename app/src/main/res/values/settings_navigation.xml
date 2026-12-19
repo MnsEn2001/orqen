@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_index_ai">Memory, context, coding permissions, and usage</string>
+    <string name="settings_index_providers">Active AI provider and connection status</string>
+    <string name="settings_index_development">Skills, MCP, developer tools, and runtime</string>
+    <string name="settings_index_appearance">Theme, app language, and AI reply language</string>
+    <string name="settings_index_github">GitHub account and Android build preferences</string>
+    <string name="settings_index_data">Backups, diagnostics, and recovery</string>
+    <string name="settings_group_connections">Connections</string>
+</resources>

@@ -1,0 +1,28 @@
+<resources>
+    <string name="mcp_servers_tab">เซิร์ฟเวอร์ (%1$d)</string>
+    <string name="mcp_tool_inventory">เครื่องมือ</string>
+    <string name="mcp_inventory_hint">แสดงเฉพาะรายการที่เซิร์ฟเวอร์ส่งกลับจากการทดสอบครั้งล่าสุดในหน้านี้</string>
+    <string name="mcp_inventory_empty">ยังไม่มีผล ให้กดทดสอบการเชื่อมต่อที่เซิร์ฟเวอร์ก่อน</string>
+    <string name="mcp_inventory_show">ดูรายการ</string>
+    <string name="mcp_inventory_hide">ซ่อนรายการ</string>
+    <string name="mcp_inventory_resources">ทรัพยากร</string>
+    <string name="mcp_inventory_prompts">พรอมป์</string>
+    <string name="mcp_copy_all_json">คัดลอก JSON ทั้งหมด</string>
+    <string name="mcp_copy_json">คัดลอก JSON</string>
+    <string name="mcp_copy_json_safe_hint">แบบไม่รวมข้อมูลลับจะตัดเฮดเดอร์ พารามิเตอร์ของ URL เส้นทางที่ไม่ใช่แบบมาตรฐาน และคำสั่งบนเครื่อง คุณอาจต้องใส่เส้นทางกลับก่อนเชื่อมต่อ ส่วน JSON แบบเต็มจะเก็บค่าไว้</string>
+    <string name="mcp_copy_redacted_json">คัดลอกแบบไม่รวมข้อมูลลับ</string>
+    <string name="mcp_copy_full_json">JSON แบบเต็ม</string>
+    <string name="mcp_copy_full_json_warning">อาจมีโทเคน ที่อยู่ส่วนตัว และคำสั่งที่รันได้ วางเฉพาะในแอปที่ไว้ใจ ไม่ควรส่งในแชทหรือเก็บใน Git</string>
+    <string name="mcp_copy_full_json_confirm">ยืนยันคัดลอกแบบเต็ม</string>
+    <string name="mcp_json_copied">คัดลอก JSON ของ MCP แล้ว</string>
+    <string name="mcp_test_http_status">ทดสอบไม่ผ่าน (HTTP %1$s) ตรวจที่อยู่และข้อมูลยืนยันตัวตน</string>
+    <string name="mcp_test_safe_failure">ตรวจการเชื่อมต่อไม่สำเร็จ ตรวจที่อยู่ โปรโตคอล และข้อมูลยืนยันตัวตน</string>
+    <string name="mcp_test_executable_warning">การทดสอบ %1$s จะเริ่มโปรแกรมบนเครื่องตามที่ตั้งไว้ ทำต่อเฉพาะเมื่อคุณไว้ใจโปรแกรมนั้น</string>
+    <string name="mcp_import_disabled_hint">เซิร์ฟเวอร์ที่นำเข้าจะปิดไว้ก่อน ไม่เขียนทับชื่อเดิม และไม่เชื่อมต่อหรือรันคำสั่งตอนนำเข้า</string>
+    <string name="mcp_import_count">เซิร์ฟเวอร์ใหม่: %1$d</string>
+    <string name="mcp_import_skipped">มีอยู่แล้ว จึงข้าม: %1$s</string>
+    <string name="mcp_preview_json">ตรวจรายการ JSON</string>
+    <string name="mcp_invalid_json_config">ตรวจรูปแบบ JSON ชื่อไม่ซ้ำ ที่อยู่เซิร์ฟเวอร์ และเอเจนต์ที่เลือก เพิ่มได้สูงสุด 40 เซิร์ฟเวอร์</string>
+    <string name="mcp_hide_secret">ซ่อนค่า</string>
+    <string name="mcp_show_secret">แสดงค่าชั่วคราว</string>
+</resources>

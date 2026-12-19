@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="run_side_effect_review_required">The run stopped after a tool may have changed project state. Inspect the existing result before continuing. Orqen did not replay the operation.</string>
+</resources>

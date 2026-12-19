@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_status_work_plan">خطة عمل الذكاء الاصطناعي</string>
+    <string name="ai_status_no_work_plan">لا توجد خطة عمل لهذه المهمة بعد</string>
+    <string name="ai_status_previous_plans">عرض خطط العمل السابقة</string>
+    <string name="ai_status_plan_blocked">متعذّر</string>
+    <string name="ai_status_remember_unavailable">لا يمكن الموافقة على هذا الإجراء إلا لمرة واحدة.</string>
+</resources>

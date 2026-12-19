@@ -1,0 +1,13 @@
+<resources>
+    <string name="project_status_installing_apk">Installing APK…</string>
+    <string name="project_status_build_unknown">Current build status not confirmed. Refresh to check.</string>
+    <string name="project_status_browser_loading">Loading preview…</string>
+    <string name="project_status_browser_ready">Browser page loaded</string>
+    <string name="project_status_browser_failed">Preview failed to load</string>
+    <string name="project_status_godot_running">Running a Godot operation…</string>
+    <string name="project_status_godot_failed">The last Godot operation failed</string>
+    <string name="project_github_orqen_profile">Orqen · GitHub connection</string>
+    <string name="project_status_apk_available">APK available</string>
+    <string name="project_status_apk_missing">No verified APK on this device</string>
+    <string name="project_status_install_unconfirmed">Installation not confirmed. The APK is still available.</string>
+</resources>

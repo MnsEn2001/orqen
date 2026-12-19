@@ -1,0 +1,26 @@
+<resources>
+    <string name="project_permissions_title">Project permissions</string>
+    <string name="project_permissions_scope">This level applies to future work in all projects. It does not approve requests already waiting.</string>
+    <string name="project_permissions_all">Ask every time</string>
+    <string name="project_permissions_all_desc">Ask before managed reads and changes.</string>
+    <string name="project_permissions_review">Ask before changes</string>
+    <string name="project_permissions_review_desc">Read automatically; ask before making changes.</string>
+    <string name="project_permissions_auto">Automatic</string>
+    <string name="project_permissions_auto_desc">Read and edit routine project files automatically.</string>
+    <string name="project_permissions_max">Full workspace access</string>
+    <string name="project_permissions_max_desc">After device confirmation, read, edit and recoverably delete supported workspace files without further prompts. Does not expire until changed.</string>
+
+    <string name="project_permissions_save">Save</string>
+
+    <string name="project_permissions_all_saved">Permissions saved for all projects.</string>
+    <string name="project_permissions_approve_max">Unlock your device once to enable full workspace access.</string>
+    <string name="project_permissions_secure_device">Set a device screen lock before enabling this mode.</string>
+    <string name="project_recovery_title">File recovery</string>
+    <string name="project_recovery_desc">Restore a saved version. If the original exists, restore as a separate copy.</string>
+    <string name="project_recovery_empty">No recoverable copies for this workspace.</string>
+    <string name="project_recovery_restore">Restore</string>
+    <string name="project_recovery_restored">Restored: %1$s</string>
+    <string name="project_recovery_failed">Could not restore this file. The saved copy was kept.</string>
+    <string name="godot_allow_this_game">Always allow this game</string>
+    <string name="godot_forget_this_game">Forget this game permission</string>
+</resources>

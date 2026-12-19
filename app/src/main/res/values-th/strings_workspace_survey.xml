@@ -1,0 +1,26 @@
+<resources>
+    <string name="survey_busy">รอให้งานปัจจุบันเสร็จก่อนเริ่มสำรวจโปรเจกต์</string>
+    <string name="survey_permission_zip">อ่าน ZIP ใน .ai และแตกลงโฟลเดอร์ใหม่ในโปรเจกต์ โดยไม่ทับไฟล์เดิม</string>
+    <string name="survey_permission_read">สำรวจรายการไฟล์ในโปรเจกต์บนเครื่อง โดยไม่แก้ไขไฟล์</string>
+    <string name="survey_complete">สำรวจโปรเจกต์ในเครื่องแล้ว</string>
+    <string name="survey_extracted">แตก ZIP ลง %1$s แล้ว</string>
+    <string name="survey_choose">พบ ZIP หลายไฟล์ ระบุว่าต้องการแตกไฟล์ไหน: %1$s</string>
+    <string name="survey_no_zip">ไม่พบไฟล์ ZIP ที่เข้าถึงได้โดยตรงในโฟลเดอร์ .ai ของโปรเจกต์</string>
+    <string name="survey_exists">มีโฟลเดอร์ %1$s อยู่แล้ว จึงไม่ได้เขียนทับ</string>
+    <string name="survey_rejected">แตก ZIP นี้ไม่สำเร็จตามขอบเขตความปลอดภัย ไม่มีไฟล์เดิมถูกเขียนทับ</string>
+    <string name="survey_count">พบไฟล์งานที่มองเห็นได้ %1$d ไฟล์</string>
+    <string name="survey_partial">รายการนี้ถึงขีดจำกัดการสำรวจแล้ว จึงยังไม่ครอบคลุมทั้งหมด</string>
+    <string name="survey_examples">ตัวอย่างจากโปรเจกต์ในเครื่อง:</string>
+    <string name="survey_local_only">ขั้นนี้ยังไม่ได้ push ไป GitHub รันโปรเจกต์ หรือบิลด์ APK</string>
+    <string name="survey_failed">สำรวจไฟล์ในเครื่องไม่สำเร็จ ตรวจว่าเปิดโปรเจกต์ถูกตัวและเข้าถึงไฟล์ได้</string>
+    <string name="survey_named_zip_missing">ไม่พบ ZIP ที่ระบุใน .ai: %1$s แอปไม่ได้แตกไฟล์อื่นแทน</string>
+    <string name="survey_scoped_done">สำรวจโฟลเดอร์ในโปรเจกต์แล้ว: %1$s</string>
+    <string name="survey_folder_missing">ไม่พบโฟลเดอร์นี้ในพื้นที่ของโปรเจกต์: %1$s</string>
+    <string name="survey_engine_files">ไฟล์ที่ใช้ระบุเอนจินหรือขั้นตอนบิลด์:</string>
+    <string name="survey_file_menu_plan">สำรวจและวางแผน</string>
+    <string name="survey_file_menu_unpack">แตก ZIP</string>
+    <string name="survey_file_menu_plan_request">สำรวจ %1$s แล้ววางแผนจากไฟล์จริง</string>
+    <string name="survey_file_menu_unpack_request">แตกไฟล์ ZIP ในโปรเจกต์: %1$s</string>
+    <string name="survey_plan_fallback">แผนเริ่มต้นจากข้อมูลในเครื่อง เพราะยังขอแผนจากโมเดลไม่ได้:\n1. ตรวจเอนจินหรือไฟล์เริ่มต้น: %1$s\n2. เลือก asset ที่เกี่ยวข้องแล้วทำฉากเล่นได้เล็ก ๆ หนึ่งฉาก\n3. ทดสอบฉากนั้นในเครื่องก่อนขยายขอบเขต ตอนนี้ยังไม่ได้รันโค้ด</string>
+    <string name="survey_plan_check_engine">ดูตัวอย่างไฟล์ที่สำรวจได้ ยังไม่ได้ยืนยันเอนจิน</string>
+</resources>

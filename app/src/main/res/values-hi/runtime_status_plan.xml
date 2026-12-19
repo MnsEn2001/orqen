@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_status_work_plan">AI की कार्ययोजना</string>
+    <string name="ai_status_no_work_plan">इस काम के लिए अभी कोई कार्ययोजना नहीं है</string>
+    <string name="ai_status_previous_plans">पिछली कार्ययोजनाएँ देखें</string>
+    <string name="ai_status_plan_blocked">रुका हुआ</string>
+    <string name="ai_status_remember_unavailable">इस कार्रवाई की अनुमति केवल एक बार दी जा सकती है।</string>
+</resources>

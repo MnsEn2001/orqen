@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_status_work_plan">AI 工作计划</string>
+    <string name="ai_status_no_work_plan">此任务暂无工作计划</string>
+    <string name="ai_status_previous_plans">查看历史工作计划</string>
+    <string name="ai_status_plan_blocked">受阻</string>
+    <string name="ai_status_remember_unavailable">此操作只能批准一次。</string>
+</resources>

@@ -1,0 +1,36 @@
+<resources>
+    <string name="rt_notice_terminal_short">Comando de terminal</string>
+    <string name="rt_notice_waiting_provider">En espera del proveedor de IA…</string>
+    <string name="rt_notice_active_short">En curso</string>
+    <string name="rt_notice_approval_short">Se necesita aprobación</string>
+    <string name="rt_notice_start_short">Iniciando</string>
+    <string name="rt_notice_read_short">Leyendo archivos</string>
+    <string name="rt_notice_write_short">Editando código</string>
+    <string name="rt_notice_test_short">Revisando el código</string>
+    <string name="rt_notice_browser_short">Revisando la web</string>
+    <string name="rt_notice_install_short">Instalando</string>
+    <string name="rt_notice_tool_short">Usando una herramienta</string>
+    <string name="rt_notice_reply_short">Respondiendo</string>
+    <string name="rt_notice_recover_short">Reconectando</string>
+    <string name="rt_notice_recent_short">%1$s</string>
+    <string name="rt_notice_think_short">Pensando</string>
+    <string name="rt_notice_finalizing_summary">Guardando el resumen final</string>
+    <string name="rt_notice_chip_stopping">Deteniendo</string>
+    <string name="rt_notice_chip_building">Compilando APK</string>
+    <string name="rt_notice_chip_summarizing">Resumen</string>
+    <string name="rt_notice_private_title">Tarea de Orqen</string>
+    <string name="rt_notice_chip_approval">Revisar</string>
+    <string name="rt_notice_review">Revisar en Orqen</string>
+    <string name="rt_notice_allow">Aprobar</string>
+    <string name="rt_notice_approval_read">Leer archivo</string>
+    <string name="rt_notice_approval_edit">Editar archivo</string>
+    <string name="rt_notice_approval_delete">Eliminar archivo</string>
+    <string name="rt_notice_chip_status_setting">Mostrar actividad en la barra</string>
+    <string name="rt_notice_chip_status_description">Muestra el icono y la actividad junto a la cámara en dispositivos compatibles. El temporizador queda en los detalles.</string>
+    <string name="rt_notice_copy_short">Copiar</string>
+    <string name="rt_notice_delete_short">Eliminar</string>
+    <string name="rt_notice_plan_short">Plan actualizado</string>
+    <string name="rt_notice_tool_finished">%1$s · Completado</string>
+    <string name="rt_notice_tool_failed">%1$s · Error</string>
+    <string name="rt_notice_tool_ended">%1$s · Finalizado</string>
+</resources>

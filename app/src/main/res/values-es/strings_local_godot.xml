@@ -1,0 +1,7 @@
+<resources>
+    <string name="local_godot_controls">Controles del juego</string>
+    <string name="local_godot_stop">Detener juego</string>
+    <string name="local_godot_restart">Reiniciar desde los archivos actuales</string>
+    <string name="local_godot_fullscreen">Pantalla completa</string>
+    <string name="local_godot_leave_fullscreen">Mostrar barras del sistema</string>
+</resources>

@@ -1,0 +1,18 @@
+<resources>
+    <string name="chat_mode_chat">แชท</string>
+    <string name="chat_mode_work">สั่งงาน</string>
+    <string name="chat_mode_review">รีวิว</string>
+    <string name="chat_mode_bug">แจ้งบั๊ก</string>
+    <string name="chat_mode_picker_description">โหมดปัจจุบัน: %1$s แตะเพื่อเปลี่ยนโหมด</string>
+    <string name="chat_mode_switch_title">เปลี่ยนเป็นโหมดสั่งงานไหม?</string>
+    <string name="chat_mode_switch_body">ตอนนี้อยู่ในโหมด %1$s ต้องการเปลี่ยนเป็นสั่งงานและส่งข้อความนี้เลยไหม?</string>
+    <string name="chat_mode_switch_send">เปลี่ยนแล้วส่ง</string>
+    <string name="chat_mode_save_failed">บันทึกโหมดของแชทไม่สำเร็จ</string>
+    <string name="chat_mode_review_busy">AI กำลังแก้ไฟล์อยู่ จึงยังไม่เก็บความเปลี่ยนแปลงระหว่างที่งานกำลังรัน</string>
+    <string name="chat_mode_review_no_git">โปรเจกต์นี้ไม่มี Git จึงสำรวจได้เฉพาะรายการไฟล์ในเครื่อง</string>
+    <string name="chat_mode_review_no_diff">ไม่พบงานที่ยังไม่ได้คอมมิตที่อ่านเพื่อรีวิวได้ ยังไม่ได้รันทดสอบ</string>
+    <string name="chat_mode_review_found">พบไฟล์ที่เปลี่ยนแปลงสำหรับรีวิว %1$d ไฟล์ ยังไม่ได้รันทดสอบ</string>
+    <string name="chat_mode_review_unavailable">อ่านความเปลี่ยนแปลงของ Git ไม่สำเร็จ จึงยังยืนยันผลรีวิวหรือผลเทสต์ไม่ได้</string>
+    <string name="chat_mode_review_report_unavailable">ผู้ให้บริการยังสร้างผลรีวิวไม่ได้ แต่ข้อมูลที่สำรวจจากเครื่องยังอยู่ด้านบน</string>
+    <string name="chat_mode_bug_fallback">ร่างรายงานบั๊ก (ยังไม่ได้ส่งออก):\n%1$s\n\nเพิ่มขั้นตอนที่ทำให้เกิดบั๊ก ผลที่คาดหวัง ผลที่เกิดขึ้น และข้อความผิดพลาดที่เกี่ยวข้อง</string>
+</resources>

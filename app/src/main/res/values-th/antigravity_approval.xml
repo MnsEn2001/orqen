@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="antigravity_approval_unavailable">ติดตั้ง Antigravity CLI %1$s แล้ว แต่ Orqen ยังไม่ได้ยืนยันว่าการเชื่อมต่อนี้รองรับการขออนุมัติ จึงยังไม่เปิดใช้เครื่องมือแก้โค้ดสำหรับงานนี้ ให้เลือกเอเจนต์ที่รองรับการขออนุมัติใน Orqen การอัปเดต CLI อย่างเดียวไม่สามารถเปิดใช้การเชื่อมต่อนี้ได้</string>
+</resources>

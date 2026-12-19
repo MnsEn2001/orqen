@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ws_approval_expired">This approval request is no longer active. Review the current request before deciding.</string>
+    <string name="rt_notice_chip_approval">Review</string>
+    <string name="rt_notice_channel_approval">Agent approval requests</string>
+    <string name="rt_notice_channel_approval_description">Alerts when an active agent needs a decision.</string>
+</resources>

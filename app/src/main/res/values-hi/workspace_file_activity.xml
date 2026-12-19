@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fm_active_read">%1$s पढ़ रहे हैं</string>
+    <string name="fm_active_edit">%1$s में बदलाव हो रहा है</string>
+    <string name="fm_active_copy">%1$s की कॉपी बन रही है</string>
+    <string name="fm_active_delete">%1$s मिटाया जा रहा है</string>
+    <string name="fm_active_check">%1$s की जाँच हो रही है</string>
+    <string name="fm_active_age">%1$s | %2$s</string>
+</resources>

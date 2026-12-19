@@ -1,0 +1,7 @@
+<resources>
+    <string name="local_godot_controls">Управление игрой</string>
+    <string name="local_godot_stop">Остановить игру</string>
+    <string name="local_godot_restart">Перезапустить с текущими файлами</string>
+    <string name="local_godot_fullscreen">Полноэкранный режим</string>
+    <string name="local_godot_leave_fullscreen">Показать системные панели</string>
+</resources>

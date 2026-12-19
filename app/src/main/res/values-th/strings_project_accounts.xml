@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="projects_account_filter">กรองโปรเจกต์</string>
+    <string name="projects_account_all">โปรเจกต์ทั้งหมด</string>
+    <string name="projects_account_unassigned">ยังไม่ได้ผูกบัญชี GitHub</string>
+    <string name="projects_account_linked">GitHub · @%1$s</string>
+    <string name="projects_account_filter_heading">บัญชี GitHub</string>
+    <string name="projects_account_sort_heading">เรียงโปรเจกต์</string>
+    <string name="projects_account_sort_recent">อัปเดตล่าสุดก่อน</string>
+    <string name="projects_account_sort_oldest">อัปเดตเก่าสุดก่อน</string>
+    <string name="projects_account_sort_name">ชื่อ (A–Z)</string>
+    <string name="projects_account_filter_count">%1$s (%2$d)</string>
+    <string name="projects_account_filter_empty">ไม่มีโปรเจกต์ที่ตรงกับตัวกรองนี้</string>
+    <string name="projects_account_switch_current">บัญชี GitHub · @%1$s</string>
+</resources>

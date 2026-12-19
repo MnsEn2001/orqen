@@ -1,0 +1,19 @@
+<resources>
+    <string name="palette_title">App colors</string>
+    <string name="palette_description">Choose a color pair or make your own. Orqen adjusts the shades for readability in light and dark mode.</string>
+    <string name="palette_default">Orqen mint</string>
+    <string name="palette_matcha">Soft matcha</string>
+    <string name="palette_lavender">Lavender mist</string>
+    <string name="palette_ocean">Quiet ocean</string>
+    <string name="palette_peach">Peach tea</string>
+    <string name="palette_coffee">Warm mocha</string>
+    <string name="palette_custom">Custom colors</string>
+    <string name="palette_primary">Primary color</string>
+    <string name="palette_secondary">Secondary color</string>
+    <string name="palette_hex_help">Use a six-digit hex color, for example #10B981.</string>
+    <string name="palette_apply">Apply</string>
+    <string name="palette_red">Red</string>
+    <string name="palette_green">Green</string>
+    <string name="palette_blue">Blue</string>
+    <string name="palette_hex">Hex code</string>
+</resources>

@@ -1,0 +1,13 @@
+<resources>
+    <string name="dev_install_select_all">เลือกทั้งหมด</string>
+    <string name="dev_install_clear">ล้างที่เลือก</string>
+    <string name="dev_install_selected">ติดตั้งที่เลือก (%1$d)</string>
+    <string name="dev_install_queued">รอคิว</string>
+    <string name="dev_install_running">กำลังติดตั้ง…</string>
+    <string name="dev_install_done">ติดตั้งและตรวจสอบแล้ว</string>
+    <string name="dev_install_failed">ติดตั้งไม่สำเร็จ</string>
+    <string name="dev_install_interrupted">การติดตั้งถูกหยุด</string>
+    <string name="dev_install_retry_hint">เลือกเครื่องมือที่ติดตั้งไม่สำเร็จหรือถูกหยุด แล้วกดติดตั้งที่เลือกเพื่อลองอีกครั้ง</string>
+    <string name="dev_install_foreground_unavailable">Android ไม่อนุญาตให้เริ่มบริการติดตั้ง เปิด Orqen ค้างไว้แล้วลองอีกครั้ง</string>
+    <string name="skills_install_ambiguous">แหล่งนี้ไม่ได้ระบุสกิลเดียวอย่างชัดเจน ให้ใช้ลิงก์ไปยังโฟลเดอร์ของสกิลโดยตรง</string>
+</resources>

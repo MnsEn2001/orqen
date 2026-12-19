@@ -1,0 +1,9 @@
+<resources>
+    <string name="rt_notice_terminal_short">Terminal command</string>
+    <string name="rt_notice_copy_short">Copy</string>
+    <string name="rt_notice_delete_short">Delete</string>
+    <string name="rt_notice_plan_short">Plan updated</string>
+    <string name="rt_notice_tool_finished">%1$s · Done</string>
+    <string name="rt_notice_tool_failed">%1$s · Failed</string>
+    <string name="rt_notice_tool_ended">%1$s · Ended</string>
+</resources>

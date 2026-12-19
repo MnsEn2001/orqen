@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_chat_consent_title">Read the open Browser page?</string>
+    <string name="browser_chat_consent_body">Orqen will read visible text from %1$s once, without clicking or sending its content to an AI provider.</string>
+    <string name="browser_chat_read_once">Read once</string>
+    <string name="browser_chat_open_page">Open the requested page in this project’s Browser, wait for it to load, then ask again.</string>
+    <string name="browser_chat_observed">Source: %1$s\nPage: %2$s\n\nObserved visible text:\n%3$s\n\nNo buttons were clicked or tested.</string>
+    <string name="browser_chat_no_evidence">Could not read visible text. The page may have changed or require login. Nothing was clicked or tested.</string>
+    <string name="browser_chat_result_title">Browser evidence</string>
+</resources>

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="activity_verified_summary">%1$d กิจกรรม · ยืนยันแล้ว %2$d · %3$s</string>
+    <string name="activity_receipt_failed">ไม่สำเร็จ</string>
+    <string name="activity_receipt_approval">รออนุมัติ</string>
+    <string name="activity_receipt_retry">กำลังลองใหม่</string>
+    <string name="activity_receipt_cancelled">ยกเลิกแล้ว</string>
+    <string name="activity_receipt_interrupted">ถูกขัดจังหวะ</string>
+    <string name="activity_receipt_pending">รอดำเนินการ</string>
+    <string name="activity_assistant_project">เครื่องมือโปรเจกต์</string>
+    <string name="activity_assistant_mcp">เครื่องมือ MCP</string>
+    <string name="activity_assistant_skill">เครื่องมือสกิล</string>
+    <string name="activity_assistant_settings">ตั้งค่าแอป</string>
+    <string name="activity_assistant_browser">เครื่องมือเบราว์เซอร์</string>
+    <string name="chat_model_catalog_failed">ดึงรายชื่อโมเดลจากผู้ให้บริการนี้ไม่ได้</string>
+    <string name="chat_model_selection_blocked">เลือกโมเดลได้หลังงานนี้จบ โมเดลใหม่จะใช้กับงานถัดไปในแชทนี้</string>
+    <string name="chat_model_selected">โมเดลที่เลือก</string>
+    <string name="call_enable_mic">เปิดไมโครโฟน</string>
+    <string name="activity_assistant_project_list">ตรวจรายการโปรเจกต์</string>
+    <string name="activity_assistant_dispatch">ส่งงานให้เอเจนต์โปรเจกต์</string>
+    <string name="activity_assistant_project_watch">ตรวจสถานะงาน</string>
+    <string name="activity_assistant_device">ตรวจทรัพยากรของเครื่อง</string>
+    <string name="activity_assistant_settings_update">ปรับการตั้งค่าแอป</string>
+    <string name="activity_assistant_skill_review">ขอตรวจสอบก่อนติดตั้งสกิล</string>
+    <string name="activity_assistant_mcp_test">ทดสอบการเชื่อมต่อ MCP</string>
+    <string name="activity_assistant_mcp_list">ตรวจรายการ MCP ที่ตั้งค่าไว้</string>
+    <string name="activity_assistant_headline">กิจกรรมผู้ช่วย</string>
+    <string name="chat_assistant_access">สิทธิ์ AI: %1$s</string>
+    <string name="call_playback_meter_unavailable">ระบบไม่รายงานระดับเสียงตอบ</string>
+</resources>

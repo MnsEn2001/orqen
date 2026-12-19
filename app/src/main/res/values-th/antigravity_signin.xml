@@ -1,0 +1,19 @@
+<resources>
+    <string name="agy_reopen_google_browser">เปิดหน้าเข้าสู่ระบบ Google อีกครั้ง</string>
+    <string name="agy_cancel_login">ยกเลิกการเข้าสู่ระบบ</string>
+    <string name="agy_login_cancelled">ยกเลิกการเข้าสู่ระบบ Google แล้ว</string>
+    <string name="agy_login_busy">เอเจนต์หรือการติดตั้งรันไทม์กำลังทำงาน รอให้เสร็จก่อนเข้าสู่ระบบ</string>
+    <string name="agy_code_invalid">วางเฉพาะรหัสอนุญาตแบบใช้ครั้งเดียวที่ Google แสดง</string>
+    <string name="agy_browser_invalid">CLI ไม่ได้ส่งลิงก์เข้าสู่ระบบ Google ที่รองรับ</string>
+    <string name="agy_browser_missing">ไม่มีเบราว์เซอร์ที่เปิดหน้านี้ได้ คัดลอกลิงก์ไปเปิดบนอุปกรณ์อื่น</string>
+    <string name="agy_browser_restricted">Android ไม่อนุญาตให้เปิดเบราว์เซอร์ ให้คัดลอกลิงก์แทน</string>
+    <string name="agy_login_no_url">Antigravity CLI ไม่ส่งลิงก์เข้าสู่ระบบที่เปิดได้ ลองตรวจว่าติดตั้ง CLI รุ่นล่าสุดแล้ว และลองใหม่</string>
+    <string name="agy_login_update_required">ต้องอัปเดต Antigravity CLI เป็น %1$s เพื่อเข้าสู่ระบบ Google เมื่ออัปเดตเสร็จแล้วให้กด Login อีกครั้ง</string>
+    <string name="agy_recheck_signin">ตรวจสถานะการเชื่อมต่อเดิม</string>
+    <string name="agy_login_exchange_timeout">Antigravity ใช้เวลาตอบกลับหลังส่งรหัสนานเกินไป ให้ตรวจสถานะการเชื่อมต่อเดิมก่อนขอรหัสใหม่</string>
+    <string name="agy_login_code_rejected">Google ไม่รับรหัสนี้ ให้เริ่มเข้าสู่ระบบใหม่และใช้รหัสครั้งเดียวจากรอบใหม่</string>
+    <string name="agy_login_account_unavailable">Google ไม่อนุญาตให้บัญชีนี้ใช้ Antigravity ให้ตรวจข้อความเรื่องบัญชีหรือข้อจำกัดขององค์กรที่หน้า Google</string>
+    <string name="agy_login_network_failed">Antigravity CLI ติดต่อ Google ไม่ได้ระหว่างเข้าสู่ระบบ ให้ตรวจอินเทอร์เน็ตแล้วลองใหม่</string>
+    <string name="agy_login_storage_failed">Antigravity บันทึกการเข้าสู่ระบบในเครื่องไม่ได้ ให้ตรวจพื้นที่ว่างแล้วลองใหม่</string>
+    <string name="agy_models_unavailable_after_signin">เชื่อมบัญชีแล้ว แต่โหลดรายการโมเดลไม่ได้ ให้กดรีเฟรชรายการโมเดล</string>
+</resources>

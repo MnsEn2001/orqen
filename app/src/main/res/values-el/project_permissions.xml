@@ -1,0 +1,26 @@
+<resources>
+    <string name="project_permissions_title">Δικαιώματα έργου</string>
+    <string name="project_permissions_scope">Το επίπεδο ισχύει για νέες εργασίες σε όλα τα έργα. Τα εκκρεμή αιτήματα δεν εγκρίνονται αυτόματα.</string>
+    <string name="project_permissions_all">Ερώτηση κάθε φορά</string>
+    <string name="project_permissions_all_desc">Ζητά έγκριση πριν από ανάγνωση ή αλλαγή με τα διαχειριζόμενα εργαλεία.</string>
+    <string name="project_permissions_review">Ερώτηση πριν από αλλαγές</string>
+    <string name="project_permissions_review_desc">Διαβάζει αυτόματα και ζητά έγκριση πριν από αλλαγές.</string>
+    <string name="project_permissions_auto">Αυτόματα</string>
+    <string name="project_permissions_auto_desc">Διαβάζει και επεξεργάζεται αυτόματα τα συνήθη αρχεία του έργου.</string>
+    <string name="project_permissions_max">Πλήρης πρόσβαση στον χώρο εργασίας</string>
+    <string name="project_permissions_max_desc">Μετά την επιβεβαίωση συσκευής, επιτρέπει ανάγνωση, επεξεργασία και αναστρέψιμη διαγραφή υποστηριζόμενων αρχείων χωρίς νέα ερώτηση. Ισχύει μέχρι να αλλάξει.</string>
+
+    <string name="project_permissions_save">Αποθήκευση</string>
+
+    <string name="project_permissions_all_saved">Τα δικαιώματα αποθηκεύτηκαν για όλα τα έργα.</string>
+    <string name="project_permissions_approve_max">Ξεκλειδώστε τη συσκευή μία φορά για πλήρη πρόσβαση.</string>
+    <string name="project_permissions_secure_device">Ορίστε κλείδωμα οθόνης πριν ενεργοποιήσετε τη λειτουργία.</string>
+    <string name="project_recovery_title">Ανάκτηση αρχείων</string>
+    <string name="project_recovery_desc">Επαναφέρετε μια αποθηκευμένη έκδοση. Αν υπάρχει το αρχικό αρχείο, δημιουργείται ξεχωριστό αντίγραφο.</string>
+    <string name="project_recovery_empty">Δεν υπάρχουν διαθέσιμα αντίγραφα.</string>
+    <string name="project_recovery_restore">Επαναφορά</string>
+    <string name="project_recovery_restored">Επαναφέρθηκε: %1$s</string>
+    <string name="project_recovery_failed">Δεν ήταν δυνατή η επαναφορά. Το αποθηκευμένο αντίγραφο διατηρήθηκε.</string>
+    <string name="godot_allow_this_game">Να επιτρέπεται πάντα αυτό το παιχνίδι</string>
+    <string name="godot_forget_this_game">Ανάκληση άδειας για αυτό το παιχνίδι</string>
+</resources>

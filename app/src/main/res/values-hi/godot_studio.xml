@@ -1,0 +1,28 @@
+<resources>
+    <string name="godot_studio_kicker">GODOT टेस्ट स्टूडियो</string>
+    <string name="godot_studio_actions">टेस्ट चलाएँ</string>
+    <string name="godot_studio_results">सबसे नए नतीजे</string>
+    <string name="godot_studio_empty">इस पैनल में अभी कोई नतीजा नहीं है।</string>
+    <string name="godot_studio_visual">ऑटोमैटिक विज़ुअल टेस्ट</string>
+    <string name="godot_studio_visual_desc">Android पर गेम दिखाएँ, फ़्रेम कैप्चर करें और शुरू करने वाला बटन आज़माएँ।</string>
+    <string name="godot_studio_headless_desc">बिना ग्राफ़िक्स दिखाए मुख्य सीन इंपोर्ट और रन करें। इसमें ग्राफ़िक्स की जाँच नहीं होती।</string>
+    <string name="godot_studio_play_desc">गेम खोलें और कंट्रोल खुद आज़माएँ।</string>
+    <string name="godot_studio_checking_visual">गेम के फ़्रेम कैप्चर हो रहे हैं…</string>
+    <string name="godot_studio_visual_done">विज़ुअल रिपोर्ट मिली।</string>
+    <string name="godot_studio_visual_timeout">विज़ुअल टेस्ट का समय खत्म। पास दर्ज नहीं हुआ।</string>
+    <string name="godot_studio_visual_incomplete">रिपोर्ट पूरी होने से पहले गेम बंद हो गया।</string>
+    <string name="godot_studio_headless_pass">हेडलेस टेस्ट पास</string>
+    <string name="godot_studio_headless_fail">हेडलेस टेस्ट फ़ेल</string>
+    <string name="godot_studio_headless_unknown">हेडलेस टेस्ट की पुष्टि नहीं हुई</string>
+    <string name="godot_studio_no_frame">शुरुआती फ़्रेम नहीं मिला।</string>
+    <string name="godot_studio_dark_frame">एक फ़्रेम लगभग काला है। नीचे की तस्वीर देखें।</string>
+    <string name="godot_studio_frame_ok">काले रंग के अलावा भी चित्र कैप्चर हुआ।</string>
+    <string name="godot_studio_button_ambiguous">शुरू करने के कई बटन मिले। किसी को दबाया नहीं गया।</string>
+    <string name="godot_studio_button_missing">कोई समर्थित स्टार्ट बटन नहीं मिला।</string>
+    <string name="godot_studio_button_no_response">बटन ने सिम्युलेट किए गए टैप पर प्रतिक्रिया नहीं दी।</string>
+    <string name="godot_studio_scene_changed">बटन ने प्रतिक्रिया दी और मुख्य सीन बदला।</string>
+    <string name="godot_studio_button_only">बटन ने प्रतिक्रिया दी, लेकिन मुख्य सीन बदलने की पुष्टि नहीं हुई।</string>
+    <string name="godot_studio_before">शुरुआती फ़्रेम</string>
+    <string name="godot_studio_after">सिम्युलेट किए गए टैप के बाद</string>
+    <string name="godot_studio_visual_limits">सिर्फ़ गेम व्यूपोर्ट का नतीजा। यह सभी स्क्रीन, डिज़ाइन, असली टच या रिलीज़ APK नहीं जाँचता।</string>
+</resources>

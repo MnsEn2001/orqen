@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fm_upload_folder_changed">Folder upload conflicts</string>
+    <string name="fm_upload_file_changed">This file has updated content</string>
+    <string name="fm_upload_type_conflict">“%1$s” conflicts with an existing file or folder of a different type. You can keep both by adding a number to the new name.</string>
+    <string name="fm_upload_folder_merge">“%1$s” contains %2$d file(s) that differ from the project. Update matching files and add new ones without removing any other project files, or keep a separate numbered folder.</string>
+    <string name="fm_upload_file_replace">“%1$s” has the same name but different content. Replace the old file or keep a numbered copy?</string>
+    <string name="fm_upload_keep_both">Keep both with a numbered name</string>
+    <string name="fm_upload_merge_action">Update existing folder</string>
+    <string name="fm_upload_replace_action">Replace existing file</string>
+    <string name="fm_upload_unchanged">The selected content already matches. No duplicate was created.</string>
+    <string name="ws_forget_project_edits_confirm_title">Clear remembered edit approvals?</string>
+    <string name="ws_forget_project_edits_confirm_body">Clear the remembered scoped editing approval for “%1$s”? This does not delete project files or change other projects.</string>
+    <string name="fm_upload_recovery">Some originals could not be restored automatically. Recovery copies are kept in %1$s.</string>
+    <string name="fm_upload_skip">Skip this item</string>
+</resources>

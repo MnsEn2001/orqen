@@ -1,0 +1,12 @@
+<resources>
+    <string name="workspace_tools_heading">เครื่องมือโปรเจกต์</string>
+    <string name="workspace_tools_work_group">พื้นที่ทำงาน</string>
+    <string name="workspace_tools_chat_group">แชทนี้</string>
+    <string name="workspace_tools_terminal_desc">รันคำสั่งและดูผลในโปรเจกต์นี้</string>
+    <string name="workspace_tools_browser_desc">เปิดหน้าเว็บโปรเจกต์และดูการทดสอบ</string>
+    <string name="workspace_tools_changes_desc">ตรวจไฟล์ที่เปลี่ยนจากงานนี้</string>
+    <string name="workspace_tools_swarms_desc">จัดทีม AI ของแชทนี้และดูความคืบหน้า</string>
+    <string name="workspace_tools_history_desc">ดูงานที่เสร็จแล้วและผลลัพธ์</string>
+    <string name="workspace_tools_export_desc">บันทึกสำเนาบทสนทนา</string>
+    <string name="workspace_switch_chat">เปิดรายการแชทของโปรเจกต์</string>
+</resources>

@@ -1,0 +1,8 @@
+<resources>
+    <string name="cloud_signing_identity_variables">GitHub Actions ยังไม่ได้ค่าระบุ APK ที่ถูกต้อง ไปที่ Settings → Secrets and variables → Actions → Variables ของรีโปนี้ แล้วตั้ง PROJECT_APK_SIGNER_SHA256 และ PROJECT_APK_PACKAGE จาก APK ที่ติดตั้งอยู่ ไม่ใช่ไฟล์ที่ติดตั้งไม่ผ่าน อย่าเพิ่งถอนแอปเดิม</string>
+    <string name="cloud_signing_key_secrets">GitHub Actions ยังไม่เห็นข้อมูลคีย์เดิม ตั้ง PROJECT_APK_KEYSTORE_B64, PROJECT_APK_STORE_PASSWORD และ PROJECT_APK_KEY_ALIAS ใน Actions → Secrets ของรีโปนี้ ใช้ไฟล์คีย์เดิมเท่านั้น ไม่ส่งคีย์หรือรหัสผ่านในแชท</string>
+    <string name="cloud_signing_bad_key">อ่านคีย์เดิม ชื่อ alias รหัสผ่าน หรือ Base64 ไม่ได้ ตรวจ Actions Secrets ของรีโปนี้ ไม่ต้องสร้างคีย์ใหม่ถ้าจะติดตั้งทับแอปเดิม</string>
+    <string name="cloud_signing_certificate_mismatch">ลายเซ็นไม่ตรงกับแอปที่ติดตั้ง ให้ใช้คีย์เดิมใน Actions Secrets อย่าเปลี่ยนลายนิ้วมือที่ตั้งไว้เพื่อให้บิลด์ผ่าน และอย่าเพิ่งถอนแอป</string>
+    <string name="cloud_signing_package_mismatch">ชื่อแพ็กเกจไม่ตรงกับแอปที่ติดตั้ง ใช้ applicationId และตัวเลือกบิลด์ของแอปเดิม</string>
+    <string name="cloud_signing_version_code">เลข versionCode ไม่ถูกต้องหรือต่ำกว่าค่าขั้นต่ำ เพิ่มเลขใน Gradle โดยไม่เปลี่ยน applicationId หรือคีย์เดิม</string>
+</resources>

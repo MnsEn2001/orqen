@@ -1,0 +1,7 @@
+<resources>
+    <string name="godot_build_title">Сборки игр Godot</string>
+    <string name="godot_build_link_message">Подключите проект к GitHub, чтобы увидеть сборки.</string>
+    <string name="godot_build_no_workflow">Сначала отправьте .github/workflows/godot-android.yml в репозиторий.</string>
+    <string name="godot_build_no_run">Подходящей сборки Godot пока нет. Отправьте игру или запустите процесс на GitHub.</string>
+    <string name="godot_build_older_run">Показана более ранняя сборка Godot. Для последнего отправленного коммита сборки пока нет.</string>
+</resources>

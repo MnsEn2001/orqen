@@ -1,0 +1,7 @@
+<resources>
+    <string name="local_godot_controls">游戏控制</string>
+    <string name="local_godot_stop">停止游戏</string>
+    <string name="local_godot_restart">从当前文件重新启动</string>
+    <string name="local_godot_fullscreen">全屏</string>
+    <string name="local_godot_leave_fullscreen">显示系统栏</string>
+</resources>

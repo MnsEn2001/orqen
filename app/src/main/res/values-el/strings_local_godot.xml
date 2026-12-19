@@ -1,0 +1,7 @@
+<resources>
+    <string name="local_godot_controls">Χειριστήρια παιχνιδιού</string>
+    <string name="local_godot_stop">Διακοπή παιχνιδιού</string>
+    <string name="local_godot_restart">Επανεκκίνηση από τα τρέχοντα αρχεία</string>
+    <string name="local_godot_fullscreen">Πλήρης οθόνη</string>
+    <string name="local_godot_leave_fullscreen">Εμφάνιση γραμμών συστήματος</string>
+</resources>

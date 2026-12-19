@@ -1,0 +1,5 @@
+<resources>
+    <string name="cloud_timeline_copy_all">复制全部构建详情</string>
+    <string name="cloud_timeline_copied">已复制构建详情。</string>
+    <string name="cloud_timeline_copy_failed">未能复制构建详情。</string>
+</resources>

@@ -1,0 +1,4 @@
+<resources>
+    <string name="zip_project_type_omitted">Orqen skipped %1$d protected ZIP entries, such as Git metadata or credential files. The original ZIP will not be kept in this project. Import the remaining files or cancel.</string>
+    <string name="zip_project_type_confirm_safe">Import remaining files</string>
+</resources>

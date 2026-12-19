@@ -1,0 +1,19 @@
+<resources>
+    <string name="parallel_work_title">并行项目任务</string>
+    <string name="parallel_work_stopped">并行任务已停止，已保存的文件仍保留。</string>
+    <string name="parallel_work_incomplete">并行任务尚未完成或无法保存摘要，已保存的修改仍保留。</string>
+    <string name="parallel_work_slot_busy">额外的项目任务槽正在使用。</string>
+    <string name="parallel_work_stop">停止</string>
+    <string name="parallel_work_approval">此任务需要审批</string>
+    <string name="parallel_work_allow">仅允许一次</string>
+    <string name="parallel_work_decline">拒绝</string>
+    <string name="parallel_work_approval_other_chat">打开任务原来的聊天以审批。</string>
+    <string name="parallel_work_start">并行工作</string>
+    <string name="parallel_work_scope">此任务使用已配置的 API 模型和仅限本项目的工具，不会运行 Git、发布变更或构建 APK。</string>
+    <string name="parallel_work_no_provider">请先在设置中添加 API 提供商和密钥。</string>
+    <string name="parallel_work_recommended">推荐：%1$s</string>
+    <string name="parallel_work_prompt">这个项目需要做什么？</string>
+    <string name="parallel_work_provider">选择提供商</string>
+    <string name="parallel_work_duplicate_title">此提供商正在使用中</string>
+    <string name="parallel_work_duplicate_body">另一个项目正在使用 %1$s。此项目也使用它吗？两个任务可能共享调用限额。</string>
+</resources>

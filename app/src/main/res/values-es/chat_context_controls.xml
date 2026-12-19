@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ctx_chat_title">Contexto · Este chat</string>
+    <string name="ctx_chat_managed_note">Los cambios se guardan de inmediato y se usan en la siguiente solicitud gestionada. Los envíos anteriores no cambian.</string>
+    <string name="ctx_chat_native_note">Los cambios se guardan en este chat. Orqen no puede cambiar la ventana de contexto del entorno nativo.</string>
+    <string name="ctx_chat_budget">Presupuesto configurado: %1$s tokens</string>
+    <string name="ctx_chat_inherit">Heredar</string>
+    <string name="ctx_chat_custom">Personalizado</string>
+    <string name="ctx_chat_auto_compact">Compactación automática</string>
+    <string name="ctx_chat_advanced">Límites avanzados</string>
+    <string name="ctx_chat_less">Ocultar límites avanzados</string>
+    <string name="ctx_chat_reset">Usar ajustes heredados</string>
+    <string name="ctx_chat_apply">Aplicar límites</string>
+</resources>

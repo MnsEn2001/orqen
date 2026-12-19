@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="activity_verified_summary">%1$d activities · %2$d verified · %3$s</string>
+    <string name="activity_receipt_failed">Failed</string>
+    <string name="activity_receipt_approval">Waiting for approval</string>
+    <string name="activity_receipt_retry">Retrying</string>
+    <string name="activity_receipt_cancelled">Cancelled</string>
+    <string name="activity_receipt_interrupted">Interrupted</string>
+    <string name="activity_receipt_pending">Pending</string>
+    <string name="activity_assistant_project">Project tools</string>
+    <string name="activity_assistant_mcp">MCP tools</string>
+    <string name="activity_assistant_skill">Skill tools</string>
+    <string name="activity_assistant_settings">App settings</string>
+    <string name="activity_assistant_browser">Browser tools</string>
+    <string name="chat_model_catalog_failed">Could not load models from this provider.</string>
+    <string name="chat_model_selection_blocked">Model selection is available when the current work ends. It applies to the next task in this chat.</string>
+    <string name="chat_model_selected">Selected model</string>
+    <string name="call_enable_mic">Enable microphone</string>
+    <string name="activity_assistant_project_list">Check project list</string>
+    <string name="activity_assistant_dispatch">Send task to project agent</string>
+    <string name="activity_assistant_project_watch">Check task status</string>
+    <string name="activity_assistant_device">Inspect device resources</string>
+    <string name="activity_assistant_settings_update">Update app settings</string>
+    <string name="activity_assistant_skill_review">Request skill installation review</string>
+    <string name="activity_assistant_mcp_test">Test MCP connection</string>
+    <string name="activity_assistant_mcp_list">Check configured MCP servers</string>
+    <string name="activity_assistant_headline">Assistant activities</string>
+    <string name="chat_assistant_access">AI access: %1$s</string>
+    <string name="call_playback_meter_unavailable">Playback level unavailable</string>
+</resources>

@@ -1,0 +1,28 @@
+<resources>
+    <string name="godot_studio_kicker">ΣΤΟΥΝΤΙΟ ΔΟΚΙΜΩΝ GODOT</string>
+    <string name="godot_studio_actions">Εκτέλεση δοκιμής</string>
+    <string name="godot_studio_results">Τελευταία αποτελέσματα</string>
+    <string name="godot_studio_empty">Δεν υπάρχουν ακόμη αποτελέσματα εδώ.</string>
+    <string name="godot_studio_visual">Αυτόματη οπτική δοκιμή</string>
+    <string name="godot_studio_visual_desc">Απόδοση του παιχνιδιού στο Android, λήψη καρέ και δοκιμή του κουμπιού έναρξης.</string>
+    <string name="godot_studio_headless_desc">Εισαγωγή και εκτέλεση της κύριας σκηνής χωρίς απεικόνιση. Δεν ελέγχονται τα γραφικά.</string>
+    <string name="godot_studio_play_desc">Ανοίξτε το παιχνίδι και δοκιμάστε τα χειριστήρια χειροκίνητα.</string>
+    <string name="godot_studio_checking_visual">Λήψη καρέ παιχνιδιού…</string>
+    <string name="godot_studio_visual_done">Λήφθηκε η οπτική αναφορά.</string>
+    <string name="godot_studio_visual_timeout">Η οπτική δοκιμή έληξε χωρίς επιτυχία.</string>
+    <string name="godot_studio_visual_incomplete">Το παιχνίδι έκλεισε πριν ολοκληρωθεί η οπτική δοκιμή.</string>
+    <string name="godot_studio_headless_pass">Επιτυχής δοκιμή χωρίς απεικόνιση</string>
+    <string name="godot_studio_headless_fail">Απέτυχε η δοκιμή χωρίς απεικόνιση</string>
+    <string name="godot_studio_headless_unknown">Δεν επιβεβαιώθηκε η δοκιμή χωρίς απεικόνιση</string>
+    <string name="godot_studio_no_frame">Δεν καταγράφηκε αρχικό καρέ.</string>
+    <string name="godot_studio_dark_frame">Ένα καρέ είναι σχεδόν μαύρο. Ελέγξτε την εικόνα.</string>
+    <string name="godot_studio_frame_ok">Καταγράφηκε καρέ που δεν είναι μαύρο.</string>
+    <string name="godot_studio_button_ambiguous">Βρέθηκαν πολλά κουμπιά έναρξης. Δεν πατήθηκε κανένα.</string>
+    <string name="godot_studio_button_missing">Δεν βρέθηκε υποστηριζόμενο κουμπί έναρξης.</string>
+    <string name="godot_studio_button_no_response">Το κουμπί έναρξης δεν ανταποκρίθηκε στο προσομοιωμένο άγγιγμα.</string>
+    <string name="godot_studio_scene_changed">Το κουμπί ανταποκρίθηκε και η κύρια σκηνή άλλαξε.</string>
+    <string name="godot_studio_button_only">Το κουμπί ανταποκρίθηκε, αλλά δεν επιβεβαιώθηκε αλλαγή σκηνής.</string>
+    <string name="godot_studio_before">Αρχικό καρέ</string>
+    <string name="godot_studio_after">Μετά το προσομοιωμένο άγγιγμα</string>
+    <string name="godot_studio_visual_limits">Ελέγχεται μόνο η εικόνα παιχνιδιού, όχι όλες οι οθόνες, η σχεδίαση, η πραγματική αφή ή το τελικό APK.</string>
+</resources>

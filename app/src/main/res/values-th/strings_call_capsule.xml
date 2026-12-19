@@ -1,0 +1,8 @@
+<resources>
+    <string name="call_capsule_title">Orqen AI</string>
+    <string name="call_show_transcript">ดูบทสนทนา</string>
+    <string name="call_hide_transcript">ซ่อนบทสนทนา</string>
+    <string name="call_minimize">ย่อสาย</string>
+    <string name="call_move_capsule">ย้ายแถบสายสนทนา</string>
+    <string name="call_capsule_muted">ปิดไมโครโฟนแล้ว</string>
+</resources>

@@ -1,0 +1,15 @@
+<resources>
+    <string name="adaptive_intelligence_title">Adaptive Intelligence</string>
+    <string name="adaptive_smart_retrieval">ค้นโค้ดเฉพาะส่วน</string>
+    <string name="adaptive_smart_retrieval_desc">ค้นโค้ดและดูโครงไฟล์บนเครื่อง ยังอ่านต้นฉบับได้เมื่อจำเป็น</string>
+    <string name="adaptive_keep_prefix">รักษาส่วนต้นของพรอมต์</string>
+    <string name="adaptive_keep_prefix_desc">ไม่ย่อประวัติเมื่อประหยัดได้น้อยและยังไม่ถึงเพดาน แสดงผลแคชจากผู้ให้บริการแยกกัน</string>
+    <string name="adaptive_total_input">โทเคนขาเข้าทั้งหมด</string>
+    <string name="adaptive_uncached_input">โทเคนขาเข้าที่ไม่เข้าแคช</string>
+    <string name="adaptive_actual_cost">ต้นทุนที่ผู้ให้บริการรายงาน</string>
+    <string name="adaptive_pricing">กำหนดราคาโมเดล (ไม่บังคับ)</string>
+    <string name="adaptive_pricing_hint">หน่วย USD ต่อหนึ่งล้านโทเคน ใช้เฉพาะโปรไฟล์และโมเดลนี้ เว้นว่างทั้งหมดถ้าไม่ทราบ ไม่ใช่ยอดเรียกเก็บจริง</string>
+    <string name="adaptive_pricing_invalid">กรอกอัตราที่ไม่ติดลบให้ครบสี่ช่อง หรือล้างทั้งหมด ใช้จุดทศนิยม</string>
+    <string name="adaptive_stable_catalog">รายการเครื่องมือคงที่ (ทดลอง)</string>
+    <string name="adaptive_stable_catalog_desc">คงรายการเครื่องมือไว้ตลอดงาน Managed ใหม่โดยไม่เปลี่ยนสิทธิ์ ใช้ทดสอบแคชเทียบกับโหมดสลับกลุ่ม</string>
+</resources>

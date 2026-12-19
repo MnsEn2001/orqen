@@ -1,0 +1,36 @@
+<resources>
+    <string name="rt_notice_terminal_short">टर्मिनल कमांड</string>
+    <string name="rt_notice_waiting_provider">AI प्रदाता के जवाब का इंतज़ार…</string>
+    <string name="rt_notice_active_short">काम जारी है</string>
+    <string name="rt_notice_approval_short">अनुमति का इंतज़ार</string>
+    <string name="rt_notice_start_short">शुरू हो रहा है</string>
+    <string name="rt_notice_read_short">फ़ाइलें पढ़ी जा रही हैं</string>
+    <string name="rt_notice_write_short">कोड बदला जा रहा है</string>
+    <string name="rt_notice_test_short">कोड जाँचा जा रहा है</string>
+    <string name="rt_notice_browser_short">वेब पेज जाँचा जा रहा है</string>
+    <string name="rt_notice_install_short">इंस्टॉल हो रहा है</string>
+    <string name="rt_notice_tool_short">टूल इस्तेमाल हो रहा है</string>
+    <string name="rt_notice_reply_short">जवाब दिया जा रहा है</string>
+    <string name="rt_notice_recover_short">फिर से कनेक्ट हो रहा है</string>
+    <string name="rt_notice_recent_short">%1$s</string>
+    <string name="rt_notice_think_short">सोच रहा है</string>
+    <string name="rt_notice_finalizing_summary">आख़िरी सारांश सेव हो रहा है</string>
+    <string name="rt_notice_chip_stopping">रुक रहा है</string>
+    <string name="rt_notice_chip_building">APK बन रहा है</string>
+    <string name="rt_notice_chip_summarizing">सारांश</string>
+    <string name="rt_notice_private_title">Orqen का काम</string>
+    <string name="rt_notice_chip_approval">समीक्षा</string>
+    <string name="rt_notice_review">Orqen में समीक्षा करें</string>
+    <string name="rt_notice_allow">अनुमति दें</string>
+    <string name="rt_notice_approval_read">फ़ाइल पढ़ें</string>
+    <string name="rt_notice_approval_edit">फ़ाइल बदलें</string>
+    <string name="rt_notice_approval_delete">फ़ाइल हटाएँ</string>
+    <string name="rt_notice_chip_status_setting">स्टेटस चिप में गतिविधि दिखाएँ</string>
+    <string name="rt_notice_chip_status_description">समर्थित फ़ोन पर कैमरे के पास आइकन और गतिविधि दिखाएँ। टाइमर सूचना के विवरण में रहता है।</string>
+    <string name="rt_notice_copy_short">कॉपी</string>
+    <string name="rt_notice_delete_short">फ़ाइल हटाएँ</string>
+    <string name="rt_notice_plan_short">योजना अपडेट हुई</string>
+    <string name="rt_notice_tool_finished">%1$s · पूरा</string>
+    <string name="rt_notice_tool_failed">%1$s · विफल</string>
+    <string name="rt_notice_tool_ended">%1$s · समाप्त</string>
+</resources>

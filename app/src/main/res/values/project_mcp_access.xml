@@ -1,0 +1,8 @@
+<resources>
+    <string name="mcp_project_access_menu">Allow in projects</string>
+    <string name="mcp_project_access_title">Project access: %1$s</string>
+    <string name="mcp_project_access_hint">Choose existing projects that can request this server. Each call still shows its arguments for review. New projects are not selected automatically.</string>
+    <string name="mcp_project_access_empty">No projects to select.</string>
+    <string name="mcp_project_access_select_all">Select or clear all</string>
+    <string name="mcp_project_access_save">Save access</string>
+</resources>

@@ -1,0 +1,13 @@
+# 1.2.41 – Commit message and portable app backup
+
+## Commit/push from Files
+Both standard and separate project workspace paths use the same selector in `GitCommitMessageUi.kt`. The default option previews a localized project-name message produced on device, not by an AI provider; manual text is required and bounded when selected. Confirmation remains necessary and a stale/mismatched project must never be pushed.
+
+## Full backup and fresh install
+1. Before removing an old installation, select Settings → Backup → Create backup on 1.2.41 or later. Save the password-protected `.mhbackup` file outside app storage and keep its password separately.
+2. Open Restore when setting up an empty installation, select the file, unlock it, and leave full restore enabled. Full restore checks the archive and its final authentication marker before applying data. It preserves project and chat identifiers and restarts the app. Legacy V1 backup files are accepted with the existing recovery behavior. Use the project-only option to import copies while keeping this install's settings and credentials.
+3. Portable data covers workspaces (including local Git metadata), chats and terminal/build histories, themes, settings, project and global provider/model mappings, provider key pools, MCP configuration/grants, skills, call transcripts, central memory, browser tab addresses, native task checkpoint files and Managed work checkpoints/events. Device login files already supported by the app are stored only in encrypted backups and applied when the runtime is available.
+4. The archive intentionally does not contain Android Keystore private keys, device permission grants, browser cookies, local Orqen signing data, already running native processes, pending external-action queues, or regenerated caches. Expired/revoked and hardware-bound sessions require sign-in again. Device-dependent absolute paths, environment state, and user-installed tools can require setup again. V2 cannot reconstruct data omitted by an old V1 backup.
+
+## Implementation boundary
+Use authenticated backup streaming already provided by BackupCrypto. Supplementary settings are allowlisted and typed. Agent ledger rows are streamed from a consistent read transaction; imported rows are data written through fixed SQLite tables, not arbitrary database files or SQL. Project-only imports never apply those rows or clone portable account/authorization state. Full restore stages and authenticates input, rejects collisions, and backs out ordinary write failures; do not promise survival through power loss midway through apply. Exclude raw keys and logs from all source/APK handoffs.

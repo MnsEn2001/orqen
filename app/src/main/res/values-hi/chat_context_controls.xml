@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ctx_chat_title">संदर्भ · यह चैट</string>
+    <string name="ctx_chat_managed_note">बदलाव तुरंत सेव होते हैं और अगले प्रबंधित अनुरोध पर लागू होते हैं। भेजे जा चुके अनुरोध नहीं बदलते।</string>
+    <string name="ctx_chat_native_note">बदलाव इस चैट के लिए सेव होते हैं। Orqen नेटिव रनटाइम की अपनी संदर्भ विंडो नहीं बदल सकता।</string>
+    <string name="ctx_chat_budget">तय बजट: %1$s टोकन</string>
+    <string name="ctx_chat_inherit">विरासत में मिली सेटिंग</string>
+    <string name="ctx_chat_custom">कस्टम</string>
+    <string name="ctx_chat_auto_compact">संदर्भ अपने आप संक्षिप्त करें</string>
+    <string name="ctx_chat_advanced">उन्नत सीमाएँ</string>
+    <string name="ctx_chat_less">उन्नत सीमाएँ छिपाएँ</string>
+    <string name="ctx_chat_reset">विरासत में मिली सेटिंग इस्तेमाल करें</string>
+    <string name="ctx_chat_apply">सीमाएँ लागू करें</string>
+</resources>

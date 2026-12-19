@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_status_work_plan">Plan de trabajo de la IA</string>
+    <string name="ai_status_no_work_plan">Esta tarea aún no tiene un plan de trabajo</string>
+    <string name="ai_status_previous_plans">Ver planes de trabajo anteriores</string>
+    <string name="ai_status_plan_blocked">Bloqueado</string>
+    <string name="ai_status_remember_unavailable">Esta acción solo se puede aprobar una vez.</string>
+</resources>

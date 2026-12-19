@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fm_transfer_select">Select items</string>
+    <string name="fm_transfer_copy">Copy</string>
+    <string name="fm_transfer_move">Move</string>
+    <string name="fm_transfer_pick_title">%1$s to folder</string>
+    <string name="fm_transfer_selected">Selected: %1$d</string>
+    <string name="fm_transfer_root">Project root</string>
+    <string name="fm_transfer_up">Up one folder</string>
+    <string name="fm_transfer_here">%1$s here</string>
+    <string name="fm_transfer_no_folders">No other folders here.</string>
+    <string name="fm_transfer_folder_hint">A selected folder includes everything inside it.</string>
+    <string name="fm_transfer_expand">Show or hide contents of %1$s</string>
+    <string name="fm_transfer_no_overwrite">Only this project. Existing files and folders will not be overwritten.</string>
+    <string name="fm_transfer_collision">“%1$s” already exists at the destination or another selected item has the same name. No changes were made.</string>
+    <string name="fm_transfer_inside">Choose a folder outside the items you selected.</string>
+    <string name="fm_transfer_same_folder">Choose a different folder from the original location.</string>
+    <string name="fm_transfer_unavailable">This workspace is no longer available. Reopen the Files tab and try again.</string>
+    <string name="fm_transfer_recovery">The transfer was interrupted and could not be fully undone. Check the original and destination folders before retrying.</string>
+    <string name="fm_transfer_io_failed">Could not transfer the items. Check the destination and available storage, then try again.</string>
+    <string name="fm_transfer_moved">Moved %1$d items.</string>
+    <string name="fm_transfer_copied">Copied %1$d items.</string>
+    <string name="fm_transfer_go_root">Go to root</string>
+    <string name="fm_transfer_skip_here">Items already in this folder will stay where they are.</string>
+    <string name="fm_transfer_protected_path">“%1$s” is reserved for this project or the app. No files were moved or copied.</string>
+    <string name="fm_transfer_missing_path">“%1$s” was not found. Refresh the Files tab and select it again.</string>
+    <string name="fm_transfer_unsafe_path">“%1$s” cannot be transferred. It may be a link, outside this project, or inaccessible.</string>
+    <string name="fm_transfer_changed_path">“%1$s” changed after selection. Refresh the Files tab and select it again.</string>
+    <string name="fm_transfer_select_shown">Select shown</string>
+    <string name="fm_transfer_clear_selection">Clear</string>
+    <string name="fm_transfer_drag_hint">Drag the handle at the right across the rows you want.</string>
+</resources>

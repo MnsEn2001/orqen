@@ -1,0 +1,9 @@
+<resources>
+    <string name="workspace_home_title">พื้นที่ทำงาน</string>
+    <string name="workspace_home_empty">สร้างโปรเจกต์ใหม่ หรือนำโปรเจกต์ที่มีอยู่เข้ามา</string>
+    <string name="workspace_tools_open">เครื่องมือพื้นที่ทำงาน</string>
+    <string name="workspace_tools_with_call">%1$s · %2$s</string>
+    <string name="workspace_tools_global_chat">แชท AI ส่วนกลาง</string>
+    <string name="workspace_tools_global_call">โทรหา AI ส่วนกลาง</string>
+    <string name="workspace_tools_return_call">กลับไปที่สาย AI ส่วนกลาง</string>
+</resources>

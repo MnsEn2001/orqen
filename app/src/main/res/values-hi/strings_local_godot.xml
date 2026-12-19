@@ -1,0 +1,7 @@
+<resources>
+    <string name="local_godot_controls">गेम नियंत्रण</string>
+    <string name="local_godot_stop">गेम रोकें</string>
+    <string name="local_godot_restart">मौजूदा फ़ाइलों से फिर शुरू करें</string>
+    <string name="local_godot_fullscreen">फ़ुल स्क्रीन</string>
+    <string name="local_godot_leave_fullscreen">सिस्टम बार दिखाएँ</string>
+</resources>

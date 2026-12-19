@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_index_ai">ความทรงจำ บริบท สิทธิ์เขียนโค้ด และการใช้งาน</string>
+    <string name="settings_index_providers">ผู้ให้บริการ AI และสถานะการเชื่อมต่อ</string>
+    <string name="settings_index_development">สกิล MCP เครื่องมือนักพัฒนา และสภาพแวดล้อม</string>
+    <string name="settings_index_appearance">ธีม ภาษาแอป และภาษาที่ AI ใช้ตอบ</string>
+    <string name="settings_index_github">บัญชี GitHub และการบิลด์ Android</string>
+    <string name="settings_index_data">สำรองข้อมูล ตรวจสอบ และกู้คืน</string>
+    <string name="settings_group_connections">การเชื่อมต่อ</string>
+</resources>

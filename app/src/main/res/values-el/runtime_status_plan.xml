@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_status_work_plan">Σχέδιο εργασίας AI</string>
+    <string name="ai_status_no_work_plan">Δεν υπάρχει ακόμη σχέδιο για αυτή την εργασία</string>
+    <string name="ai_status_previous_plans">Προβολή προηγούμενων σχεδίων</string>
+    <string name="ai_status_plan_blocked">Σε αδιέξοδο</string>
+    <string name="ai_status_remember_unavailable">Αυτή η ενέργεια μπορεί να εγκριθεί μόνο μία φορά.</string>
+</resources>

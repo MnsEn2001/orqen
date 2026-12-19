@@ -1,0 +1,28 @@
+<resources>
+    <string name="mcp_servers_tab">Servers (%1$d)</string>
+    <string name="mcp_tool_inventory">Tools</string>
+    <string name="mcp_inventory_hint">Only shows items reported by each server in its latest test on this screen.</string>
+    <string name="mcp_inventory_empty">No results yet. Select Test connection on a server.</string>
+    <string name="mcp_inventory_show">Show list</string>
+    <string name="mcp_inventory_hide">Hide list</string>
+    <string name="mcp_inventory_resources">Resources</string>
+    <string name="mcp_inventory_prompts">Prompts</string>
+    <string name="mcp_copy_all_json">Copy all JSON</string>
+    <string name="mcp_copy_json">Copy JSON</string>
+    <string name="mcp_copy_json_safe_hint">The safer copy removes headers, query parameters, uncommon endpoint paths and local commands. You may need to restore an endpoint path before connecting. Full JSON preserves it.</string>
+    <string name="mcp_copy_redacted_json">Copy without secrets</string>
+    <string name="mcp_copy_full_json">Full JSON</string>
+    <string name="mcp_copy_full_json_warning">This may include access tokens, private URLs and executable commands. Paste only into a trusted app. Never post it in chat or source control.</string>
+    <string name="mcp_copy_full_json_confirm">Copy full JSON</string>
+    <string name="mcp_json_copied">MCP JSON copied</string>
+    <string name="mcp_test_http_status">Test failed (HTTP %1$s). Check the endpoint and credentials.</string>
+    <string name="mcp_test_safe_failure">Could not verify the connection. Check your endpoint, transport and credentials.</string>
+    <string name="mcp_test_executable_warning">Testing %1$s will start its configured local program. Continue only if you trust it.</string>
+    <string name="mcp_import_disabled_hint">Imported servers start disabled. Existing names stay unchanged. Nothing connects or runs during import.</string>
+    <string name="mcp_import_count">New servers: %1$d</string>
+    <string name="mcp_import_skipped">Already exists, skipped: %1$s</string>
+    <string name="mcp_preview_json">Review JSON</string>
+    <string name="mcp_invalid_json_config">Check the server JSON, unique names, endpoints, agents and the maximum of 40 servers.</string>
+    <string name="mcp_hide_secret">Hide value</string>
+    <string name="mcp_show_secret">Show value briefly</string>
+</resources>

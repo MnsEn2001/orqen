@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="project_repo_setup_title">GitHub repository · %1$s</string>
+    <string name="project_repo_settings_title">Repository by project</string>
+    <string name="project_repo_settings_body">Connect or create a repository for any project. This does not enable GitHub Actions or change its build type.</string>
+    <string name="project_repo_settings_choose">Choose a project</string>
+    <string name="project_repo_setup_create_body">Create an empty repository and connect this project. No files are uploaded and no build starts until you choose Push or Build.</string>
+    <string name="project_repo_setup_later">Set up later</string>
+    <string name="project_repo_setup_open_settings">GitHub settings</string>
+    <string name="project_repo_setup_already_bound">A repository already exists for this project. Use the existing repository option.</string>
+    <string name="project_repo_setup_attach_pending">Created %1$s on GitHub, but could not connect the local project. Open Use existing and select this repository to retry. No files were uploaded.</string>
+    <string name="project_repo_setup_target_changed">The selected project or GitHub account changed. Open repository setup again.</string>
+</resources>

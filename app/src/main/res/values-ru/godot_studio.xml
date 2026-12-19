@@ -1,0 +1,28 @@
+<resources>
+    <string name="godot_studio_kicker">СТУДИЯ ТЕСТИРОВАНИЯ GODOT</string>
+    <string name="godot_studio_actions">Запустить проверку</string>
+    <string name="godot_studio_results">Последние результаты</string>
+    <string name="godot_studio_empty">В этой панели пока нет результатов.</string>
+    <string name="godot_studio_visual">Автоматическая проверка изображения</string>
+    <string name="godot_studio_visual_desc">Рендеринг игры на Android, снимки экрана игры и проверка кнопки запуска.</string>
+    <string name="godot_studio_headless_desc">Импорт и запуск главной сцены без отрисовки. Графика не проверяется.</string>
+    <string name="godot_studio_play_desc">Откройте игру и попробуйте управление вручную.</string>
+    <string name="godot_studio_checking_visual">Сохраняются кадры игры…</string>
+    <string name="godot_studio_visual_done">Отчёт об изображении получен.</string>
+    <string name="godot_studio_visual_timeout">Время проверки истекло. Успех не зафиксирован.</string>
+    <string name="godot_studio_visual_incomplete">Игра закрылась до завершения проверки изображения.</string>
+    <string name="godot_studio_headless_pass">Проверка без окна пройдена</string>
+    <string name="godot_studio_headless_fail">Проверка без окна не пройдена</string>
+    <string name="godot_studio_headless_unknown">Проверка без окна не подтверждена</string>
+    <string name="godot_studio_no_frame">Начальный кадр не получен.</string>
+    <string name="godot_studio_dark_frame">Кадр почти чёрный. Посмотрите изображение ниже.</string>
+    <string name="godot_studio_frame_ok">Получен кадр с изображением.</string>
+    <string name="godot_studio_button_ambiguous">Найдено несколько кнопок запуска. Нажатие пропущено.</string>
+    <string name="godot_studio_button_missing">Поддерживаемая кнопка запуска не найдена.</string>
+    <string name="godot_studio_button_no_response">Кнопка запуска не ответила на имитацию нажатия.</string>
+    <string name="godot_studio_scene_changed">Кнопка ответила, и главная сцена изменилась.</string>
+    <string name="godot_studio_button_only">Кнопка ответила, но смена главной сцены не подтверждена.</string>
+    <string name="godot_studio_before">Начальный кадр</string>
+    <string name="godot_studio_after">После имитации нажатия</string>
+    <string name="godot_studio_visual_limits">Проверяется только изображение игры, а не все экраны, дизайн, касание дисплея или APK выпуска.</string>
+</resources>

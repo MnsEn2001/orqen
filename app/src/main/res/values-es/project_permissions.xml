@@ -1,0 +1,26 @@
+<resources>
+    <string name="project_permissions_title">Permisos del proyecto</string>
+    <string name="project_permissions_scope">Este nivel se aplica a las nuevas tareas de todos los proyectos. No aprueba solicitudes pendientes.</string>
+    <string name="project_permissions_all">Preguntar siempre</string>
+    <string name="project_permissions_all_desc">Solicita permiso para leer o modificar archivos con las herramientas gestionadas.</string>
+    <string name="project_permissions_review">Preguntar antes de modificar</string>
+    <string name="project_permissions_review_desc">Lee sin preguntar y pide permiso para hacer cambios.</string>
+    <string name="project_permissions_auto">Automático</string>
+    <string name="project_permissions_auto_desc">Lee y modifica los archivos habituales del proyecto sin preguntar.</string>
+    <string name="project_permissions_max">Acceso completo al proyecto</string>
+    <string name="project_permissions_max_desc">Tras confirmar en el dispositivo, lee, edita y elimina de forma recuperable los archivos compatibles sin más avisos. No caduca hasta que lo cambies.</string>
+
+    <string name="project_permissions_save">Guardar</string>
+
+    <string name="project_permissions_all_saved">Permisos guardados para todos los proyectos.</string>
+    <string name="project_permissions_approve_max">Desbloquea el dispositivo una vez para activar el acceso completo al proyecto.</string>
+    <string name="project_permissions_secure_device">Configura un bloqueo de pantalla antes de activar este modo.</string>
+    <string name="project_recovery_title">Recuperación de archivos</string>
+    <string name="project_recovery_desc">Restaura una versión guardada. Si el original existe, se restaura como copia separada.</string>
+    <string name="project_recovery_empty">No hay copias recuperables para este proyecto.</string>
+    <string name="project_recovery_restore">Restaurar</string>
+    <string name="project_recovery_restored">Restaurado: %1$s</string>
+    <string name="project_recovery_failed">No se pudo restaurar el archivo. Se conservó la copia.</string>
+    <string name="godot_allow_this_game">Permitir siempre este juego</string>
+    <string name="godot_forget_this_game">Olvidar el permiso de este juego</string>
+</resources>

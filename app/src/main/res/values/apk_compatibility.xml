@@ -1,0 +1,13 @@
+<resources>
+    <string name="cloud_apk_github_result">GitHub Actions: %1$s</string>
+    <string name="cloud_apk_compat_unknown">Could not verify update compatibility</string>
+    <string name="cloud_apk_visibility_unknown">Installed app not visible to Orqen</string>
+    <string name="cloud_apk_same_code">Same version code, different APK</string>
+    <string name="cloud_apk_signer_conflict">Cannot update: signing keys differ</string>
+    <string name="cloud_apk_version_downgrade">Cannot update: version code is lower</string>
+    <string name="cloud_apk_actual_version_code">code %1$d</string>
+    <string name="cloud_apk_checking_install">Checking update compatibility…</string>
+    <string name="cloud_apk_signer_recovery">Rebuild this package using the original signing key in GitHub Actions. Keep the current app and its data.</string>
+    <string name="cloud_apk_version_recovery">Rebuild with a version code higher than the installed one. No need to remove the current app.</string>
+    <string name="cloud_apk_check_conflict_manually">If Android reports a conflict, check the package ID, original signing key and version code. Keep the current app until the cause is confirmed.</string>
+</resources>

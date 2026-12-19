@@ -1,0 +1,8 @@
+<resources>
+    <string name="cloud_signing_identity_variables">GitHub Actions is missing valid APK identity variables. In this repository, open Settings → Secrets and variables → Actions → Variables. Set PROJECT_APK_SIGNER_SHA256 and PROJECT_APK_PACKAGE from the APK already installed, not the rejected APK. Keep the installed app.</string>
+    <string name="cloud_signing_key_secrets">GitHub Actions cannot see the original key secrets. Add PROJECT_APK_KEYSTORE_B64, PROJECT_APK_STORE_PASSWORD, and PROJECT_APK_KEY_ALIAS under Actions → Secrets in this repository. Use the original keystore; do not share it in chat.</string>
+    <string name="cloud_signing_bad_key">The original keystore, alias, password, or Base64 encoding could not be read. Check the Actions secrets in this repository. Do not generate a replacement key for an installed app.</string>
+    <string name="cloud_signing_certificate_mismatch">The signing certificate does not match the installed app. Restore the original keystore in Actions Secrets. Do not change the pinned fingerprint just to pass the build, and do not uninstall.</string>
+    <string name="cloud_signing_package_mismatch">The APK package name differs from the installed app. Keep the original applicationId and build the same app variant.</string>
+    <string name="cloud_signing_version_code">The APK versionCode is invalid or below the configured minimum. Increase versionCode in Gradle without changing the applicationId or signing key.</string>
+</resources>

@@ -1,0 +1,26 @@
+<resources>
+    <string name="survey_busy">Wait for the current task before surveying this workspace.</string>
+    <string name="survey_permission_zip">Read a ZIP in .ai and unpack it into a new project folder without replacing any existing work.</string>
+    <string name="survey_permission_read">Read the local project file inventory without changing files.</string>
+    <string name="survey_complete">Local project inspected.</string>
+    <string name="survey_extracted">ZIP extracted into %1$s.</string>
+    <string name="survey_choose">More than one ZIP was found. Tell Orqen which one to unpack: %1$s</string>
+    <string name="survey_no_zip">No accessible ZIP file was found directly in the project’s .ai folder.</string>
+    <string name="survey_exists">The destination %1$s already exists. It was not overwritten.</string>
+    <string name="survey_rejected">Orqen could not extract this ZIP safely. It did not replace project files.</string>
+    <string name="survey_count">Visible project files found: %1$d</string>
+    <string name="survey_partial">This inventory reached the scan limit and is not exhaustive.</string>
+    <string name="survey_examples">Examples from the local workspace:</string>
+    <string name="survey_local_only">This step did not push to GitHub, run the project, or build an APK.</string>
+    <string name="survey_failed">The local workspace could not be inspected. Check that the project is open and its files are accessible.</string>
+    <string name="survey_named_zip_missing">The named ZIP was not found in .ai: %1$s. Orqen did not extract a different file.</string>
+    <string name="survey_scoped_done">Inspected the project folder: %1$s</string>
+    <string name="survey_folder_missing">The specified folder was not found in this project: %1$s</string>
+    <string name="survey_engine_files">Project files that identify the engine or build:</string>
+    <string name="survey_file_menu_plan">Inspect and plan</string>
+    <string name="survey_file_menu_unpack">Extract ZIP</string>
+    <string name="survey_file_menu_plan_request">Inspect %1$s and plan from the actual files.</string>
+    <string name="survey_file_menu_unpack_request">Extract the project ZIP %1$s.</string>
+    <string name="survey_plan_fallback">Local starter plan (the provider plan was unavailable):\n1. Confirm the engine or entry point: %1$s.\n2. Inspect a few relevant assets and build one small playable scene.\n3. Test that scene locally before adding more scope. No code has run yet.</string>
+    <string name="survey_plan_check_engine">check the sampled project files; no engine configuration was confirmed</string>
+</resources>

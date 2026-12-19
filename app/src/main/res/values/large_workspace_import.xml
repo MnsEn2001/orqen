@@ -1,0 +1,4 @@
+<resources>
+    <string name="chat_tools_folder_upload">Upload folder</string>
+    <string name="chat_tools_folder_in_files">This folder is in the project Files tab.</string>
+</resources>

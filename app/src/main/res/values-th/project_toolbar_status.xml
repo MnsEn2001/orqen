@@ -1,0 +1,13 @@
+<resources>
+    <string name="project_status_installing_apk">กำลังติดตั้ง APK…</string>
+    <string name="project_status_build_unknown">ยังยืนยันสถานะบิลด์ไม่ได้ กดรีเฟรชเพื่อตรวจสอบ</string>
+    <string name="project_status_browser_loading">กำลังโหลดหน้าพรีวิว…</string>
+    <string name="project_status_browser_ready">โหลดหน้าเว็บแล้ว</string>
+    <string name="project_status_browser_failed">โหลดหน้าพรีวิวไม่สำเร็จ</string>
+    <string name="project_status_godot_running">กำลังทำงานใน Godot…</string>
+    <string name="project_status_godot_failed">งานล่าสุดใน Godot ไม่สำเร็จ</string>
+    <string name="project_github_orqen_profile">Orqen · การเชื่อมต่อ GitHub</string>
+    <string name="project_status_apk_available">มีไฟล์ APK จากบิลด์ล่าสุด</string>
+    <string name="project_status_apk_missing">ไม่พบ APK ที่ตรวจสอบแล้วในเครื่องนี้</string>
+    <string name="project_status_install_unconfirmed">ยังยืนยันการติดตั้งไม่ได้ ไฟล์ APK ยังอยู่</string>
+</resources>

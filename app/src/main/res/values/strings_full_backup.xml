@@ -1,0 +1,9 @@
+<resources>
+    <string name="backup_full_create_detail">An encrypted backup includes projects, local history, settings, skills, provider and MCP configuration, and portable saved keys. Android permissions and expired or device-bound sign-ins are not transferable.</string>
+    <string name="backup_full_password_short">Use a backup password of at least 8 characters.</string>
+    <string name="backup_full_requires_empty">A full restore needs an empty Orqen installation. Your current projects are unchanged. Turn off full restore to import copies of projects only.</string>
+    <string name="backup_full_restore_explanation">Choose full restore on a fresh Orqen installation, or import projects alongside your current data.</string>
+    <string name="backup_full_restore_mode">Restore the full backup</string>
+    <string name="backup_full_restore_modes_detail">Restores settings, skills, models, providers, saved keys, and histories together. Turn this off to import only projects and their chats without replacing settings.</string>
+    <string name="backup_full_source_changed">Some files changed during backup. Close running jobs and create the backup again.</string>
+</resources>

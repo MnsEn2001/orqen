@@ -1,0 +1,10 @@
+<resources>
+    <string name="cloud_actions_account_disabled">关联账号的 GitHub Actions 已被停用。请联系 GitHub 支持，无需再次推送。</string>
+    <string name="godot_build_waiting_push">无界面测试需要当前提交。请从游戏构建页推送，测试后再继续。</string>
+    <string name="godot_build_waiting_workflow">找不到兼容的 Godot 工作流。请从游戏构建页检查。</string>
+    <string name="godot_build_waiting_external">正在等待 GitHub 验证当前提交。无界面测试运行后再继续。</string>
+    <string name="godot_build_waiting_label">等待外部验证</string>
+    <string name="godot_build_start_remote">请求 GitHub 运行</string>
+    <string name="godot_build_requested">请在 GitHub 查看已请求的运行。结果未明时不要重复请求。</string>
+    <string name="godot_build_dispatch_rejected">无法启动运行。请确认工作区干净且 GitHub 分支仍指向已推送的提交。</string>
+</resources>

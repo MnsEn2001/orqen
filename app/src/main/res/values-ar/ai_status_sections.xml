@@ -1,0 +1,8 @@
+<resources>
+    <string name="ai_status_section_activity">النشاط</string>
+    <string name="ai_status_no_problems">لا توجد مشكلات مسجّلة في هذه المحادثة.</string>
+    <string name="ai_status_problem_badge">مشكلة</string>
+    <string name="ai_status_steps_done">اكتملت %1$d من %2$d خطوات</string>
+    <string name="ai_status_last_active_step">آخر خطوة نشطة</string>
+    <string name="ai_status_chat_step">العمل على الخطوة %1$d: %2$s</string>
+</resources>

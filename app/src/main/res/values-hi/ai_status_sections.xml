@@ -1,0 +1,8 @@
+<resources>
+    <string name="ai_status_section_activity">गतिविधि</string>
+    <string name="ai_status_no_problems">इस चैट में कोई समस्या दर्ज नहीं हुई।</string>
+    <string name="ai_status_problem_badge">समस्या</string>
+    <string name="ai_status_steps_done">%2$d में से %1$d चरण पूरे</string>
+    <string name="ai_status_last_active_step">पिछला सक्रिय चरण</string>
+    <string name="ai_status_chat_step">चरण %1$d पर काम जारी है: %2$s</string>
+</resources>

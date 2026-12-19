@@ -1,0 +1,7 @@
+<resources>
+    <string name="godot_build_title">عمليات بناء ألعاب Godot</string>
+    <string name="godot_build_link_message">اربط المشروع بـ GitHub لعرض عمليات البناء.</string>
+    <string name="godot_build_no_workflow">ادفع الملف .github/workflows/godot-android.yml إلى المستودع أولًا.</string>
+    <string name="godot_build_no_run">لا توجد عملية بناء Godot مطابقة. ادفع اللعبة أو شغّل سير العمل على GitHub.</string>
+    <string name="godot_build_older_run">يُعرض تشغيل سابق لـ Godot. لم يبدأ بناء آخر إيداع تم دفعه بعد.</string>
+</resources>

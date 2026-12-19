@@ -1,0 +1,10 @@
+<resources>
+    <string name="cloud_actions_account_disabled">GitHub ปิด Actions สำหรับบัญชีที่เชื่อมอยู่ โปรดติดต่อ GitHub Support ไม่ต้อง Push ซ้ำ</string>
+    <string name="godot_build_waiting_push">การทดสอบ headless ต้องใช้ commit ปัจจุบัน ให้ Push ผ่านหน้าบิลด์เกมและทำต่อหลังทดสอบ</string>
+    <string name="godot_build_waiting_workflow">ไม่พบ workflow ของ Godot หรือ workflow ไม่รองรับ ตรวจสอบจากหน้าบิลด์เกม</string>
+    <string name="godot_build_waiting_external">กำลังรอ GitHub ตรวจ commit ปัจจุบัน กดทำต่อหลังการทดสอบ headless</string>
+    <string name="godot_build_waiting_label">รอผลตรวจจากภายนอก</string>
+    <string name="godot_build_start_remote">ขอให้ GitHub เริ่มรัน</string>
+    <string name="godot_build_requested">ตรวจรอบที่ขอไว้บน GitHub อย่าขอซ้ำจนกว่าจะทราบผล</string>
+    <string name="godot_build_dispatch_rejected">เริ่มรอบไม่ได้ ตรวจว่าบันทึกและส่งไฟล์ครบแล้ว และสาขาบน GitHub ยังตรงกับ commit ที่ Push</string>
+</resources>

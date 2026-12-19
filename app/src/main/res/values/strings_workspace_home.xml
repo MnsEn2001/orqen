@@ -1,0 +1,9 @@
+<resources>
+    <string name="workspace_home_title">Workspace</string>
+    <string name="workspace_home_empty">Create a new project or import an existing one.</string>
+    <string name="workspace_tools_open">Workspace tools</string>
+    <string name="workspace_tools_with_call">%1$s · %2$s</string>
+    <string name="workspace_tools_global_chat">Global AI chat</string>
+    <string name="workspace_tools_global_call">Global AI call</string>
+    <string name="workspace_tools_return_call">Return to Global AI call</string>
+</resources>

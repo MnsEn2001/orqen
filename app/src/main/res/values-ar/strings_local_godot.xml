@@ -1,0 +1,7 @@
+<resources>
+    <string name="local_godot_controls">عناصر التحكم في اللعبة</string>
+    <string name="local_godot_stop">إيقاف اللعبة</string>
+    <string name="local_godot_restart">إعادة التشغيل من الملفات الحالية</string>
+    <string name="local_godot_fullscreen">ملء الشاشة</string>
+    <string name="local_godot_leave_fullscreen">إظهار أشرطة النظام</string>
+</resources>

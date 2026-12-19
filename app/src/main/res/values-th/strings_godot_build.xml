@@ -1,0 +1,7 @@
+<resources>
+    <string name="godot_build_title">บิลด์เกม Godot</string>
+    <string name="godot_build_link_message">เชื่อมโปรเจกต์กับ GitHub เพื่อดูสถานะบิลด์</string>
+    <string name="godot_build_no_workflow">ให้ Push ไฟล์ .github/workflows/godot-android.yml ขึ้น GitHub ก่อน</string>
+    <string name="godot_build_no_run">ยังไม่พบรอบบิลด์ Godot ที่ตรงกัน ให้ Push เกมหรือกดรัน Workflow บน GitHub</string>
+    <string name="godot_build_older_run">กำลังแสดงรอบบิลด์เก่า ส่วน commit ล่าสุดที่ Push ขึ้นไปยังไม่มีรอบบิลด์</string>
+</resources>

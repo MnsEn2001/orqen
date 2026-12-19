@@ -1,0 +1,28 @@
+<resources>
+    <string name="godot_studio_kicker">GODOT TEST STUDIO</string>
+    <string name="godot_studio_actions">Run a check</string>
+    <string name="godot_studio_results">Latest evidence</string>
+    <string name="godot_studio_empty">No results recorded in this panel yet.</string>
+    <string name="godot_studio_visual">Automatic visual test</string>
+    <string name="godot_studio_visual_desc">Render the game on Android, capture the viewport and try its Start button.</string>
+    <string name="godot_studio_headless_desc">Import and run the main scene without drawing. This does not test graphics.</string>
+    <string name="godot_studio_play_desc">Open the interactive player and try the controls yourself.</string>
+    <string name="godot_studio_checking_visual">Capturing game frames…</string>
+    <string name="godot_studio_visual_done">Visual report received.</string>
+    <string name="godot_studio_visual_timeout">The visual test timed out. No pass was recorded.</string>
+    <string name="godot_studio_visual_incomplete">The preview closed without a complete visual result.</string>
+    <string name="godot_studio_headless_pass">Headless passed</string>
+    <string name="godot_studio_headless_fail">Headless failed</string>
+    <string name="godot_studio_headless_unknown">Headless not verified</string>
+    <string name="godot_studio_no_frame">No startup frame was captured.</string>
+    <string name="godot_studio_dark_frame">A frame is nearly black. Review the image below.</string>
+    <string name="godot_studio_frame_ok">A non-black frame was captured.</string>
+    <string name="godot_studio_button_ambiguous">Several Start buttons matched. No button was pressed.</string>
+    <string name="godot_studio_button_missing">No supported Start button was found. No button was pressed.</string>
+    <string name="godot_studio_button_no_response">The simulated tap did not activate the Start button.</string>
+    <string name="godot_studio_scene_changed">The Start button responded and the main scene changed.</string>
+    <string name="godot_studio_button_only">The Start button responded. A main-scene change was not verified.</string>
+    <string name="godot_studio_before">Opening frame</string>
+    <string name="godot_studio_after">After simulated tap</string>
+    <string name="godot_studio_visual_limits">Viewport evidence only. This does not check every screen, art accuracy, hardware touch, or a release APK.</string>
+</resources>

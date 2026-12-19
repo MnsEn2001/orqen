@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="memory_clear_filters">Clear filters</string>
+    <string name="memory_no_notes_yet">No memories yet. Add a note or import a backup.</string>
+    <string name="memory_result_count">Matching notes: %1$d</string>
+    <string name="memory_view_note">Show note details</string>
+    <string name="memory_hide_note">Hide note details</string>
+    <string name="memory_copy_reference">Copy reference</string>
+</resources>

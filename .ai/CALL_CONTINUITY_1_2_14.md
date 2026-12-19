@@ -1,0 +1,11 @@
+# Orqen 1.2.14 — Calling back and extended local wake
+
+Settings → Appearance & Language → AI call wake phrases now offers two independent opt-ins. Both are off by default.
+
+- **Use context from the previous call:** in the same project and chat (or the same Global Call), add up to six short, redacted lines from the previous call as untrusted conversation context. Only archives with the exact provider/profile/model pin can be reused. Pre-1.2.14 archives have no pin and are not reused. Calls stay separate from the work transcript. Turning the setting off or deleting the previous call prevents subsequent reuse. It does not replay work: an explicit resume still requires the existing pinned project checkpoint.
+- **Keep wake words active during a call:** on supported Android 13+ devices, while Orqen is visible, the mic is not muted and the call remains active, a small local sound gate can keep listening in standby beyond the legacy 90-second window. Only candidate speech starts local recognition; only an exact final wake phrase reopens the conversation. No ordinary overheard words or wake audio are saved, submitted to a model, or used as a work instruction. Playback interruption keeps its existing echo checks. End of call, mute, audio focus loss, permission loss and backgrounding disable capture. Unsupported engine/device faults fall back to the existing bounded wake window or mic tap. The app still enforces its original overall call limit.
+
+## Handset checks still open
+1. Turn on both options. Talk in a Project Call, hang up, call back in the same Work chat with the same provider and ask about the prior topic. Repeat after deleting the prior call, disabling the option, switching provider, or calling from a sibling chat. Check that no prior call context crosses into the new profile/chat.
+2. Wait more than 90 seconds of quiet while staying in Orqen on a supported device. Say a saved phrase on its own and then ask a question after the reply. Repeat while the call panel is minimized. Confirm mute, hang-up, another app and externally interrupted audio never wake the call.
+3. Test Android 12 and a recognizer that does not accept externally supplied audio. The older bounded standby or explicit tap must remain usable. Monitor battery and OEM tones; physical microphone behavior is not established by unit tests.

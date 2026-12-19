@@ -1,0 +1,21 @@
+<resources>
+    <string name="ai_status_recovery">Recovery</string>
+    <string name="ai_status_recovery_empty">No recovery plans in this chat yet. When Orqen plans a fix during a task, the steps and verification will appear here.</string>
+    <string name="ai_status_recovery_waiting">Waiting to fix</string>
+    <string name="ai_status_recovery_fixing">Fixing</string>
+    <string name="ai_status_recovery_verifying">Verifying</string>
+    <string name="ai_status_recovery_resolved">Resolved</string>
+    <string name="ai_status_recovery_blocked">Blocked</string>
+    <string name="ai_status_recovery_paused">Paused</string>
+    <string name="ai_status_recovery_step_pending">Pending</string>
+    <string name="ai_status_recovery_step_working">Working</string>
+    <string name="ai_status_recovery_step_done">Done</string>
+    <string name="ai_status_recovery_step_format">%1$d. %2$s · %3$s</string>
+    <string name="ai_status_operation_active">Current operation</string>
+    <string name="ai_status_operation_latest">Latest operation</string>
+    <string name="ai_status_operation_elapsed">%1$d min %2$02d sec</string>
+    <string name="ai_status_operation_just_now">Just now</string>
+    <string name="ai_status_operation_minutes_ago">%1$d min ago</string>
+    <string name="ai_status_operation_hours_ago">%1$d hr ago</string>
+    <string name="ai_status_operation_days_ago">%1$d d ago</string>
+</resources>

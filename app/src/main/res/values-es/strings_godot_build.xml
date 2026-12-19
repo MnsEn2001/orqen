@@ -1,0 +1,7 @@
+<resources>
+    <string name="godot_build_title">Compilaciones de Godot</string>
+    <string name="godot_build_link_message">Vincula el proyecto con GitHub para ver sus compilaciones.</string>
+    <string name="godot_build_no_workflow">Sube primero .github/workflows/godot-android.yml al repositorio.</string>
+    <string name="godot_build_no_run">No hay compilaciones de Godot que coincidan. Sube el juego o ejecuta el flujo en GitHub.</string>
+    <string name="godot_build_older_run">Se muestra una ejecución anterior de Godot. El último commit enviado aún no tiene una compilación.</string>
+</resources>

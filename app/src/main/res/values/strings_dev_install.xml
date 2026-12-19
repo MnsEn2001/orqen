@@ -1,0 +1,13 @@
+<resources>
+    <string name="dev_install_select_all">Select all</string>
+    <string name="dev_install_clear">Clear selection</string>
+    <string name="dev_install_selected">Install selected (%1$d)</string>
+    <string name="dev_install_queued">Queued</string>
+    <string name="dev_install_running">Installing…</string>
+    <string name="dev_install_done">Installation verified</string>
+    <string name="dev_install_failed">Installation failed</string>
+    <string name="dev_install_interrupted">Installation interrupted</string>
+    <string name="dev_install_retry_hint">To retry, select the tools that failed or were interrupted and tap Install selected.</string>
+    <string name="dev_install_foreground_unavailable">Android did not allow the installation service to start. Keep Orqen open and try again.</string>
+    <string name="skills_install_ambiguous">This source does not identify one exact skill. Use a link to the skill folder.</string>
+</resources>

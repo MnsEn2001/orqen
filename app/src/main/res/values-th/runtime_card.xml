@@ -1,0 +1,9 @@
+<resources>
+    <string name="rt_notice_terminal_short">คำสั่งเทอร์มินัล</string>
+    <string name="rt_notice_copy_short">คัดลอก</string>
+    <string name="rt_notice_delete_short">ลบไฟล์</string>
+    <string name="rt_notice_plan_short">อัปเดตแผน</string>
+    <string name="rt_notice_tool_finished">%1$s • เสร็จ</string>
+    <string name="rt_notice_tool_failed">%1$s • ไม่สำเร็จ</string>
+    <string name="rt_notice_tool_ended">%1$s • จบขั้นตอน</string>
+</resources>

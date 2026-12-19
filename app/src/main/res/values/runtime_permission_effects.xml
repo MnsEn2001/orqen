@@ -1,0 +1,5 @@
+<resources>
+    <string name="rt_approval_opaque_shell">This command can run scripts or change project files. Orqen cannot verify all its effects. Review before allowing: %1$s</string>
+    <string name="rt_approval_managed_deletes">Deletes the project file shown below. Reason: %1$s</string>
+    <string name="rt_approval_managed_replaces">Replaces existing content in the project file shown below and may discard work. Reason: %1$s</string>
+</resources>

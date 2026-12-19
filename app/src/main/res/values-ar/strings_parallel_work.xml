@@ -1,0 +1,19 @@
+<resources>
+    <string name="parallel_work_title">مهام المشاريع المتوازية</string>
+    <string name="parallel_work_stopped">توقفت المهمة المتوازية. حُفظت الملفات المعدلة.</string>
+    <string name="parallel_work_incomplete">لم تكتمل المهمة أو تعذّر حفظ ملخصها. بقيت التعديلات المحفوظة.</string>
+    <string name="parallel_work_slot_busy">فتحة المشروع الإضافية مشغولة.</string>
+    <string name="parallel_work_stop">إيقاف</string>
+    <string name="parallel_work_approval">تحتاج هذه المهمة إلى موافقة</string>
+    <string name="parallel_work_allow">السماح مرة واحدة</string>
+    <string name="parallel_work_decline">رفض</string>
+    <string name="parallel_work_approval_other_chat">افتح المحادثة الأصلية للمهمة للموافقة.</string>
+    <string name="parallel_work_start">العمل بالتوازي</string>
+    <string name="parallel_work_scope">تستخدم المهمة نموذج API مُعدًّا وأدوات محصورة في هذا المشروع. لا تشغّل Git ولا تنشر التغييرات ولا تنشئ APK.</string>
+    <string name="parallel_work_no_provider">أضف موفّر API ومفتاحه في الإعدادات أولاً.</string>
+    <string name="parallel_work_recommended">مقترح: %1$s</string>
+    <string name="parallel_work_prompt">ماذا تريد أن يعمل هذا المشروع؟</string>
+    <string name="parallel_work_provider">اختيار الموفّر</string>
+    <string name="parallel_work_duplicate_title">الموفّر قيد الاستخدام</string>
+    <string name="parallel_work_duplicate_body">مشروع آخر يستخدم %1$s. هل تريد استخدامه هنا أيضًا؟ قد تشترك المهمتان في حد الاستخدام.</string>
+</resources>

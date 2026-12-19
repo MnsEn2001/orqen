@@ -1,0 +1,26 @@
+<resources>
+    <string name="project_permissions_title">प्रोजेक्ट की अनुमतियाँ</string>
+    <string name="project_permissions_scope">यह स्तर सभी प्रोजेक्ट के नए कामों पर लागू है। लंबित अनुरोधों को अपने आप मंज़ूरी नहीं मिलती।</string>
+    <string name="project_permissions_all">हर बार पूछें</string>
+    <string name="project_permissions_all_desc">प्रबंधित टूल से पढ़ने या बदलने से पहले पूछें।</string>
+    <string name="project_permissions_review">बदलाव से पहले पूछें</string>
+    <string name="project_permissions_review_desc">फ़ाइलें अपने आप पढ़ें, बदलाव से पहले पूछें।</string>
+    <string name="project_permissions_auto">स्वचालित</string>
+    <string name="project_permissions_auto_desc">प्रोजेक्ट की सामान्य फ़ाइलों को अपने आप पढ़ें और बदलें।</string>
+    <string name="project_permissions_max">वर्कस्पेस का पूरा ऐक्सेस</string>
+    <string name="project_permissions_max_desc">डिवाइस की पुष्टि के बाद समर्थित फ़ाइलें बिना दोबारा पूछे पढ़ें, संपादित करें या वापस पाने योग्य तरीके से हटाएँ। सेटिंग बदलने तक लागू।</string>
+
+    <string name="project_permissions_save">सेव करें</string>
+
+    <string name="project_permissions_all_saved">सभी प्रोजेक्ट के लिए अनुमतियाँ सेव हो गईं।</string>
+    <string name="project_permissions_approve_max">पूरा ऐक्सेस चालू करने के लिए डिवाइस एक बार अनलॉक करें।</string>
+    <string name="project_permissions_secure_device">इस मोड के लिए पहले स्क्रीन लॉक सेट करें।</string>
+    <string name="project_recovery_title">फ़ाइल रिकवरी</string>
+    <string name="project_recovery_desc">सेव किया गया वर्शन वापस पाएँ। मूल फ़ाइल होने पर अलग कॉपी बनेगी।</string>
+    <string name="project_recovery_empty">इस वर्कस्पेस में वापस पाने योग्य कॉपी नहीं है।</string>
+    <string name="project_recovery_restore">वापस पाएँ</string>
+    <string name="project_recovery_restored">वापस पाई गई: %1$s</string>
+    <string name="project_recovery_failed">फ़ाइल वापस नहीं पाई जा सकी। सेव की गई कॉपी सुरक्षित है।</string>
+    <string name="godot_allow_this_game">इस गेम को हमेशा अनुमति दें</string>
+    <string name="godot_forget_this_game">इस गेम की अनुमति हटाएँ</string>
+</resources>

@@ -1,0 +1,21 @@
+<resources>
+    <string name="voice_open">คุยด้วยเสียง</string>
+    <string name="voice_on_device">เริ่มพูดแบบออฟไลน์</string>
+    <string name="voice_system_service">ใช้บริการถอดเสียงของ Android</string>
+    <string name="voice_service_note">การถอดเสียงออฟไลน์ขึ้นอยู่กับชุดภาษาที่ติดตั้ง หากเลือกบริการถอดเสียงของ Android บริการอาจประมวลผลเสียงออนไลน์ Orqen ส่งเฉพาะข้อความที่ถอดแล้วให้ AI</string>
+    <string name="voice_auto_send">ส่งเมื่อพูดจบ</string>
+    <string name="voice_auto_note">ส่งเฉพาะข้อความเมื่อถอดเสร็จ หากมีข้อความร่าง ไฟล์แนบ ข้อความอ้างอิง หรือ Skill อยู่ จะให้ตรวจในช่องพิมพ์ก่อน</string>
+    <string name="voice_draft_note">อ่านข้อความที่ถอดได้ในช่องพิมพ์ แก้ได้ก่อนส่ง</string>
+    <string name="voice_read_reply">อ่านคำตอบ AI ออกเสียง</string>
+    <string name="voice_read_latest">ฟังคำตอบล่าสุด</string>
+    <string name="voice_listening">กำลังฟัง…</string>
+    <string name="voice_processing">กำลังถอดเสียงเป็นข้อความ…</string>
+    <string name="voice_permission_wait">กำลังรอสิทธิ์ใช้ไมโครโฟน…</string>
+    <string name="voice_finish">พูดจบแล้ว</string>
+    <string name="voice_permission">อนุญาตไมโครโฟนในการตั้งค่า Android เพื่อใช้คำสั่งเสียง</string>
+    <string name="voice_no_result">ถอดข้อความที่ใช้ได้ไม่สำเร็จ ยังไม่ได้ส่งอะไร</string>
+    <string name="voice_unavailable">เครื่องนี้เริ่มหรือถอดเสียงไม่สำเร็จ ลองเปลี่ยนบริการถอดเสียงหรือใช้แป้นพิมพ์</string>
+    <string name="voice_language_unavailable">ภาษานี้ยังไม่พร้อม ตรวจชุดภาษาในการตั้งค่าการถอดเสียงของ Android หรือลองเปลี่ยนบริการ</string>
+    <string name="voice_no_offline_reply">ไม่พบเสียงออฟไลน์ที่อ่านคำตอบนี้ได้ ตรวจการตั้งค่าแปลงข้อความเป็นเสียงของ Android ยังอ่านข้อความในแชทได้ตามปกติ</string>
+    <string name="voice_no_spoken_text">คำตอบนี้ไม่มีข้อความสำหรับอ่านออกเสียง</string>
+</resources>

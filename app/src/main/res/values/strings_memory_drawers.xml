@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="memory_drawer_hub_title">Memory library</string>
+    <string name="memory_drawer_count">%1$d notes</string>
+    <string name="memory_drawer_hub_hint">Tap a drawer to view, search, or manage that category.</string>
+    <string name="memory_drawer_hub_empty">All drawers are empty. Add a note or import a backup to get started.</string>
+    <string name="memory_drawer_empty">This drawer is empty. Choose another category or add a note.</string>
+    <string name="memory_analysis_situation">What happened</string>
+    <string name="memory_analysis_action">Action or decision</string>
+    <string name="memory_analysis_outcome">Outcome</string>
+    <string name="memory_analysis_reported">Reported, not independently checked</string>
+    <string name="memory_analysis_confirmed">Confirmed decision, not a verified result</string>
+    <string name="memory_analysis_verified">Result verified by a check</string>
+    <string name="memory_drawer_loading">Loading drawers…</string>
+</resources>

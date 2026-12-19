@@ -1,0 +1,10 @@
+{
+  "versionCode": 12,
+  "versionName": "1.0.11",
+  "notes": "Orqen builds are published as GitHub Release assets. The in-app updater resolves the newest release and verifies that build's own build-info.json checksum before installing.",
+  "artifacts": {
+    "online": {
+      "url": "https://github.com/EnJirad/Orgen/releases/latest/download/orqen-debug.apk"
+    }
+  }
+}

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rt_agy_selecting_license">Selecting your Google AI license…</string>
+    <string name="rt_agy_account_ineligible">Google says this account can\'t use Antigravity CLI yet: %1$s</string>
+    <string name="rt_dsh_auto_continue">The run stopped unexpectedly. Continuing the task automatically (%1$d of %2$d)…</string>
+    <string name="git_commit_push_title">Commit &amp; push</string>
+    <string name="git_commit_push_description">Stages every change, commits it and pushes the current branch to origin. Uses the GitHub account connected in Settings.</string>
+    <string name="git_commit_message">Commit message</string>
+    <string name="git_default_commit_message">Update from Orqen</string>
+    <string name="git_commit_push_action">Commit &amp; push</string>
+    <string name="git_push_started">Committing and pushing… see the terminal for progress</string>
+    <string name="git_push_done">Changes pushed</string>
+    <string name="git_push_failed">Push failed. Check the terminal output.</string>
+    <string name="mcp_title">MCP servers</string>
+    <string name="mcp_none">None. Add your own tools for Claude Code.</string>
+    <string name="mcp_count">%1$d configured: %2$s</string>
+    <string name="mcp_help">Paste a Claude Code MCP config (the same JSON as .mcp.json). Servers run inside the private Linux environment, so their commands (for example npx or uvx) must be installed there. Applies to new Claude Code tasks.</string>
+    <string name="mcp_invalid_json">That isn\'t a valid MCP config. Each server needs a \"command\" or a \"url\".</string>
+    <string name="mcp_saved">MCP servers saved</string>
+    <string name="mcp_clear">Remove all</string>
+    <string name="rt_dsh_review_before_continue">This run started tools before stopping. Review the changes before sending another message to continue.</string>
+    <string name="files_push_repo_required">This folder is not a standard Git repository. Link the repository in the project settings first.</string>
+    <string name="files_push_origin_required">The project must have one matching HTTPS GitHub origin for fetch and push.</string>
+    <string name="files_push_branch_required">Check out a local branch before pushing.</string>
+    <string name="files_push_target_changed">The project folder, repository, branch or account changed. Review the target again.</string>
+    <string name="files_push_unsupported_config">This Git configuration needs the full workspace. No push was made.</string>
+    <string name="files_push_checking">Checking this project’s Git destination…</string>
+    <string name="files_push_connect_github">Connect your GitHub account in Settings before pushing.</string>
+    <string name="files_push_confirm_destination">Push to %1$s · branch %2$s</string>
+    <string name="files_push_confirm_changes">Stage and commit this project’s eligible files. This will not force push or change branches.</string>
+    <string name="files_push_private_files">A private file is staged. No commit or push was made. Review the staged files in the full workspace.</string>
+</resources>

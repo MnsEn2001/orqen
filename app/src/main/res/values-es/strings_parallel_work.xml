@@ -1,0 +1,19 @@
+<resources>
+    <string name="parallel_work_title">Trabajo en paralelo</string>
+    <string name="parallel_work_stopped">Tarea paralela detenida. Se conservaron los archivos.</string>
+    <string name="parallel_work_incomplete">La tarea no terminó o no pudo guardar su resumen. Se conservaron los cambios guardados.</string>
+    <string name="parallel_work_slot_busy">La plaza adicional de proyecto está ocupada.</string>
+    <string name="parallel_work_stop">Detener</string>
+    <string name="parallel_work_approval">Esta tarea necesita aprobación</string>
+    <string name="parallel_work_allow">Permitir una vez</string>
+    <string name="parallel_work_decline">Rechazar</string>
+    <string name="parallel_work_approval_other_chat">Abre el chat original de la tarea para aprobarla.</string>
+    <string name="parallel_work_start">Trabajar en paralelo</string>
+    <string name="parallel_work_scope">Esta tarea usa una API configurada y herramientas limitadas a este proyecto. No ejecuta Git, publica cambios ni compila APK.</string>
+    <string name="parallel_work_no_provider">Añade primero un proveedor y su clave en Ajustes.</string>
+    <string name="parallel_work_recommended">Recomendado: %1$s</string>
+    <string name="parallel_work_prompt">¿Qué debe hacer este proyecto?</string>
+    <string name="parallel_work_provider">Elegir proveedor</string>
+    <string name="parallel_work_duplicate_title">Este proveedor ya está en uso</string>
+    <string name="parallel_work_duplicate_body">Otro proyecto usa %1$s. ¿Quieres usarlo también para este? Pueden compartir límites de uso.</string>
+</resources>

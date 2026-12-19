@@ -1,0 +1,26 @@
+<resources>
+    <string name="project_permissions_title">أذونات المشروع</string>
+    <string name="project_permissions_scope">يسري هذا المستوى على المهام الجديدة في جميع المشاريع. لا يوافق على الطلبات المعلّقة.</string>
+    <string name="project_permissions_all">السؤال في كل مرة</string>
+    <string name="project_permissions_all_desc">اطلب الإذن قبل القراءة أو التعديل بالأدوات المُدارة.</string>
+    <string name="project_permissions_review">السؤال قبل التعديل</string>
+    <string name="project_permissions_review_desc">اقرأ تلقائيًا واطلب الإذن قبل إجراء التغييرات.</string>
+    <string name="project_permissions_auto">تلقائي</string>
+    <string name="project_permissions_auto_desc">قراءة ملفات المشروع المعتادة وتعديلها تلقائيًا.</string>
+    <string name="project_permissions_max">وصول كامل إلى مساحة العمل</string>
+    <string name="project_permissions_max_desc">بعد التحقق من الجهاز، اقرأ وعدّل واحذف الملفات المدعومة حذفًا قابلًا للاستعادة دون طلبات إضافية. يبقى الإذن حتى تغييره.</string>
+
+    <string name="project_permissions_save">حفظ</string>
+
+    <string name="project_permissions_all_saved">حُفظت الأذونات لكل المشاريع.</string>
+    <string name="project_permissions_approve_max">افتح قفل الجهاز مرة واحدة لتفعيل الوصول الكامل إلى مساحة العمل.</string>
+    <string name="project_permissions_secure_device">اضبط قفل الشاشة أولًا لتفعيل هذا الوضع.</string>
+    <string name="project_recovery_title">استعادة الملفات</string>
+    <string name="project_recovery_desc">استعد نسخة محفوظة. إن كان الملف الأصلي موجودًا، تُستعاد نسخة منفصلة.</string>
+    <string name="project_recovery_empty">لا توجد نسخ قابلة للاستعادة في مساحة العمل.</string>
+    <string name="project_recovery_restore">استعادة</string>
+    <string name="project_recovery_restored">تمت الاستعادة: %1$s</string>
+    <string name="project_recovery_failed">تعذرت استعادة الملف. تم الاحتفاظ بالنسخة المحفوظة.</string>
+    <string name="godot_allow_this_game">السماح دائمًا بهذه اللعبة</string>
+    <string name="godot_forget_this_game">إلغاء إذن هذه اللعبة</string>
+</resources>

@@ -1,0 +1,7 @@
+<resources>
+    <string name="godot_build_title">Godot game builds</string>
+    <string name="godot_build_link_message">Link the project to GitHub to see its builds.</string>
+    <string name="godot_build_no_workflow">Push .github/workflows/godot-android.yml to the repository first.</string>
+    <string name="godot_build_no_run">No matching Godot build yet. Push the game or run the workflow on GitHub.</string>
+    <string name="godot_build_older_run">Showing an older Godot run. The latest pushed commit does not have a build yet.</string>
+</resources>

@@ -1,0 +1,7 @@
+<resources>
+    <string name="godot_build_title">Godot गेम बिल्ड</string>
+    <string name="godot_build_link_message">बिल्ड देखने के लिए प्रोजेक्ट को GitHub से जोड़ें।</string>
+    <string name="godot_build_no_workflow">पहले .github/workflows/godot-android.yml को रिपॉज़िटरी में पुश करें।</string>
+    <string name="godot_build_no_run">अभी कोई मिलता-जुलता Godot बिल्ड नहीं है। गेम पुश करें या GitHub पर वर्कफ़्लो चलाएँ।</string>
+    <string name="godot_build_older_run">Godot का पुराना रन दिख रहा है। आखिरी पुश किए गए कमिट का बिल्ड अभी नहीं है।</string>
+</resources>

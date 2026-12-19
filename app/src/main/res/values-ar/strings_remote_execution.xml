@@ -1,0 +1,10 @@
+<resources>
+    <string name="cloud_actions_account_disabled">خدمة GitHub Actions معطّلة للحساب المرتبط. تواصل مع دعم GitHub ولا تكرر الدفع.</string>
+    <string name="godot_build_waiting_push">يتطلب الاختبار دون واجهة الإيداع الحالي. ادفع التغييرات من شاشة بناء اللعبة ثم تابع بعد الاختبار.</string>
+    <string name="godot_build_waiting_workflow">سير عمل Godot غير موجود أو غير متوافق. تحقّق منه في شاشة بناء اللعبة.</string>
+    <string name="godot_build_waiting_external">بانتظار GitHub للتحقق من الإيداع الحالي. تابع بعد الاختبار دون واجهة.</string>
+    <string name="godot_build_waiting_label">بانتظار تحقق خارجي</string>
+    <string name="godot_build_start_remote">طلب تشغيل على GitHub</string>
+    <string name="godot_build_requested">تحقّق من التشغيل المطلوب على GitHub ولا تكرر الطلب ما دامت النتيجة مجهولة.</string>
+    <string name="godot_build_dispatch_rejected">تعذّر بدء التشغيل. تأكّد من عدم وجود تغييرات محلية ومن أن فرع GitHub لا يزال يطابق الإيداع المدفوع.</string>
+</resources>

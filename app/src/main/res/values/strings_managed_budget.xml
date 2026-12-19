@@ -1,0 +1,4 @@
+<resources>
+    <string name="managed_budget_runtime">Paused after two hours of active work. Changes were kept; review them before continuing.</string>
+    <string name="managed_provider_rate_wait">Provider rate limited. Continuing this task automatically in %1$d sec.</string>
+</resources>

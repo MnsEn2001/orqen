@@ -1,0 +1,5 @@
+<resources>
+    <string name="cloud_timeline_copy_all">نسخ كل تفاصيل البناء</string>
+    <string name="cloud_timeline_copied">تم نسخ تفاصيل البناء.</string>
+    <string name="cloud_timeline_copy_failed">تعذّر نسخ تفاصيل البناء.</string>
+</resources>

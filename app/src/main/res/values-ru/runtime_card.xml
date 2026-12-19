@@ -1,0 +1,36 @@
+<resources>
+    <string name="rt_notice_terminal_short">Команда терминала</string>
+    <string name="rt_notice_waiting_provider">Ожидание ответа от поставщика ИИ…</string>
+    <string name="rt_notice_active_short">Выполняется</string>
+    <string name="rt_notice_approval_short">Требуется подтверждение</string>
+    <string name="rt_notice_start_short">Запуск</string>
+    <string name="rt_notice_read_short">Чтение файлов</string>
+    <string name="rt_notice_write_short">Редактирование кода</string>
+    <string name="rt_notice_test_short">Проверка кода</string>
+    <string name="rt_notice_browser_short">Проверка веб-страницы</string>
+    <string name="rt_notice_install_short">Установка</string>
+    <string name="rt_notice_tool_short">Использование инструмента</string>
+    <string name="rt_notice_reply_short">Подготовка ответа</string>
+    <string name="rt_notice_recover_short">Переподключение</string>
+    <string name="rt_notice_recent_short">%1$s</string>
+    <string name="rt_notice_think_short">Обдумывание</string>
+    <string name="rt_notice_finalizing_summary">Сохранение итоговой сводки</string>
+    <string name="rt_notice_chip_stopping">Остановка</string>
+    <string name="rt_notice_chip_building">Сборка APK</string>
+    <string name="rt_notice_chip_summarizing">Сводка</string>
+    <string name="rt_notice_private_title">Задача Orqen</string>
+    <string name="rt_notice_chip_approval">Проверить</string>
+    <string name="rt_notice_review">Проверить в Orqen</string>
+    <string name="rt_notice_allow">Подтвердить</string>
+    <string name="rt_notice_approval_read">Читать файл</string>
+    <string name="rt_notice_approval_edit">Редактировать файл</string>
+    <string name="rt_notice_approval_delete">Удалить файл</string>
+    <string name="rt_notice_chip_status_setting">Показывать действие в строке состояния</string>
+    <string name="rt_notice_chip_status_description">На поддерживаемых устройствах рядом с камерой видны значок и действие. Таймер остаётся в деталях уведомления.</string>
+    <string name="rt_notice_copy_short">Копирование</string>
+    <string name="rt_notice_delete_short">Удаление</string>
+    <string name="rt_notice_plan_short">План обновлён</string>
+    <string name="rt_notice_tool_finished">%1$s · Готово</string>
+    <string name="rt_notice_tool_failed">%1$s · Ошибка</string>
+    <string name="rt_notice_tool_ended">%1$s · Завершено</string>
+</resources>

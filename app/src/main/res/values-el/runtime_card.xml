@@ -1,0 +1,36 @@
+<resources>
+    <string name="rt_notice_terminal_short">Εντολή τερματικού</string>
+    <string name="rt_notice_waiting_provider">Αναμονή για τον πάροχο AI…</string>
+    <string name="rt_notice_active_short">Εκτελείται εργασία</string>
+    <string name="rt_notice_approval_short">Απαιτείται έγκριση</string>
+    <string name="rt_notice_start_short">Έναρξη</string>
+    <string name="rt_notice_read_short">Ανάγνωση αρχείων</string>
+    <string name="rt_notice_write_short">Επεξεργασία κώδικα</string>
+    <string name="rt_notice_test_short">Έλεγχος κώδικα</string>
+    <string name="rt_notice_browser_short">Έλεγχος ιστοσελίδας</string>
+    <string name="rt_notice_install_short">Εγκατάσταση</string>
+    <string name="rt_notice_tool_short">Χρήση εργαλείου</string>
+    <string name="rt_notice_reply_short">Απάντηση</string>
+    <string name="rt_notice_recover_short">Επανασύνδεση</string>
+    <string name="rt_notice_recent_short">%1$s</string>
+    <string name="rt_notice_think_short">Σκέψη</string>
+    <string name="rt_notice_finalizing_summary">Αποθήκευση της τελικής σύνοψης</string>
+    <string name="rt_notice_chip_stopping">Διακοπή</string>
+    <string name="rt_notice_chip_building">Δημιουργία APK</string>
+    <string name="rt_notice_chip_summarizing">Σύνοψη</string>
+    <string name="rt_notice_private_title">Εργασία Orqen</string>
+    <string name="rt_notice_chip_approval">Έλεγχος</string>
+    <string name="rt_notice_review">Έλεγχος στο Orqen</string>
+    <string name="rt_notice_allow">Έγκριση</string>
+    <string name="rt_notice_approval_read">Ανάγνωση αρχείου</string>
+    <string name="rt_notice_approval_edit">Επεξεργασία αρχείου</string>
+    <string name="rt_notice_approval_delete">Διαγραφή αρχείου</string>
+    <string name="rt_notice_chip_status_setting">Εμφάνιση δραστηριότητας στη γραμμή κατάστασης</string>
+    <string name="rt_notice_chip_status_description">Στις συμβατές συσκευές εμφανίζονται εικονίδιο και δραστηριότητα δίπλα στην κάμερα. Το χρονόμετρο μένει στις λεπτομέρειες ειδοποίησης.</string>
+    <string name="rt_notice_copy_short">Αντιγραφή</string>
+    <string name="rt_notice_delete_short">Διαγραφή</string>
+    <string name="rt_notice_plan_short">Το σχέδιο ενημερώθηκε</string>
+    <string name="rt_notice_tool_finished">%1$s · Ολοκληρώθηκε</string>
+    <string name="rt_notice_tool_failed">%1$s · Απέτυχε</string>
+    <string name="rt_notice_tool_ended">%1$s · Τερματίστηκε</string>
+</resources>

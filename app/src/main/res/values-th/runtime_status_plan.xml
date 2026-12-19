@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_status_work_plan">แผนงาน AI</string>
+    <string name="ai_status_no_work_plan">ยังไม่มีแผนงานสำหรับงานนี้</string>
+    <string name="ai_status_previous_plans">ดูแผนงานก่อนหน้า</string>
+    <string name="ai_status_plan_blocked">ติดขัด</string>
+    <string name="ai_status_remember_unavailable">การดำเนินการนี้อนุมัติได้ครั้งเดียวเท่านั้น</string>
+</resources>

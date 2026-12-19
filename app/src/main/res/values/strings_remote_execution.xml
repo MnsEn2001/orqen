@@ -1,0 +1,10 @@
+<resources>
+    <string name="cloud_actions_account_disabled">GitHub Actions is disabled for the connected account. Contact GitHub Support. Do not push again.</string>
+    <string name="godot_build_waiting_push">Headless testing needs the current commit. Push your changes from Game Builds and resume after the test.</string>
+    <string name="godot_build_waiting_workflow">The remote Godot workflow is missing or incompatible. Check the workflow from Game Builds.</string>
+    <string name="godot_build_waiting_external">Waiting for GitHub to verify the current commit. Resume after the smoke test runs.</string>
+    <string name="godot_build_waiting_label">Waiting for external verification</string>
+    <string name="godot_build_start_remote">Request GitHub run</string>
+    <string name="godot_build_requested">Check GitHub for the requested run. Do not request it again while the result is unknown.</string>
+    <string name="godot_build_dispatch_rejected">Could not start the run. Confirm the working tree is clean and the GitHub branch still matches the pushed commit.</string>
+</resources>

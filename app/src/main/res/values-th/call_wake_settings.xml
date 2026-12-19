@@ -1,0 +1,14 @@
+<resources>
+    <string name="call_wake_settings_title">คำปลุก AI ระหว่างสาย</string>
+    <string name="call_wake_settings_subtitle">เพิ่มคำเรียกให้ AI กลับมาคุยต่อ</string>
+    <string name="call_wake_settings_help">พูดคำปลุกแยกจากคำสั่งขณะสายพักและเปิด Orqen อยู่ ใช้ไม่ได้เมื่อปิดไมค์ วางสาย หรือหมดเวลาพัก ถ้าหมดเวลาพักให้แตะไมค์</string>
+    <string name="call_wake_default_label">คำปลุกเริ่มต้น</string>
+    <string name="call_wake_custom_label">คำที่เพิ่มเอง (%1$d/%2$d)</string>
+    <string name="call_wake_input">พิมพ์คำปลุกใหม่</string>
+    <string name="call_wake_add">เพิ่มคำปลุก</string>
+    <string name="call_wake_remove">ลบคำปลุก %1$s</string>
+    <string name="call_wake_invalid">พิมพ์คำปลุกสั้น ๆ 2 ถึง 36 ตัวอักษร</string>
+    <string name="call_wake_limit">เพิ่มคำปลุกเองได้ไม่เกิน 8 คำ</string>
+    <string name="call_wake_duplicate">มีคำปลุกหรือชื่อเรียกนี้อยู่แล้ว</string>
+    <string name="call_wake_save_failed">บันทึกคำปลุกไม่ได้ ลองอีกครั้ง</string>
+</resources>

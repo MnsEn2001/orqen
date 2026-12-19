@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fm_transfer_select">เลือกหลายรายการ</string>
+    <string name="fm_transfer_copy">คัดลอก</string>
+    <string name="fm_transfer_move">ย้าย</string>
+    <string name="fm_transfer_pick_title">%1$sไปยังโฟลเดอร์</string>
+    <string name="fm_transfer_selected">เลือกแล้ว %1$d รายการ</string>
+    <string name="fm_transfer_root">โฟลเดอร์หลักของโปรเจกต์</string>
+    <string name="fm_transfer_up">ขึ้นหนึ่งโฟลเดอร์</string>
+    <string name="fm_transfer_here">%1$sมาที่นี่</string>
+    <string name="fm_transfer_no_folders">ไม่มีโฟลเดอร์ย่อยให้เลือก</string>
+    <string name="fm_transfer_folder_hint">ถ้าเลือกโฟลเดอร์ จะรวมไฟล์และโฟลเดอร์ข้างในทั้งหมด</string>
+    <string name="fm_transfer_expand">แสดงหรือซ่อนรายการใน %1$s</string>
+    <string name="fm_transfer_no_overwrite">ทำได้เฉพาะในโปรเจกต์นี้ และจะไม่เขียนทับไฟล์หรือโฟลเดอร์ที่มีอยู่</string>
+    <string name="fm_transfer_collision">มีชื่อ “%1$s” อยู่ที่ปลายทาง หรือซ้ำกับรายการที่เลือกไว้ ไม่มีไฟล์ถูกเปลี่ยน</string>
+    <string name="fm_transfer_inside">เลือกโฟลเดอร์ที่ไม่ได้อยู่ข้างในรายการที่เลือก</string>
+    <string name="fm_transfer_same_folder">เลือกโฟลเดอร์อื่นที่ไม่ใช่ตำแหน่งเดิม</string>
+    <string name="fm_transfer_unavailable">เปิดพื้นที่ทำงานนี้ไม่ได้แล้ว เปิดแท็บไฟล์ใหม่แล้วลองอีกครั้ง</string>
+    <string name="fm_transfer_recovery">การย้ายหรือคัดลอกสะดุดและย้อนกลับได้ไม่ครบ ตรวจทั้งต้นทางและปลายทางก่อนลองใหม่</string>
+    <string name="fm_transfer_io_failed">ย้ายหรือคัดลอกไม่สำเร็จ ตรวจโฟลเดอร์ปลายทางและพื้นที่ว่างแล้วลองอีกครั้ง</string>
+    <string name="fm_transfer_moved">ย้ายแล้ว %1$d รายการ</string>
+    <string name="fm_transfer_copied">คัดลอกแล้ว %1$d รายการ</string>
+    <string name="fm_transfer_go_root">ไปที่โฟลเดอร์หลัก</string>
+    <string name="fm_transfer_skip_here">รายการที่อยู่ในโฟลเดอร์นี้แล้วจะอยู่ที่เดิม</string>
+    <string name="fm_transfer_protected_path">“%1$s” เป็นข้อมูลที่โปรเจกต์หรือแอปต้องใช้ จึงไม่มีการย้ายหรือคัดลอกไฟล์</string>
+    <string name="fm_transfer_missing_path">ไม่พบ “%1$s” รีเฟรชแท็บไฟล์แล้วเลือกใหม่</string>
+    <string name="fm_transfer_unsafe_path">ย้ายหรือคัดลอก “%1$s” ไม่ได้ อาจเป็นลิงก์ อยู่นอกโปรเจกต์ หรือเปิดไม่ได้</string>
+    <string name="fm_transfer_changed_path">“%1$s” เปลี่ยนไปหลังจากเลือก รีเฟรชแท็บไฟล์แล้วเลือกใหม่</string>
+    <string name="fm_transfer_select_shown">เลือกที่แสดง</string>
+    <string name="fm_transfer_clear_selection">ล้าง</string>
+    <string name="fm_transfer_drag_hint">ลากที่ขีดด้านขวาผ่านแถวที่ต้องการเลือก</string>
+</resources>

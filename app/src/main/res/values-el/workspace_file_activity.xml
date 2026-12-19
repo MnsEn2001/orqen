@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fm_active_read">Ανάγνωση %1$s</string>
+    <string name="fm_active_edit">Επεξεργασία %1$s</string>
+    <string name="fm_active_copy">Αντιγραφή %1$s</string>
+    <string name="fm_active_delete">Διαγραφή %1$s</string>
+    <string name="fm_active_check">Έλεγχος %1$s</string>
+    <string name="fm_active_age">%1$s | %2$s</string>
+</resources>

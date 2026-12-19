@@ -1,0 +1,36 @@
+<resources>
+    <string name="rt_notice_terminal_short">أمر طرفية</string>
+    <string name="rt_notice_waiting_provider">بانتظار مزود الذكاء الاصطناعي…</string>
+    <string name="rt_notice_active_short">جارٍ العمل</string>
+    <string name="rt_notice_approval_short">بانتظار الموافقة</string>
+    <string name="rt_notice_start_short">جارٍ البدء</string>
+    <string name="rt_notice_read_short">قراءة الملفات</string>
+    <string name="rt_notice_write_short">تحرير الشيفرة</string>
+    <string name="rt_notice_test_short">فحص الشيفرة</string>
+    <string name="rt_notice_browser_short">فحص صفحة الويب</string>
+    <string name="rt_notice_install_short">جارٍ التثبيت</string>
+    <string name="rt_notice_tool_short">استخدام أداة</string>
+    <string name="rt_notice_reply_short">جارٍ الرد</string>
+    <string name="rt_notice_recover_short">إعادة الاتصال</string>
+    <string name="rt_notice_recent_short">%1$s</string>
+    <string name="rt_notice_think_short">جارٍ التفكير</string>
+    <string name="rt_notice_finalizing_summary">جارٍ حفظ الملخص النهائي</string>
+    <string name="rt_notice_chip_stopping">جارٍ الإيقاف</string>
+    <string name="rt_notice_chip_building">إنشاء APK</string>
+    <string name="rt_notice_chip_summarizing">الملخص</string>
+    <string name="rt_notice_private_title">مهمة Orqen</string>
+    <string name="rt_notice_chip_approval">مراجعة</string>
+    <string name="rt_notice_review">المراجعة في Orqen</string>
+    <string name="rt_notice_allow">موافقة</string>
+    <string name="rt_notice_approval_read">قراءة الملف</string>
+    <string name="rt_notice_approval_edit">تعديل الملف</string>
+    <string name="rt_notice_approval_delete">حذف الملف</string>
+    <string name="rt_notice_chip_status_setting">عرض النشاط في شريط الحالة</string>
+    <string name="rt_notice_chip_status_description">عرض الأيقونة والنشاط قرب الكاميرا على الأجهزة المتوافقة. يظهر المؤقت في تفاصيل الإشعار.</string>
+    <string name="rt_notice_copy_short">نسخ</string>
+    <string name="rt_notice_delete_short">حذف ملف</string>
+    <string name="rt_notice_plan_short">تم تحديث الخطة</string>
+    <string name="rt_notice_tool_finished">%1$s · اكتمل</string>
+    <string name="rt_notice_tool_failed">%1$s · تعذّر</string>
+    <string name="rt_notice_tool_ended">%1$s · انتهى</string>
+</resources>

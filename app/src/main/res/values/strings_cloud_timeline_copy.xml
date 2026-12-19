@@ -1,0 +1,5 @@
+<resources>
+    <string name="cloud_timeline_copy_all">Copy all build details</string>
+    <string name="cloud_timeline_copied">Build details copied.</string>
+    <string name="cloud_timeline_copy_failed">Could not copy build details.</string>
+</resources>

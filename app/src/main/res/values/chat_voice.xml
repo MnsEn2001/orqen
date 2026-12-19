@@ -1,0 +1,21 @@
+<resources>
+    <string name="voice_open">Voice chat</string>
+    <string name="voice_on_device">Speak on device</string>
+    <string name="voice_system_service">Use Android speech service</string>
+    <string name="voice_service_note">On-device recognition depends on the installed language pack. If you choose the Android speech service, it may process audio online. Orqen sends only the resulting text to the AI.</string>
+    <string name="voice_auto_send">Send when I finish speaking</string>
+    <string name="voice_auto_note">Sends the final text only. A draft, attachment, reply or skill already in the composer is kept for review.</string>
+    <string name="voice_draft_note">Review or edit what you said in the message box before sending.</string>
+    <string name="voice_read_reply">Read the AI reply aloud</string>
+    <string name="voice_read_latest">Listen to the latest reply</string>
+    <string name="voice_listening">Listening…</string>
+    <string name="voice_processing">Converting speech to text…</string>
+    <string name="voice_permission_wait">Waiting for microphone permission…</string>
+    <string name="voice_finish">Done speaking</string>
+    <string name="voice_permission">Allow microphone access in Android settings to use voice input.</string>
+    <string name="voice_no_result">No usable text was recognized. Nothing was sent.</string>
+    <string name="voice_unavailable">Could not start or complete speech recognition on this device. Try another speech option or use the keyboard.</string>
+    <string name="voice_language_unavailable">This language is not ready. Check the Android speech language pack or choose another speech option.</string>
+    <string name="voice_no_offline_reply">No installed offline voice could read this reply. Check Android text-to-speech voice settings. The text is still in chat.</string>
+    <string name="voice_no_spoken_text">There is no spoken text in this reply.</string>
+</resources>

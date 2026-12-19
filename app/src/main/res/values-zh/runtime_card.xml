@@ -1,0 +1,36 @@
+<resources>
+    <string name="rt_notice_terminal_short">终端命令</string>
+    <string name="rt_notice_waiting_provider">正在等待 AI 服务商响应…</string>
+    <string name="rt_notice_active_short">正在处理</string>
+    <string name="rt_notice_approval_short">等待批准</string>
+    <string name="rt_notice_start_short">正在启动</string>
+    <string name="rt_notice_read_short">正在读取文件</string>
+    <string name="rt_notice_write_short">正在编辑代码</string>
+    <string name="rt_notice_test_short">正在检查代码</string>
+    <string name="rt_notice_browser_short">正在检查网页</string>
+    <string name="rt_notice_install_short">正在安装</string>
+    <string name="rt_notice_tool_short">正在使用工具</string>
+    <string name="rt_notice_reply_short">正在回复</string>
+    <string name="rt_notice_recover_short">正在重新连接</string>
+    <string name="rt_notice_recent_short">%1$s</string>
+    <string name="rt_notice_think_short">正在思考</string>
+    <string name="rt_notice_finalizing_summary">正在保存最终摘要</string>
+    <string name="rt_notice_chip_stopping">正在停止</string>
+    <string name="rt_notice_chip_building">正在构建 APK</string>
+    <string name="rt_notice_chip_summarizing">摘要</string>
+    <string name="rt_notice_private_title">Orqen 任务</string>
+    <string name="rt_notice_chip_approval">查看</string>
+    <string name="rt_notice_review">在 Orqen 中查看</string>
+    <string name="rt_notice_allow">批准</string>
+    <string name="rt_notice_approval_read">读取文件</string>
+    <string name="rt_notice_approval_edit">编辑文件</string>
+    <string name="rt_notice_approval_delete">删除文件</string>
+    <string name="rt_notice_chip_status_setting">在状态栏显示活动</string>
+    <string name="rt_notice_chip_status_description">设备支持时，在摄像头附近显示图标和活动。计时器只在通知详情中显示。</string>
+    <string name="rt_notice_copy_short">复制</string>
+    <string name="rt_notice_delete_short">删除文件</string>
+    <string name="rt_notice_plan_short">计划已更新</string>
+    <string name="rt_notice_tool_finished">%1$s · 已完成</string>
+    <string name="rt_notice_tool_failed">%1$s · 失败</string>
+    <string name="rt_notice_tool_ended">%1$s · 已结束</string>
+</resources>

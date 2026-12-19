@@ -1,0 +1,13 @@
+<resources>
+    <string name="cloud_apk_github_result">GitHub Actions: %1$s</string>
+    <string name="cloud_apk_compat_unknown">ยังตรวจไม่ได้ว่าอัปเดตทับได้ไหม</string>
+    <string name="cloud_apk_visibility_unknown">Orqen มองไม่เห็นแอปที่ติดตั้ง</string>
+    <string name="cloud_apk_same_code">เลขเวอร์ชันเท่ากัน แต่เป็นคนละไฟล์</string>
+    <string name="cloud_apk_signer_conflict">อัปเดตทับไม่ได้: คีย์ลงนามไม่ตรงกัน</string>
+    <string name="cloud_apk_version_downgrade">อัปเดตทับไม่ได้: เลขเวอร์ชันต่ำกว่าที่ติดตั้ง</string>
+    <string name="cloud_apk_actual_version_code">รหัสเวอร์ชัน %1$d</string>
+    <string name="cloud_apk_checking_install">กำลังตรวจว่าอัปเดตทับได้ไหม…</string>
+    <string name="cloud_apk_signer_recovery">บิลด์แพ็กเกจนี้ใหม่ใน GitHub Actions ด้วยคีย์ที่ใช้ลงนามแอปเดิม ไม่ต้องถอนแอปหรือเคลียร์ข้อมูล</string>
+    <string name="cloud_apk_version_recovery">บิลด์ใหม่โดยใช้เลขเวอร์ชันสูงกว่าที่ติดตั้ง ไม่ต้องถอนแอปเดิม</string>
+    <string name="cloud_apk_check_conflict_manually">ถ้า Android แจ้งว่าแพ็กเกจขัดแย้ง ให้ตรวจชื่อแพ็กเกจ คีย์เดิม และเลขเวอร์ชันก่อน อย่าเพิ่งถอนแอปเดิม</string>
+</resources>

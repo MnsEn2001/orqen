@@ -1,0 +1,3 @@
+<resources>
+    <string name="parallel_voice_not_verified">The file-only run ended. Tests and builds were not run in this lane. Review the project activity for observed changes and errors.</string>
+</resources>

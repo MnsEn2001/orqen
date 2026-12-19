@@ -1,0 +1,26 @@
+<resources>
+    <string name="project_permissions_title">项目权限</string>
+    <string name="project_permissions_scope">此级别适用于所有项目的新任务。不会自动批准待处理的请求。</string>
+    <string name="project_permissions_all">每次询问</string>
+    <string name="project_permissions_all_desc">使用托管工具读取或修改前都要确认。</string>
+    <string name="project_permissions_review">修改前询问</string>
+    <string name="project_permissions_review_desc">可自动读取，修改前需要确认。</string>
+    <string name="project_permissions_auto">自动</string>
+    <string name="project_permissions_auto_desc">自动读取和编辑常规项目文件。</string>
+    <string name="project_permissions_max">工作区完全访问</string>
+    <string name="project_permissions_max_desc">验证设备后，无需再次确认即可读取、编辑和可恢复地删除受支持的项目文件。设置在更改前一直有效。</string>
+
+    <string name="project_permissions_save">保存</string>
+
+    <string name="project_permissions_all_saved">已保存所有项目的权限。</string>
+    <string name="project_permissions_approve_max">解锁设备一次以启用工作区完全访问。</string>
+    <string name="project_permissions_secure_device">请先设置设备屏幕锁。</string>
+    <string name="project_recovery_title">文件恢复</string>
+    <string name="project_recovery_desc">恢复已保存的版本。如果原文件存在，将恢复为另一个副本。</string>
+    <string name="project_recovery_empty">此工作区没有可恢复的副本。</string>
+    <string name="project_recovery_restore">恢复</string>
+    <string name="project_recovery_restored">已恢复：%1$s</string>
+    <string name="project_recovery_failed">无法恢复文件。已保留保存的副本。</string>
+    <string name="godot_allow_this_game">始终允许此游戏</string>
+    <string name="godot_forget_this_game">撤销此游戏的许可</string>
+</resources>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ctx_chat_title">Περιεχόμενο · Αυτή η συνομιλία</string>
+    <string name="ctx_chat_managed_note">Οι αλλαγές αποθηκεύονται αμέσως και ισχύουν για το επόμενο διαχειριζόμενο αίτημα. Τα αιτήματα που έχουν ήδη σταλεί δεν αλλάζουν.</string>
+    <string name="ctx_chat_native_note">Οι αλλαγές αποθηκεύονται για αυτή τη συνομιλία. Το Orqen δεν μπορεί να αλλάξει το παράθυρο περιεχομένου του εγγενούς περιβάλλοντος εκτέλεσης.</string>
+    <string name="ctx_chat_budget">Ρυθμισμένος προϋπολογισμός: %1$s διακριτικά</string>
+    <string name="ctx_chat_inherit">Κληρονομικό</string>
+    <string name="ctx_chat_custom">Προσαρμοσμένο</string>
+    <string name="ctx_chat_auto_compact">Αυτόματη σύμπτυξη</string>
+    <string name="ctx_chat_advanced">Σύνθετα όρια</string>
+    <string name="ctx_chat_less">Απόκρυψη σύνθετων ορίων</string>
+    <string name="ctx_chat_reset">Χρήση κληρονομημένων ρυθμίσεων</string>
+    <string name="ctx_chat_apply">Εφαρμογή ορίων</string>
+</resources>

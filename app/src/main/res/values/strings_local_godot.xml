@@ -1,0 +1,26 @@
+<resources>
+    <string name="local_godot_title">Game preview</string>
+    <string name="local_godot_close">Close</string>
+    <string name="local_godot_description">Import, test and play the selected Godot game on this phone. No GitHub account, push or Actions run is required.</string>
+    <string name="local_godot_ready">Local Godot editor and font support are installed.</string>
+    <string name="local_godot_missing">Set up or repair the local engine. Existing downloads are reused.</string>
+    <string name="local_godot_editing">Wait for the active agent or terminal operation to finish before starting a new preview.</string>
+    <string name="local_godot_install">Install or repair local Godot</string>
+    <string name="local_godot_play">Prepare and play game</string>
+    <string name="local_godot_check">Run local headless test</string>
+    <string name="local_godot_checking">Testing game with Godot…</string>
+    <string name="local_godot_logs">Read last game log</string>
+    <string name="local_godot_cancel">Cancel</string>
+    <string name="local_godot_back_hint">Use Android Back to exit the game. Prepare and play again after editing. Only run projects you trust: game scripts run with the app permissions.</string>
+    <string name="local_godot_trust">This runs the project’s scripts and plugins locally. Only continue for a project you trust. The game process is separate for stability, but it shares the app permissions.</string>
+    <string name="local_godot_started">Game player opened. A launch request is not proof of successful gameplay.</string>
+    <string name="local_godot_controls">Game controls</string>
+    <string name="local_godot_stop">Stop game</string>
+    <string name="local_godot_restart">Restart from current files</string>
+    <string name="local_godot_fullscreen">Full screen</string>
+    <string name="local_godot_leave_fullscreen">Show system bars</string>
+    <string name="local_godot_no_log">No game runtime log yet.</string>
+    <string name="local_godot_android_min">The game player needs Android 11 or later. You can still run the local headless test.</string>
+    <string name="local_godot_player_unavailable">Godot could not mount the preview pack on this device.</string>
+    <string name="local_godot_headless_log">Read last headless test log</string>
+</resources>

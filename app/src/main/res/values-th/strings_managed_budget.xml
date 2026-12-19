@@ -1,0 +1,4 @@
+<resources>
+    <string name="managed_budget_runtime">พักงานเมื่อทำงานต่อเนื่องครบสองชั่วโมงโดยไม่นับเวลาที่ออฟไลน์ เก็บการเปลี่ยนแปลงไว้แล้ว ตรวจดูก่อนกดทำต่อ</string>
+    <string name="managed_provider_rate_wait">ผู้ให้บริการจำกัดอัตราคำขอ จะลองทำงานเดิมต่ออัตโนมัติใน %1$d วินาที</string>
+</resources>

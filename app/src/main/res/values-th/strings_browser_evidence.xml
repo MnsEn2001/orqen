@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_chat_consent_title">อ่านหน้าเว็บที่เปิดอยู่ไหม</string>
+    <string name="browser_chat_consent_body">Orqen จะอ่านข้อความที่เห็นจาก %1$s ครั้งเดียว โดยไม่คลิกและไม่ส่งเนื้อหาให้ผู้ให้บริการ AI</string>
+    <string name="browser_chat_read_once">อ่านครั้งเดียว</string>
+    <string name="browser_chat_open_page">เปิดหน้าที่ต้องการในเบราว์เซอร์ของโปรเจกต์ รอให้โหลดแล้วค่อยถามอีกครั้ง</string>
+    <string name="browser_chat_observed">แหล่งข้อมูล: %1$s\nหน้า: %2$s\n\nข้อความที่เห็นจริง:\n%3$s\n\nยังไม่ได้คลิกหรือทดสอบปุ่มใด</string>
+    <string name="browser_chat_no_evidence">อ่านข้อความที่เห็นไม่ได้ หน้าอาจเปลี่ยนไปหรือต้องลงชื่อเข้าใช้ ยังไม่ได้คลิกหรือทดสอบอะไร</string>
+    <string name="browser_chat_result_title">ข้อมูลที่อ่านจากเบราว์เซอร์</string>
+</resources>

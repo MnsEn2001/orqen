@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fm_active_read">Чтение %1$s</string>
+    <string name="fm_active_edit">Редактирование %1$s</string>
+    <string name="fm_active_copy">Копирование %1$s</string>
+    <string name="fm_active_delete">Удаление %1$s</string>
+    <string name="fm_active_check">Проверка %1$s</string>
+    <string name="fm_active_age">%1$s | %2$s</string>
+</resources>

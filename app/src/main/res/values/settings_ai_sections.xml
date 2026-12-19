@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_token_savings">Token savings</string>
+    <string name="settings_token_memory">Memory</string>
+    <string name="settings_token_usage">Token usage</string>
+    <string name="settings_token_group_summary">Savings, central memory, and usage</string>
+    <string name="settings_usage_display_section">Usage details in chat</string>
+    <string name="settings_reset_savings_message">This clears the displayed token statistics and the temporary tool-result cache. Your chats and central memory are not changed.</string>
+    <string name="settings_coding_summary">How AI works and how it resumes</string>
+    <string name="settings_coding_how_header">How AI works</string>
+    <string name="settings_coding_sensitive_actions">Orqen still asks before deleting files or making changes that could lose data.</string>
+    <string name="settings_coding_resume_header">Instructions for continuing work</string>
+    <string name="settings_coding_resume_body">Tell AI what to do when you tap Continue after a pause. Leave this blank to use Orqen’s built-in instructions.</string>
+    <string name="settings_manage_providers">Open provider settings</string>
+    <string name="settings_provider_browse_tab">Browse</string>
+    <string name="settings_provider_custom_tab">Custom</string>
+    <string name="settings_provider_recommended_help">Start here for commonly used providers.</string>
+    <string name="settings_provider_browse_help">Search by name or filter by sign-in method and API type.</string>
+    <string name="settings_provider_custom_help">Set up a provider using its own API address and model ID.</string>
+    <string name="settings_usage_session">Counts cover this Orqen app session and only include usage reported by providers. They are not the account bill.</string>
+    <string name="settings_savings_show_diagnostics">Show runtime diagnostics</string>
+    <string name="settings_savings_hide_diagnostics">Hide runtime diagnostics</string>
+    <string name="settings_show_chat_mode_picker">Show chat modes</string>
+    <string name="settings_show_chat_mode_picker_description">On: choose Chat, Work, Review, or Bug Report per conversation. Off: Orqen decides from your request and remembers your selected modes for when you turn this back on.</string>
+</resources>

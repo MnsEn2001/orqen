@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ctx_chat_title">Context · This chat</string>
+    <string name="ctx_chat_managed_note">Changes are saved now and used for the next managed request. Requests already sent are unchanged.</string>
+    <string name="ctx_chat_native_note">Changes are saved for this chat. Orqen cannot change this native runtime’s own context window.</string>
+    <string name="ctx_chat_budget">Configured budget: %1$s tokens</string>
+    <string name="ctx_chat_inherit">Inherit</string>
+    <string name="ctx_chat_custom">Custom</string>
+    <string name="ctx_chat_auto_compact">Automatic compaction</string>
+    <string name="ctx_chat_advanced">Advanced limits</string>
+    <string name="ctx_chat_less">Hide advanced limits</string>
+    <string name="ctx_chat_reset">Use inherited settings</string>
+    <string name="ctx_chat_apply">Apply limits</string>
+    <string name="ctx_managed_run_limit">Managed history cleanup interval: %1$s tokens</string>
+    <string name="ctx_managed_run_limit_note">Orqen no longer pauses at a cumulative token count. With auto-compaction on, this value schedules history cleanup during long runs. Provider quotas and charges still apply.</string>
+</resources>

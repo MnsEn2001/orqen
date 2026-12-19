@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="git_commit_automatic">ใช้ข้อความอัตโนมัติ</string>
+    <string name="git_commit_manual">เขียนข้อความเอง</string>
+    <string name="git_commit_message_preview">ตัวอย่างข้อความคอมมิต</string>
+    <string name="git_auto_project_commit_message">อัปเดต %1$s จาก Orqen</string>
+    <string name="git_commit_message_invalid">กรอกข้อความคอมมิตที่ถูกต้อง ไม่เกิน 1,000 ตัวอักษร</string>
+</resources>

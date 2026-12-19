@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="central_memory_title">Central Memory</string>
+    <string name="central_memory_subtitle">Local notes and verified build repairs</string>
+    <string name="central_memory_privacy">New and imported notes stay local by default. Approve each note before AI can use it; at most two relevant excerpts are sent. Previously verified repairs can help repair the same project.</string>
+    <string name="central_memory_count">%1$d notes on this device</string>
+    <string name="central_memory_view">View notes</string>
+    <string name="central_memory_add">Add note</string>
+    <string name="central_memory_import">Import files</string>
+    <string name="central_memory_export">Export JSON</string>
+    <string name="central_memory_merge">Added %1$d • Duplicates %2$d • Skipped %3$d</string>
+    <string name="central_memory_exported">Exported Central Memory. Keep the JSON somewhere private.</string>
+    <string name="central_memory_io_error">Could not read or write Central Memory.</string>
+    <string name="central_memory_search">Search notes on this device</string>
+    <string name="central_memory_empty">No matching notes</string>
+    <string name="central_memory_needs_review">Imported • inspect before using</string>
+    <string name="central_memory_verified">Verified by a successful APK build</string>
+    <string name="central_memory_fix">Fix</string>
+    <string name="central_memory_preference">Preference</string>
+    <string name="central_memory_reviewed">Mark as reviewed</string>
+    <string name="central_memory_note_title">Title</string>
+    <string name="central_memory_note_detail">Concise fix or preference</string>
+    <string name="central_memory_note_safety">Do not include keys, passwords, raw logs, or chat histories.</string>
+    <string name="central_memory_remove">Remove this note?</string>
+    <string name="central_memory_all_categories">All categories</string>
+    <string name="central_memory_knowledge">Knowledge</string>
+    <string name="central_memory_decision">Decision</string>
+    <string name="central_memory_feeling">Feeling</string>
+    <string name="central_memory_experience">Experience</string>
+    <string name="central_memory_other">Other</string>
+    <string name="central_memory_filter_ai">Only AI-written notes</string>
+    <string name="central_memory_ai_reuse">Allow AI to use this note when relevant</string>
+    <string name="central_memory_origin_user">Added by you</string>
+    <string name="central_memory_origin_ai">Suggested or saved by AI</string>
+    <string name="central_memory_origin_imported">Imported • private</string>
+    <string name="central_memory_edit">Edit note</string>
+    <string name="memory_auto_setting">AI automatic capture</string>
+    <string name="memory_auto_description">AI may save one useful note after a completed answer. New notes stay on this device unless you explicitly allow AI reuse. No extra request is made.</string>
+    <string name="memory_local_commands">In chat: remember: …, search memory: …, or ask memory: …</string>
+    <string name="memory_local_saved">Saved locally and not shared with AI.</string>
+    <string name="memory_local_duplicate">This note already exists.</string>
+    <string name="memory_local_rejected">Not saved. Check the length or sensitive content.</string>
+    <string name="memory_local_no_eligible">No matching notes are approved for AI use.</string>
+    <string name="memory_local_results">These results stay on this device and are not added to chat.</string>
+    <string name="memory_manual_excerpt">Save to memory</string>
+    <string name="memory_manual_private">Keep only the useful part. It stays private on this device.</string>
+</resources>

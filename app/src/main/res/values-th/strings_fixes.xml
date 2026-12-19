@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rt_agy_selecting_license">กำลังเลือกไลเซนส์ Google AI ของคุณ…</string>
+    <string name="rt_agy_account_ineligible">Google แจ้งว่าบัญชีนี้ยังใช้ Antigravity CLI ไม่ได้: %1$s</string>
+    <string name="rt_dsh_auto_continue">การทำงานหยุดลงโดยไม่คาดคิด กำลังดำเนินการต่อโดยอัตโนมัติ (%1$d จาก %2$d)…</string>
+    <string name="git_commit_push_title">คอมมิต &amp; พุช</string>
+    <string name="git_commit_push_description">เพิ่มการเปลี่ยนแปลงทั้งหมดเข้าสู่ staging แล้วคอมมิตและพุชสาขาปัจจุบันไปยัง origin ใช้บัญชี GitHub ที่เชื่อมต่อไว้ในหน้าตั้งค่า</string>
+    <string name="git_commit_message">ข้อความคอมมิต</string>
+    <string name="git_default_commit_message">อัปเดตจาก Orqen</string>
+    <string name="git_commit_push_action">คอมมิต &amp; พุช</string>
+    <string name="git_push_started">กำลังคอมมิตและพุช… ดูความคืบหน้าได้ในเทอร์มินัล</string>
+    <string name="git_push_done">พุชการเปลี่ยนแปลงแล้ว</string>
+    <string name="git_push_failed">พุชไม่สำเร็จ ตรวจสอบผลลัพธ์ในเทอร์มินัล</string>
+    <string name="mcp_title">เซิร์ฟเวอร์ MCP</string>
+    <string name="mcp_none">ยังไม่มี เพิ่มเครื่องมือของคุณเองสำหรับ Claude Code</string>
+    <string name="mcp_count">กำหนดค่าไว้ %1$d รายการ: %2$s</string>
+    <string name="mcp_help">วางคอนฟิก MCP ของ Claude Code (JSON เดียวกับ .mcp.json) เซิร์ฟเวอร์ทำงานอยู่ภายในสภาพแวดล้อมลินุกซ์ส่วนตัว คำสั่งของเซิร์ฟเวอร์ (เช่น npx หรือ uvx) จึงต้องติดตั้งไว้ในนั้นด้วย มีผลกับงาน Claude Code ใหม่</string>
+    <string name="mcp_invalid_json">นี่ไม่ใช่คอนฟิก MCP ที่ถูกต้อง เซิร์ฟเวอร์แต่ละตัวต้องมี \"command\" หรือ \"url\"</string>
+    <string name="mcp_saved">บันทึกเซิร์ฟเวอร์ MCP แล้ว</string>
+    <string name="mcp_clear">นำออกทั้งหมด</string>
+    <string name="rt_dsh_review_before_continue">การทำงานรอบนี้เริ่มใช้เครื่องมือก่อนหยุด โปรดตรวจสอบการเปลี่ยนแปลงก่อนส่งข้อความใหม่เพื่อดำเนินการต่อ</string>
+    <string name="files_push_repo_required">โฟลเดอร์นี้ยังไม่ใช่รีโป Git แบบปกติ ให้เชื่อมรีโปในการตั้งค่าโปรเจกต์ก่อน</string>
+    <string name="files_push_origin_required">โปรเจกต์ต้องมี origin เป็น GitHub แบบ HTTPS และใช้รีโปเดียวกันสำหรับดึงและพุช</string>
+    <string name="files_push_branch_required">เปิดสาขาในเครื่องก่อนพุช</string>
+    <string name="files_push_target_changed">โฟลเดอร์ รีโป สาขา หรือบัญชีเปลี่ยนไป โปรดตรวจปลายทางอีกครั้ง</string>
+    <string name="files_push_unsupported_config">การตั้งค่า Git นี้ต้องใช้พื้นที่ทำงานเต็ม ยังไม่ได้พุช</string>
+    <string name="files_push_checking">กำลังตรวจปลายทาง Git ของโปรเจกต์นี้…</string>
+    <string name="files_push_connect_github">เชื่อมบัญชี GitHub ในหน้าตั้งค่าก่อนพุช</string>
+    <string name="files_push_confirm_destination">พุชไปที่ %1$s · สาขา %2$s</string>
+    <string name="files_push_confirm_changes">จัดไฟล์ที่ส่งได้ของโปรเจกต์นี้เข้า staging แล้วคอมมิต โดยไม่บังคับพุชและไม่เปลี่ยนสาขา</string>
+    <string name="files_push_private_files">พบไฟล์ส่วนตัวใน staging ยังไม่ได้คอมมิตหรือพุช ให้ตรวจไฟล์ในพื้นที่ทำงานเต็มก่อน</string>
+</resources>

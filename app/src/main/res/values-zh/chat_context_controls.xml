@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ctx_chat_title">上下文 · 当前对话</string>
+    <string name="ctx_chat_managed_note">更改会立即保存，从下一次由 Orqen 管理的请求起生效。已发出的请求不受影响。</string>
+    <string name="ctx_chat_native_note">更改会保存到当前对话。Orqen 无法调整原生运行时自身的上下文窗口。</string>
+    <string name="ctx_chat_budget">已配置的预算：%1$s 个令牌</string>
+    <string name="ctx_chat_inherit">继承</string>
+    <string name="ctx_chat_custom">自定义</string>
+    <string name="ctx_chat_auto_compact">自动压缩上下文</string>
+    <string name="ctx_chat_advanced">高级限制</string>
+    <string name="ctx_chat_less">隐藏高级限制</string>
+    <string name="ctx_chat_reset">使用继承的设置</string>
+    <string name="ctx_chat_apply">应用限制</string>
+</resources>

@@ -1,0 +1,7 @@
+<resources>
+    <string name="godot_build_title">Δομήσεις παιχνιδιών Godot</string>
+    <string name="godot_build_link_message">Συνδέστε το έργο με το GitHub για να δείτε τις δομήσεις.</string>
+    <string name="godot_build_no_workflow">Μεταφορτώστε πρώτα το .github/workflows/godot-android.yml στο αποθετήριο.</string>
+    <string name="godot_build_no_run">Δεν βρέθηκε αντίστοιχη δόμηση Godot. Μεταφορτώστε το παιχνίδι ή εκτελέστε τη ροή στο GitHub.</string>
+    <string name="godot_build_older_run">Εμφανίζεται παλαιότερη εκτέλεση Godot. Η τελευταία αλλαγή που στάλθηκε δεν έχει ακόμα δομηθεί.</string>
+</resources>

@@ -1,0 +1,14 @@
+<resources>
+    <string name="call_wake_settings_title">AI call wake phrases</string>
+    <string name="call_wake_settings_subtitle">Add words to resume a call from standby</string>
+    <string name="call_wake_settings_help">Say a phrase by itself while the call is in standby and Orqen is on screen. It will not wake a muted, ended or expired call. Tap the mic if standby has ended.</string>
+    <string name="call_wake_default_label">Default phrases</string>
+    <string name="call_wake_custom_label">Custom phrases (%1$d/%2$d)</string>
+    <string name="call_wake_input">New wake phrase</string>
+    <string name="call_wake_add">Add phrase</string>
+    <string name="call_wake_remove">Remove wake phrase %1$s</string>
+    <string name="call_wake_invalid">Enter a short phrase of 2 to 36 characters.</string>
+    <string name="call_wake_limit">You can add up to 8 custom phrases.</string>
+    <string name="call_wake_duplicate">This phrase or call name is already available.</string>
+    <string name="call_wake_save_failed">Could not save the wake phrase. Try again.</string>
+</resources>

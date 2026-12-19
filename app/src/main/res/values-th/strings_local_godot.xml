@@ -1,0 +1,26 @@
+<resources>
+    <string name="local_godot_title">ทดสอบเล่นเกม</string>
+    <string name="local_godot_close">ปิด</string>
+    <string name="local_godot_description">นำเข้า ทดสอบ และเล่นเกม Godot บนโทรศัพท์เครื่องนี้ ไม่ต้องเชื่อม GitHub หรือใช้ GitHub Actions</string>
+    <string name="local_godot_ready">ติดตั้ง Godot และระบบฟอนต์พร้อมแล้ว</string>
+    <string name="local_godot_missing">ติดตั้งหรือซ่อม Godot บนเครื่อง ระบบจะใช้ไฟล์ที่ดาวน์โหลดไว้แล้ว</string>
+    <string name="local_godot_editing">รอ AI หรือ Terminal ที่กำลังทำงานให้เสร็จก่อนเปิดเกมรอบใหม่</string>
+    <string name="local_godot_install">ติดตั้งหรือซ่อม Godot บนเครื่อง</string>
+    <string name="local_godot_play">เตรียมและเล่นเกม</string>
+    <string name="local_godot_check">ทดสอบ Headless บนเครื่อง</string>
+    <string name="local_godot_checking">กำลังทดสอบเกมด้วย Godot…</string>
+    <string name="local_godot_logs">ดูบันทึกการรันเกมล่าสุด</string>
+    <string name="local_godot_cancel">ยกเลิก</string>
+    <string name="local_godot_back_hint">กด Back เพื่อออกจากเกม หลังแก้โค้ดให้กดเตรียมและเล่นอีกครั้ง ใช้กับโปรเจกต์ที่เชื่อถือเท่านั้น เพราะสคริปต์ใช้สิทธิ์ของแอป</string>
+    <string name="local_godot_trust">ระบบจะรันสคริปต์และปลั๊กอินของโปรเจกต์บนเครื่อง โปรดใช้เฉพาะโปรเจกต์ที่เชื่อถือ กระบวนการเกมแยกจาก AI แต่ยังใช้สิทธิ์เดียวกับแอป</string>
+    <string name="local_godot_started">เปิดตัวเล่นเกมแล้ว การส่งคำสั่งเปิดไม่ได้ยืนยันว่าเกมทำงานสำเร็จ</string>
+    <string name="local_godot_controls">ควบคุมเกม</string>
+    <string name="local_godot_stop">หยุดเกม</string>
+    <string name="local_godot_restart">เริ่มใหม่จากไฟล์ล่าสุด</string>
+    <string name="local_godot_fullscreen">เต็มหน้าจอ</string>
+    <string name="local_godot_leave_fullscreen">แสดงแถบระบบ</string>
+    <string name="local_godot_no_log">ยังไม่มีบันทึกการรันเกม</string>
+    <string name="local_godot_android_min">ตัวเล่นเกมต้องใช้ Android 11 ขึ้นไป ยังทดสอบ Headless บนเครื่องได้</string>
+    <string name="local_godot_player_unavailable">Godot เปิดแพ็กเกมบนเครื่องนี้ไม่ได้</string>
+    <string name="local_godot_headless_log">ดูบันทึกการทดสอบ Headless ล่าสุด</string>
+</resources>

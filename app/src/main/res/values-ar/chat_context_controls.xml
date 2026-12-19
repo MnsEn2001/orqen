@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ctx_chat_title">السياق · هذه المحادثة</string>
+    <string name="ctx_chat_managed_note">تُحفظ التغييرات فورًا وتُستخدم للطلب المُدار التالي. لا تتأثر الطلبات التي أُرسلت بالفعل.</string>
+    <string name="ctx_chat_native_note">تُحفظ التغييرات لهذه المحادثة. لا يمكن لـ Orqen تغيير نافذة سياق بيئة التشغيل الأصلية.</string>
+    <string name="ctx_chat_budget">الميزانية المحددة: %1$s رمزًا</string>
+    <string name="ctx_chat_inherit">استخدام الإعداد الموروث</string>
+    <string name="ctx_chat_custom">مخصص</string>
+    <string name="ctx_chat_auto_compact">ضغط السياق تلقائيًا</string>
+    <string name="ctx_chat_advanced">الحدود المتقدمة</string>
+    <string name="ctx_chat_less">إخفاء الحدود المتقدمة</string>
+    <string name="ctx_chat_reset">استعادة الإعدادات الموروثة</string>
+    <string name="ctx_chat_apply">تطبيق الحدود</string>
+</resources>

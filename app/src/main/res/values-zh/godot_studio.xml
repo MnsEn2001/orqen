@@ -1,0 +1,28 @@
+<resources>
+    <string name="godot_studio_kicker">GODOT 测试工作台</string>
+    <string name="godot_studio_actions">运行测试</string>
+    <string name="godot_studio_results">最新结果</string>
+    <string name="godot_studio_empty">此面板暂无测试结果。</string>
+    <string name="godot_studio_visual">自动画面测试</string>
+    <string name="godot_studio_visual_desc">在 Android 上渲染游戏，截图并尝试点击开始按钮。</string>
+    <string name="godot_studio_headless_desc">导入并运行主场景，但不渲染，因此不检查画面。</string>
+    <string name="godot_studio_play_desc">打开游戏并亲自体验操作。</string>
+    <string name="godot_studio_checking_visual">正在截取游戏画面…</string>
+    <string name="godot_studio_visual_done">已收到画面测试报告。</string>
+    <string name="godot_studio_visual_timeout">画面测试超时，未记录通过。</string>
+    <string name="godot_studio_visual_incomplete">播放器已关闭，画面报告不完整。</string>
+    <string name="godot_studio_headless_pass">无界面测试通过</string>
+    <string name="godot_studio_headless_fail">无界面测试失败</string>
+    <string name="godot_studio_headless_unknown">尚未验证无界面测试</string>
+    <string name="godot_studio_no_frame">未截取到启动画面。</string>
+    <string name="godot_studio_dark_frame">画面几乎全黑，请查看下方图片。</string>
+    <string name="godot_studio_frame_ok">已截取非全黑画面。</string>
+    <string name="godot_studio_button_ambiguous">找到多个开始按钮，未进行点击。</string>
+    <string name="godot_studio_button_missing">没有找到受支持的开始按钮，未进行点击。</string>
+    <string name="godot_studio_button_no_response">开始按钮未响应模拟点击。</string>
+    <string name="godot_studio_scene_changed">开始按钮有响应，主场景已切换。</string>
+    <string name="godot_studio_button_only">开始按钮有响应，但未验证主场景切换。</string>
+    <string name="godot_studio_before">初始画面</string>
+    <string name="godot_studio_after">模拟点击后</string>
+    <string name="godot_studio_visual_limits">仅验证游戏视口；不覆盖所有页面、美术表现、实际触屏或发布 APK。</string>
+</resources>

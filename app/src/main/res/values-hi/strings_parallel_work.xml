@@ -1,0 +1,19 @@
+<resources>
+    <string name="parallel_work_title">समानांतर प्रोजेक्ट कार्य</string>
+    <string name="parallel_work_stopped">समानांतर काम रुक गया। सेव की गई फ़ाइलें सुरक्षित हैं।</string>
+    <string name="parallel_work_incomplete">काम पूरा नहीं हुआ या उसका सारांश सेव नहीं हो सका। सेव किए गए बदलाव सुरक्षित हैं।</string>
+    <string name="parallel_work_slot_busy">अतिरिक्त प्रोजेक्ट स्लॉट व्यस्त है।</string>
+    <string name="parallel_work_stop">रोकें</string>
+    <string name="parallel_work_approval">इस काम के लिए अनुमति चाहिए</string>
+    <string name="parallel_work_allow">एक बार अनुमति दें</string>
+    <string name="parallel_work_decline">मना करें</string>
+    <string name="parallel_work_approval_other_chat">अनुमति देने के लिए काम की मूल चैट खोलें।</string>
+    <string name="parallel_work_start">समानांतर काम करें</string>
+    <string name="parallel_work_scope">यह काम सेट किया गया API मॉडल और केवल इस प्रोजेक्ट के टूल इस्तेमाल करता है। यह Git नहीं चलाता, बदलाव प्रकाशित नहीं करता और APK नहीं बनाता।</string>
+    <string name="parallel_work_no_provider">पहले सेटिंग में API प्रदाता और उसकी कुंजी जोड़ें।</string>
+    <string name="parallel_work_recommended">सुझाव: %1$s</string>
+    <string name="parallel_work_prompt">इस प्रोजेक्ट में क्या करना है?</string>
+    <string name="parallel_work_provider">प्रदाता चुनें</string>
+    <string name="parallel_work_duplicate_title">इस प्रदाता का उपयोग हो रहा है</string>
+    <string name="parallel_work_duplicate_body">दूसरा प्रोजेक्ट भी %1$s इस्तेमाल कर रहा है। यहाँ भी इस्तेमाल करें? दोनों कामों की उपयोग सीमा साझा हो सकती है।</string>
+</resources>

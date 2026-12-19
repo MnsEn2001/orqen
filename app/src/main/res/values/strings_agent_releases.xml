@@ -1,0 +1,6 @@
+<resources>
+    <string name="rt_install_release_unavailable">Could not verify the latest compatible %1$s release. Keep the current installation and try again.</string>
+    <string name="vm_agent_compatible_version">%1$s %2$s is installed. This is the version verified for Android.</string>
+    <string name="vm_agent_releases_unavailable">Could not verify the latest release for: %1$s. Try checking again.</string>
+    <string name="vm_dsh_vetted_notice">DeepSeek Harness checks against the version verified for this Android build, not the latest upstream release.</string>
+</resources>

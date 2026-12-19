@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="project_repo_setup_title">รีโป GitHub · %1$s</string>
+    <string name="project_repo_settings_title">รีโปของแต่ละโปรเจกต์</string>
+    <string name="project_repo_settings_body">เชื่อมหรือสร้างรีโปให้โปรเจกต์ใดก็ได้ โดยไม่เปิด GitHub Actions หรือเปลี่ยนประเภทการบิลด์ของโปรเจกต์</string>
+    <string name="project_repo_settings_choose">เลือกโปรเจกต์</string>
+    <string name="project_repo_setup_create_body">สร้างรีโปเปล่าแล้วเชื่อมกับโปรเจกต์นี้ จะยังไม่อัปโหลดไฟล์หรือเริ่มบิลด์จนกว่าคุณจะกดพุชหรือบิลด์เอง</string>
+    <string name="project_repo_setup_later">ไว้ตั้งค่าทีหลัง</string>
+    <string name="project_repo_setup_open_settings">ตั้งค่า GitHub</string>
+    <string name="project_repo_setup_already_bound">โปรเจกต์นี้มีรีโปอยู่แล้ว ให้เลือกเชื่อมรีโปที่มีอยู่</string>
+    <string name="project_repo_setup_attach_pending">สร้าง %1$s บน GitHub แล้ว แต่ยังผูกกับโปรเจกต์ในเครื่องไม่สำเร็จ ให้เลือกเชื่อมรีโปที่มีอยู่แล้วลองใหม่ ยังไม่มีการอัปโหลดไฟล์</string>
+    <string name="project_repo_setup_target_changed">โปรเจกต์หรือบัญชี GitHub ที่เลือกเปลี่ยนแล้ว กรุณาเปิดการตั้งค่ารีโปใหม่</string>
+</resources>

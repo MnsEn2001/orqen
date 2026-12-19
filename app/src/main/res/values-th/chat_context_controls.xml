@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ctx_chat_title">บริบท · แชทนี้</string>
+    <string name="ctx_chat_managed_note">บันทึกทันทีและใช้กับคำขอถัดไปที่ Orqen จัดการ คำขอที่ส่งไปแล้วไม่เปลี่ยน</string>
+    <string name="ctx_chat_native_note">บันทึกไว้สำหรับแชทนี้ แต่ Orqen เปลี่ยนขนาดบริบทของรันไทม์เนทีฟโดยตรงไม่ได้</string>
+    <string name="ctx_chat_budget">งบบริบทที่ตั้งไว้: %1$s โทเคน</string>
+    <string name="ctx_chat_inherit">ใช้ค่าที่สืบทอด</string>
+    <string name="ctx_chat_custom">กำหนดเอง</string>
+    <string name="ctx_chat_auto_compact">ย่อบริบทอัตโนมัติ</string>
+    <string name="ctx_chat_advanced">ขีดจำกัดขั้นสูง</string>
+    <string name="ctx_chat_less">ซ่อนขีดจำกัดขั้นสูง</string>
+    <string name="ctx_chat_reset">ใช้ค่าที่สืบทอดทั้งหมด</string>
+    <string name="ctx_chat_apply">ใช้ขีดจำกัด</string>
+    <string name="ctx_managed_run_limit">รอบย่อประวัติของงาน Managed: %1$s โทเคน</string>
+    <string name="ctx_managed_run_limit_note">Orqen ไม่พักงานตามยอดโทเคนสะสมแล้ว ค่านี้ใช้ย่อประวัติงานยาวเมื่อเปิดย่ออัตโนมัติ โควตาและค่าใช้จ่ายของผู้ให้บริการยังมีผล</string>
+</resources>

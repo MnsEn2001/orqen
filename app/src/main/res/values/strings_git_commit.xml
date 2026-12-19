@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="git_commit_automatic">Automatic message</string>
+    <string name="git_commit_manual">Write my own</string>
+    <string name="git_commit_message_preview">Commit message preview</string>
+    <string name="git_auto_project_commit_message">Update %1$s from Orqen</string>
+    <string name="git_commit_message_invalid">Enter a valid commit message of up to 1,000 characters.</string>
+</resources>

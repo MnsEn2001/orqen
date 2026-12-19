@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="projects_account_filter">Filter projects</string>
+    <string name="projects_account_all">All projects</string>
+    <string name="projects_account_unassigned">No assigned GitHub account</string>
+    <string name="projects_account_linked">GitHub · @%1$s</string>
+    <string name="projects_account_filter_heading">GitHub account</string>
+    <string name="projects_account_sort_heading">Sort projects</string>
+    <string name="projects_account_sort_recent">Recently updated</string>
+    <string name="projects_account_sort_oldest">Oldest updates</string>
+    <string name="projects_account_sort_name">Name (A–Z)</string>
+    <string name="projects_account_filter_count">%1$s (%2$d)</string>
+    <string name="projects_account_filter_empty">No projects match this filter.</string>
+    <string name="projects_account_switch_current">GitHub accounts · @%1$s</string>
+</resources>

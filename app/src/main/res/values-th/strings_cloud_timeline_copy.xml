@@ -1,0 +1,5 @@
+<resources>
+    <string name="cloud_timeline_copy_all">คัดลอกรายละเอียดบิลด์ทั้งหมด</string>
+    <string name="cloud_timeline_copied">คัดลอกรายละเอียดบิลด์แล้ว</string>
+    <string name="cloud_timeline_copy_failed">คัดลอกรายละเอียดบิลด์ไม่สำเร็จ</string>
+</resources>

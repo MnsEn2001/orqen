@@ -1,0 +1,9 @@
+# Orqen 1.2.28 — Honor the latest project provider choice
+
+Base: exact shipped 1.2.27 Source ZIP SHA-256 3fcd2d6481cb12f3c750f2670ad38f74719b3e916d61f4a041752721945a9e03.
+
+- The project chooser previously refused changes while its agent was working. Save the selected provider for this project and visibly mark it as pending. Keep the live run and approvals on their original route. Promote the pending selection once the project is idle, also checking on the next explicit send/resume. Other projects and global defaults are not changed. In concurrent chats quota confirmation belongs to sending, not changing the picker.
+- A deliberate selection after a task began takes priority over the older resume pin. For a compatible managed task, prompt before transferring its chat/task context to the selected destination. Confirming it preserves the task ID, work, plans and workspace, clears the old native session id, and updates the saved route. New requests must not fall back silently to the previous selection if the selected route is unavailable. Preexisting records without a newer explicit choice continue to use the saved-route behavior.
+- Cross-runtime continuation is not available in this change. Uncertain operations, an invalid current scope, or changed selections after approval still block. Voice continuation retains its strict current-recipient and checkpoint checks. Separate native runtime capacity is unchanged.
+
+Android acceptance (not run here): on project A, start work with one provider and select a different API profile mid-run. Verify the new picker checkmark and that the original request is unchanged. Stop and continue, confirm the new recipient, verify only remaining work executes in A, and verify project B's provider is unchanged. Repeat with an unavailable newly selected profile and ensure no request goes to the old one.

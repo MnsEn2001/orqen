@@ -1,0 +1,10 @@
+# Orqen 1.2.26 — Resume beside Send and independent project notices
+
+Base: shipped 1.2.25 Source ZIP SHA-256 6714fbcd236da0d3ff8a3b2091e996730fc6121778969de5f1ec13ff94c4ca4c.
+
+- Resume is immediately beside Send when the current chat has paused or recoverable work, including when the composer has a draft. It is still a separate action and does not submit the draft.
+- The old guard compared a saved task only to the currently selected provider/model, rejecting even a still-configured original route. Resume now selects the saved agent/profile and model by matching the stored destination and route identities against existing settings. The resolved route is scoped to that attempt. It is validated again at launch, and the retry path retains its agent and profile. Current project preferences are not changed. Legacy unpinned records may only use their unchanged current route where previously permitted; missing or changed configurations fail without a request. Voice routing retains its existing exact-current scope.
+- Each live parallel job has its own project-named notification and exact run-specific Stop action. Android still requires a foreground-service anchor, but no project count or combined status is shown. The project cards retain separate owner-scoped state. The existing concurrency capacity and shared native tools are unchanged; an intentionally shared provider can still have shared upstream quota, and Android notification permission is still required for extra notifications.
+- Continue to use the existing task ID, chat, workspace, approvals and mutation review; provider restoration does not grant privileges or replay an uncertain effect.
+
+Android acceptance (not run here): pause an API project, change the selected profile or model, and tap Resume beside Send. Verify it uses the original available configuration without changing the selector or sending the draft. Remove or modify the original endpoint and verify it refuses. Run two API projects, inspect both notifications, and stop only one.

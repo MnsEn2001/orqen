@@ -1,0 +1,19 @@
+<resources>
+    <string name="parallel_work_title">Параллельная работа</string>
+    <string name="parallel_work_stopped">Задача остановлена. Сохранённые файлы остались на месте.</string>
+    <string name="parallel_work_incomplete">Не удалось завершить задачу или сохранить отчёт. Сохранённые изменения не потеряны.</string>
+    <string name="parallel_work_slot_busy">Дополнительное место для проекта занято.</string>
+    <string name="parallel_work_stop">Остановить</string>
+    <string name="parallel_work_approval">Задача требует подтверждения</string>
+    <string name="parallel_work_allow">Разрешить один раз</string>
+    <string name="parallel_work_decline">Отклонить</string>
+    <string name="parallel_work_approval_other_chat">Для подтверждения откройте исходный чат задачи.</string>
+    <string name="parallel_work_start">Работать параллельно</string>
+    <string name="parallel_work_scope">Задача использует настроенный API и инструменты только этого проекта. Git, публикация и сборка APK недоступны.</string>
+    <string name="parallel_work_no_provider">Сначала добавьте поставщика API и ключ в настройках.</string>
+    <string name="parallel_work_recommended">Рекомендуем: %1$s</string>
+    <string name="parallel_work_prompt">Что сделать в этом проекте?</string>
+    <string name="parallel_work_provider">Выбрать поставщика</string>
+    <string name="parallel_work_duplicate_title">Поставщик уже используется</string>
+    <string name="parallel_work_duplicate_body">Другой проект использует %1$s. Использовать и здесь? У двух задач могут быть общие лимиты.</string>
+</resources>

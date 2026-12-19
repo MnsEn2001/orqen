@@ -1,0 +1,28 @@
+<resources>
+    <string name="godot_studio_kicker">ESTUDIO DE PRUEBAS GODOT</string>
+    <string name="godot_studio_actions">Iniciar una prueba</string>
+    <string name="godot_studio_results">Últimos resultados</string>
+    <string name="godot_studio_empty">Aún no hay resultados en este panel.</string>
+    <string name="godot_studio_visual">Prueba visual automática</string>
+    <string name="godot_studio_visual_desc">Renderiza el juego en Android, captura imágenes y prueba el botón de inicio.</string>
+    <string name="godot_studio_headless_desc">Importa y ejecuta la escena principal sin dibujar. No comprueba los gráficos.</string>
+    <string name="godot_studio_play_desc">Abre el juego para probar los controles manualmente.</string>
+    <string name="godot_studio_checking_visual">Capturando imágenes…</string>
+    <string name="godot_studio_visual_done">Informe visual recibido.</string>
+    <string name="godot_studio_visual_timeout">Se agotó el tiempo de la prueba visual. No se registró un resultado positivo.</string>
+    <string name="godot_studio_visual_incomplete">El juego se cerró sin un informe visual completo.</string>
+    <string name="godot_studio_headless_pass">Prueba sin pantalla superada</string>
+    <string name="godot_studio_headless_fail">Prueba sin pantalla fallida</string>
+    <string name="godot_studio_headless_unknown">Prueba sin pantalla sin verificar</string>
+    <string name="godot_studio_no_frame">No se capturó la imagen inicial.</string>
+    <string name="godot_studio_dark_frame">Una imagen es casi negra. Revísala abajo.</string>
+    <string name="godot_studio_frame_ok">Se capturó una imagen no negra.</string>
+    <string name="godot_studio_button_ambiguous">Coincidieron varios botones de inicio. No se pulsó ninguno.</string>
+    <string name="godot_studio_button_missing">No se encontró un botón de inicio compatible.</string>
+    <string name="godot_studio_button_no_response">El botón de inicio no respondió al toque simulado.</string>
+    <string name="godot_studio_scene_changed">El botón de inicio respondió y cambió la escena principal.</string>
+    <string name="godot_studio_button_only">El botón respondió, pero no se verificó un cambio de escena principal.</string>
+    <string name="godot_studio_before">Imagen inicial</string>
+    <string name="godot_studio_after">Después del toque simulado</string>
+    <string name="godot_studio_visual_limits">Solo son pruebas del visor. No comprueban todas las pantallas, el diseño, el toque real ni el APK de producción.</string>
+</resources>

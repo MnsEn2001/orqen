@@ -1,0 +1,8 @@
+<resources>
+    <string name="ai_status_section_activity">活动</string>
+    <string name="ai_status_no_problems">此聊天中未报告问题。</string>
+    <string name="ai_status_problem_badge">问题</string>
+    <string name="ai_status_steps_done">已完成 %1$d / %2$d 个步骤</string>
+    <string name="ai_status_last_active_step">最近的活动步骤</string>
+    <string name="ai_status_chat_step">正在执行步骤 %1$d：%2$s</string>
+</resources>

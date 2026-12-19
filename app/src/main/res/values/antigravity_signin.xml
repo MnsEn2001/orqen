@@ -1,0 +1,19 @@
+<resources>
+    <string name="agy_reopen_google_browser">Open Google sign-in again</string>
+    <string name="agy_cancel_login">Cancel sign-in</string>
+    <string name="agy_login_cancelled">Google sign-in was cancelled.</string>
+    <string name="agy_login_busy">An agent or runtime installation is active. Wait for it to finish before signing in.</string>
+    <string name="agy_code_invalid">Paste only the one-time authorization code shown by Google.</string>
+    <string name="agy_browser_invalid">The CLI did not return a supported Google authorization URL.</string>
+    <string name="agy_browser_missing">No browser can open the sign-in page. Copy the link and open it on another device.</string>
+    <string name="agy_browser_restricted">Android blocked the browser launch. Copy the sign-in link instead.</string>
+    <string name="agy_login_no_url">Antigravity CLI did not return a usable sign-in link. Check that Antigravity is up to date, then try again.</string>
+    <string name="agy_login_update_required">Antigravity CLI %1$s is required for Google sign-in. Tap Login again after the update finishes.</string>
+    <string name="agy_recheck_signin">Check existing sign-in</string>
+    <string name="agy_login_exchange_timeout">Antigravity took too long to answer after receiving the code. Check the existing sign-in before requesting another code.</string>
+    <string name="agy_login_code_rejected">Google rejected the authorization code. Start sign-in again and paste the new one-time code from that attempt.</string>
+    <string name="agy_login_account_unavailable">Google did not authorize this account for Antigravity. Check for an account or organization restriction on the Google sign-in page.</string>
+    <string name="agy_login_network_failed">The Antigravity CLI could not reach Google during sign-in. Check your connection, then try again.</string>
+    <string name="agy_login_storage_failed">Antigravity could not save the sign-in on this device. Check free space and try again.</string>
+    <string name="agy_models_unavailable_after_signin">Signed in, but Antigravity could not load the models. Refresh the model list to try again.</string>
+</resources>

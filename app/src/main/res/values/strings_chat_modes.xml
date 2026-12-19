@@ -1,0 +1,18 @@
+<resources>
+    <string name="chat_mode_chat">Chat</string>
+    <string name="chat_mode_work">Work</string>
+    <string name="chat_mode_review">Review</string>
+    <string name="chat_mode_bug">Bug report</string>
+    <string name="chat_mode_picker_description">Current mode: %1$s. Tap to change modes.</string>
+    <string name="chat_mode_switch_title">Switch to Work mode?</string>
+    <string name="chat_mode_switch_body">You are in %1$s mode. Switch to Work and send this message as a task?</string>
+    <string name="chat_mode_switch_send">Switch and send</string>
+    <string name="chat_mode_save_failed">Could not save the chat mode.</string>
+    <string name="chat_mode_review_busy">An agent is changing the workspace. Review did not take a diff from an active run.</string>
+    <string name="chat_mode_review_no_git">This workspace has no Git repository. Only the local file inventory was inspected.</string>
+    <string name="chat_mode_review_no_diff">No reviewable uncommitted changes were found. No tests ran.</string>
+    <string name="chat_mode_review_found">Found %1$d changed files available for local review. No tests ran.</string>
+    <string name="chat_mode_review_unavailable">Could not read Git changes. No review findings or tests can be confirmed.</string>
+    <string name="chat_mode_review_report_unavailable">The provider could not generate a review. The local evidence above is still available.</string>
+    <string name="chat_mode_bug_fallback">Bug report draft (not sent):\n%1$s\n\nAdd the steps to reproduce, expected behavior, actual behavior, and any relevant error.</string>
+</resources>

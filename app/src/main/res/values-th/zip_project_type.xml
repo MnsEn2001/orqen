@@ -1,0 +1,7 @@
+<resources>
+<string name="zip_project_type_title">เลือกประเภทโปรเจกต์</string>
+<string name="zip_project_type_recommended">แนะนำประเภทจากไฟล์ใน ZIP เลือกแบบอื่นได้</string>
+<string name="zip_project_type_multiple">พบไฟล์ของหลายประเภท เลือกประเภทที่ต้องการนำเข้า</string>
+<string name="zip_project_type_unknown">ยังระบุประเภทไม่ได้ เลือกประเภทที่ตรงกับโปรเจกต์</string>
+<string name="zip_project_type_confirm">นำเข้าโปรเจกต์</string>
+</resources>

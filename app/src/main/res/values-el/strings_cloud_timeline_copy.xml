@@ -1,0 +1,5 @@
+<resources>
+    <string name="cloud_timeline_copy_all">Αντιγραφή όλων των λεπτομερειών μεταγλώττισης</string>
+    <string name="cloud_timeline_copied">Οι λεπτομέρειες μεταγλώττισης αντιγράφηκαν.</string>
+    <string name="cloud_timeline_copy_failed">Δεν ήταν δυνατή η αντιγραφή των λεπτομερειών μεταγλώττισης.</string>
+</resources>

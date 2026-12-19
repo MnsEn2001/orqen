@@ -1,0 +1,8 @@
+<resources>
+    <string name="call_capsule_title">Orqen AI</string>
+    <string name="call_show_transcript">Show transcript</string>
+    <string name="call_hide_transcript">Hide transcript</string>
+    <string name="call_minimize">Minimize call</string>
+    <string name="call_move_capsule">Move call capsule</string>
+    <string name="call_capsule_muted">Microphone muted</string>
+</resources>

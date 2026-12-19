@@ -1,0 +1,10 @@
+# Orqen 1.2.15 — Natural call replies and safe follow-through
+
+- The reported provider returned visible DSML/tool markup in the ordinary answer channel. Call and Global Assistant presentation now rejects that output, including split, partial and malformed variants, rather than displaying, persisting, recalling, or reading it aloud. A real locally observed receipt takes precedence; otherwise use a short unconfirmed-result reply. Serialized content never becomes an executable tool call. Existing structured tool admission, tool schema validation, credentials and permissions are unchanged.
+- The live-call prompt prioritizes a confirmed result or next step. Speaker output filters code blocks, inline syntax, shell lines and internal IDs instead of narrating them. Older stored Assistant call/chat rows containing recognized raw tool markup are hidden when read, not treated as user instructions.
+- Explicit spoken “ก็ทำต่องานที่ค้างอยู่” in the bound Work chat uses the exact resumable checkpoint where one exists. If its latest saved local code task was closed with follow-up permitted and its original workspace/profile/model binding matches, the app can start a separate check-first pass. It inspects current files/tests before fixing verified missing work and does not replay a completed CI run or cloud operation. Mismatched or absent records do not start unrelated work.
+
+## Device checks still open
+1. With the same provider/profile, request a project status and a continuation. Verify no internal tool text is displayed or spoken. Confirm the app reports a real task receipt, or says it has no confirmed result, without inventing success.
+2. In a Full project Work chat, test resuming an interrupted checkpoint and checking a previously closed eligible local code task. Verify the correct chat is used and already completed edits are not duplicated. Repeat with a different provider or a chat with no recorded task; neither should start a run.
+3. Ask for a short spoken update, while keeping full code/test detail in the normal project chat. Physical Thai TTS and live provider behavior remain unverified.

@@ -1,0 +1,3 @@
+<resources>
+    <string name="managed_godot_not_verified">Godot verification is still incomplete. Saved files were kept. %1$s</string>
+</resources>

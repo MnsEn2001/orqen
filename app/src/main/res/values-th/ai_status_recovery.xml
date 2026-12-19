@@ -1,0 +1,21 @@
+<resources>
+    <string name="ai_status_recovery">แก้ปัญหา</string>
+    <string name="ai_status_recovery_empty">ยังไม่มีแผนแก้ปัญหาในแชทนี้ เมื่อ Orqen วางแผนแก้ปัญหาระหว่างทำงาน ขั้นตอนและผลตรวจจะแสดงที่นี่</string>
+    <string name="ai_status_recovery_waiting">รอเริ่มแก้</string>
+    <string name="ai_status_recovery_fixing">กำลังแก้</string>
+    <string name="ai_status_recovery_verifying">กำลังตรวจผล</string>
+    <string name="ai_status_recovery_resolved">แก้แล้ว</string>
+    <string name="ai_status_recovery_blocked">ติดขัด</string>
+    <string name="ai_status_recovery_paused">พักไว้</string>
+    <string name="ai_status_recovery_step_pending">รอดำเนินการ</string>
+    <string name="ai_status_recovery_step_working">กำลังทำ</string>
+    <string name="ai_status_recovery_step_done">เสร็จแล้ว</string>
+    <string name="ai_status_recovery_step_format">%1$d. %2$s · %3$s</string>
+    <string name="ai_status_operation_active">กำลังทำ</string>
+    <string name="ai_status_operation_latest">กิจกรรมล่าสุด</string>
+    <string name="ai_status_operation_elapsed">%1$d นาที %2$02d วินาที</string>
+    <string name="ai_status_operation_just_now">เมื่อกี้</string>
+    <string name="ai_status_operation_minutes_ago">%1$d นาทีที่แล้ว</string>
+    <string name="ai_status_operation_hours_ago">%1$d ชั่วโมงที่แล้ว</string>
+    <string name="ai_status_operation_days_ago">%1$d วันที่แล้ว</string>
+</resources>

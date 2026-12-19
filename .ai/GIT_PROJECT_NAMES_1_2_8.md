@@ -1,0 +1,10 @@
+# Orqen 1.2.8 — Git import names and project search
+
+- Both GitHub account-picker clones and pasted HTTPS Git clone URLs derive the visible project name from the repository, not the Quick Chat random name generator. No account credentials, query, or full remote URL are put in the title.
+- Clones still create their own UUID, chat and private workspace. Display names may repeat; their workspace labels remain distinct (e.g. `/workspace/engine` and `/workspace/engine-2`). Cards show the GitHub owner/repo when the import has a recorded GitHub identity. Existing names and workspaces are not renamed or moved, including manually named projects.
+- “หาโปรเจกต์ชื่อ Engine” or “find project Engine” can be answered from the local Orqen directory in Global Chat and Global Call when assistant access allows project discovery, without sending the directory to a model. Broader conversation can use the existing `project_list` tool on compatible API providers. This searches **imported/created Orqen projects**, not GitHub.com or all repositories in the account.
+- Search supports the display name, GitHub basename, exact owner/repo, a GitHub repository URL, and exact /workspace/ labels. When many projects fit the name, the reply lists candidates, rather than opening or running one. The Global tool dispatcher rejects ambiguous project actions until the current user supplies an exact unique repo, workspace, or project ID. If the same remote was imported twice, use its workspace label. No provider, authentication or Project Assistant workspace permissions changed.
+
+## Suggested handset check
+
+Clone a known repository once from the GitHub picker and again from its HTTPS URL. Confirm the same title, independent workspaces and chat histories. Ask Global Chat and Call to find that title, then specify one returned workspace. In a separate stand-in project, check that a task request with a duplicate name does not dispatch until uniquely qualified. Real GitHub authentication, Android audio, and live model cooperation remain unverified.

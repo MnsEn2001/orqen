@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_token_savings">ประหยัดโทเคน</string>
+    <string name="settings_token_memory">ความทรงจำ</string>
+    <string name="settings_token_usage">การใช้โทเคน</string>
+    <string name="settings_token_group_summary">สถิติที่ประหยัดได้ ความทรงจำส่วนกลาง และโทเคนที่ใช้</string>
+    <string name="settings_usage_display_section">รายละเอียดโทเคนที่แสดงในแชท</string>
+    <string name="settings_reset_savings_message">ล้างสถิติโทเคนและแคชชั่วคราวของผลเครื่องมือ ไม่ลบแชทหรือความทรงจำส่วนกลาง</string>
+    <string name="settings_coding_summary">วิธีทำงานของ AI และการทำงานต่อ</string>
+    <string name="settings_coding_how_header">AI ทำงานอย่างไร</string>
+    <string name="settings_coding_sensitive_actions">Orqen ยังขอให้ยืนยันก่อนลบไฟล์หรือแก้ไขที่เสี่ยงทำข้อมูลหาย</string>
+    <string name="settings_coding_resume_header">คำแนะนำเมื่อกดทำต่อ</string>
+    <string name="settings_coding_resume_body">บอก AI ว่าควรทำอะไรเมื่อคุณกดทำต่อหลังงานหยุด เว้นว่างไว้เพื่อใช้คำแนะนำที่มากับ Orqen</string>
+    <string name="settings_manage_providers">เปิดหน้าจัดการผู้ให้บริการ</string>
+    <string name="settings_provider_browse_tab">ค้นหา</string>
+    <string name="settings_provider_custom_tab">กำหนดเอง</string>
+    <string name="settings_provider_recommended_help">เริ่มจากผู้ให้บริการที่นิยมใช้</string>
+    <string name="settings_provider_browse_help">ค้นหาด้วยชื่อ หรือกรองตามวิธีเข้าสู่ระบบและประเภท API</string>
+    <string name="settings_provider_custom_help">ตั้งค่าผู้ให้บริการด้วยที่อยู่ API และรหัสโมเดลของคุณ</string>
+    <string name="settings_usage_session">นับเฉพาะการใช้งานที่ผู้ให้บริการรายงานตั้งแต่เปิด Orqen รอบนี้ ไม่ใช่ยอดเรียกเก็บของบัญชี</string>
+    <string name="settings_savings_show_diagnostics">ดูผลตรวจการทำงานของ AI</string>
+    <string name="settings_savings_hide_diagnostics">ซ่อนผลตรวจการทำงานของ AI</string>
+    <string name="settings_show_chat_mode_picker">แสดงตัวเลือกโหมดแชท</string>
+    <string name="settings_show_chat_mode_picker_description">เปิด: เลือกแชท ทำงาน รีวิว หรือรายงานบั๊กได้ในแต่ละแชท ปิด: Orqen ทำตามคำขอของคุณโดยอัตโนมัติ และเก็บโหมดเดิมไว้เมื่อเปิดอีกครั้ง</string>
+</resources>

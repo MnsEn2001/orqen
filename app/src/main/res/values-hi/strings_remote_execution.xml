@@ -1,0 +1,10 @@
+<resources>
+    <string name="cloud_actions_account_disabled">कनेक्ट किए गए खाते के लिए GitHub Actions बंद है। GitHub सहायता से संपर्क करें। दोबारा पुश न करें।</string>
+    <string name="godot_build_waiting_push">बिना इंटरफ़ेस वाले परीक्षण के लिए मौजूदा कमिट चाहिए। गेम बिल्ड स्क्रीन से पुश करें और परीक्षण के बाद जारी रखें।</string>
+    <string name="godot_build_waiting_workflow">Godot वर्कफ़्लो मौजूद नहीं है या संगत नहीं है। गेम बिल्ड स्क्रीन में जाँचें।</string>
+    <string name="godot_build_waiting_external">GitHub पर मौजूदा कमिट के सत्यापन की प्रतीक्षा है। परीक्षण चलने के बाद जारी रखें।</string>
+    <string name="godot_build_waiting_label">बाहरी सत्यापन की प्रतीक्षा</string>
+    <string name="godot_build_start_remote">GitHub पर रन का अनुरोध करें</string>
+    <string name="godot_build_requested">अनुरोधित रन GitHub पर देखें। नतीजा पता चलने से पहले फिर अनुरोध न करें।</string>
+    <string name="godot_build_dispatch_rejected">रन शुरू नहीं हुआ। जाँचें कि कोई स्थानीय बदलाव शेष न हो और GitHub शाखा पुश किए गए कमिट से मेल खाती हो।</string>
+</resources>

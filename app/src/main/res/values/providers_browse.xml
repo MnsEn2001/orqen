@@ -1,0 +1,10 @@
+<resources>
+    <string name="providers_tab_more">More providers</string>
+    <string name="providers_browse_search">Search providers</string>
+    <string name="providers_browse_all">All</string>
+    <string name="providers_browse_accounts_short">Accounts</string>
+    <string name="providers_browse_api_short">Direct API</string>
+    <string name="providers_browse_gateways_short">Gateways</string>
+    <string name="providers_browse_no_match">No providers match. Try a different term or select All.</string>
+    <string name="providers_browse_manage_active">Manage active provider</string>
+</resources>

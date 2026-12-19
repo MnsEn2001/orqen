@@ -1,0 +1,10 @@
+<resources>
+    <string name="cloud_actions_account_disabled">Το GitHub Actions είναι απενεργοποιημένο για τον συνδεδεμένο λογαριασμό. Επικοινωνήστε με την υποστήριξη του GitHub. Μην κάνετε ξανά push.</string>
+    <string name="godot_build_waiting_push">Η δοκιμή χωρίς γραφικό περιβάλλον απαιτεί το τρέχον commit. Κάντε push από τις εκδόσεις παιχνιδιού και συνεχίστε μετά τη δοκιμή.</string>
+    <string name="godot_build_waiting_workflow">Η ροή Godot λείπει ή δεν είναι συμβατή. Ελέγξτε τη στις εκδόσεις του παιχνιδιού.</string>
+    <string name="godot_build_waiting_external">Αναμονή επαλήθευσης του commit από το GitHub. Συνεχίστε μετά τη δοκιμή.</string>
+    <string name="godot_build_waiting_label">Αναμονή εξωτερικής επαλήθευσης</string>
+    <string name="godot_build_start_remote">Αίτημα εκτέλεσης στο GitHub</string>
+    <string name="godot_build_requested">Ελέγξτε στο GitHub την εκτέλεση που ζητήθηκε. Μην επαναλάβετε το αίτημα όσο εκκρεμεί.</string>
+    <string name="godot_build_dispatch_rejected">Η εκτέλεση δεν ξεκίνησε. Ελέγξτε ότι δεν υπάρχουν τοπικές αλλαγές και ότι ο κλάδος στο GitHub αντιστοιχεί στο commit που στάλθηκε.</string>
+</resources>

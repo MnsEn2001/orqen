@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="central_memory_title">ความทรงจำส่วนกลาง</string>
+    <string name="central_memory_subtitle">โน้ตในเครื่องและวิธีแก้บิลด์ที่ตรวจแล้ว</string>
+    <string name="central_memory_privacy">โน้ตใหม่และโน้ตนำเข้าเป็นส่วนตัวก่อน ต้องอนุญาตทีละโน้ตก่อนใช้กับ AI แอปส่งเฉพาะส่วนที่ตรงไม่เกินสองโน้ต ส่วนหลักฐานซ่อมที่ยืนยันแล้วช่วยซ่อมซ้ำในโปรเจกต์เดิมได้</string>
+    <string name="central_memory_count">%1$d โน้ตในเครื่อง</string>
+    <string name="central_memory_view">ดูโน้ต</string>
+    <string name="central_memory_add">เพิ่มโน้ต</string>
+    <string name="central_memory_import">นำเข้าไฟล์</string>
+    <string name="central_memory_export">ส่งออก JSON</string>
+    <string name="central_memory_merge">เพิ่ม %1$d • ซ้ำ %2$d • ข้าม %3$d</string>
+    <string name="central_memory_exported">ส่งออกความทรงจำแล้ว ควรเก็บไฟล์ JSON ไว้ในที่ส่วนตัว</string>
+    <string name="central_memory_io_error">อ่านหรือเขียนความทรงจำส่วนกลางไม่สำเร็จ</string>
+    <string name="central_memory_search">ค้นโน้ตในเครื่อง</string>
+    <string name="central_memory_empty">ไม่พบโน้ตที่ตรงกัน</string>
+    <string name="central_memory_needs_review">นำเข้าแล้ว • ตรวจเนื้อหาก่อนใช้</string>
+    <string name="central_memory_verified">ยืนยันจากบิลด์ APK ที่ผ่าน</string>
+    <string name="central_memory_fix">วิธีแก้</string>
+    <string name="central_memory_preference">สิ่งที่ชอบ</string>
+    <string name="central_memory_reviewed">ทำเครื่องหมายว่าตรวจแล้ว</string>
+    <string name="central_memory_note_title">ชื่อเรื่อง</string>
+    <string name="central_memory_note_detail">สรุปวิธีแก้หรือความชอบ</string>
+    <string name="central_memory_note_safety">อย่าใส่คีย์ รหัสผ่าน ล็อกดิบ หรือประวัติแชท</string>
+    <string name="central_memory_remove">ลบโน้ตนี้ไหม?</string>
+    <string name="central_memory_all_categories">ทุกหมวด</string>
+    <string name="central_memory_knowledge">ความรู้</string>
+    <string name="central_memory_decision">การตัดสินใจ</string>
+    <string name="central_memory_feeling">ความรู้สึก</string>
+    <string name="central_memory_experience">ประสบการณ์</string>
+    <string name="central_memory_other">อื่น ๆ</string>
+    <string name="central_memory_filter_ai">เฉพาะโน้ตที่ AI บันทึก</string>
+    <string name="central_memory_ai_reuse">ให้ AI ใช้โน้ตนี้เมื่อเกี่ยวข้อง</string>
+    <string name="central_memory_origin_user">คุณเพิ่มเอง</string>
+    <string name="central_memory_origin_ai">AI แนะนำหรือบันทึก</string>
+    <string name="central_memory_origin_imported">นำเข้า • ใช้ในเครื่องเท่านั้น</string>
+    <string name="central_memory_edit">แก้ไขโน้ต</string>
+    <string name="memory_auto_setting">ให้ AI บันทึกอัตโนมัติ</string>
+    <string name="memory_auto_description">AI เลือกเก็บได้หนึ่งโน้ตเมื่อจบคำตอบ โน้ตจะอยู่ในเครื่องจนกว่าคุณอนุญาตให้ AI ใช้ ไม่เรียก AI เพิ่มอีกครั้ง</string>
+    <string name="memory_local_commands">ในแชทพิมพ์ «จำไว้ว่า…» «ค้นความทรงจำ …» หรือ «ถามจากความทรงจำ …» ได้</string>
+    <string name="memory_local_saved">บันทึกในเครื่องแล้ว ยังไม่ได้ให้ AI ใช้</string>
+    <string name="memory_local_duplicate">มีโน้ตนี้อยู่แล้ว</string>
+    <string name="memory_local_rejected">ยังไม่ได้บันทึก ลองตรวจความยาวหรือข้อมูลลับในโน้ต</string>
+    <string name="memory_local_no_eligible">ไม่พบโน้ตที่ตรงและอนุญาตให้ AI ใช้</string>
+    <string name="memory_local_results">ผลการค้นอยู่ในเครื่องและไม่บันทึกลงแชท</string>
+    <string name="memory_manual_excerpt">บันทึกเป็นความทรงจำ</string>
+    <string name="memory_manual_private">เลือกเก็บเฉพาะส่วนที่มีประโยชน์ โน้ตนี้จะเป็นส่วนตัวในเครื่องก่อน</string>
+</resources>

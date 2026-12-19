@@ -1,0 +1,24 @@
+<resources>
+    <string name="ai_status_tab">AI status</string>
+    <string name="ai_status_this_chat">Activity in this chat</string>
+    <string name="ai_status_all">All</string>
+    <string name="ai_status_tools">Tools</string>
+    <string name="ai_status_problems">Problems</string>
+    <string name="ai_status_copy_selected">Copy selected (%1$d)</string>
+    <string name="ai_status_copy_all">Copy all</string>
+    <string name="ai_status_copied">Copied</string>
+    <string name="ai_status_empty">No matching activity yet</string>
+    <string name="ai_status_active">In progress</string>
+    <string name="ai_status_copy_one">Copy this item</string>
+    <string name="ai_status_large">Too large for clipboard. Sharing the full text as a file.</string>
+    <string name="ai_status_more">Show full details</string>
+    <string name="ai_status_less">Show less</string>
+    <string name="ai_status_latest">Latest activity</string>
+    <string name="ai_status_latest_count">%1$d shown · %2$d total</string>
+    <string name="ai_status_history_page">History · page %1$d of %2$d</string>
+    <string name="ai_status_newest_first">Newest first on this page</string>
+    <string name="ai_status_open_history">View history</string>
+    <string name="ai_status_close_history">Hide history</string>
+    <string name="ai_status_newer_page">Newer</string>
+    <string name="ai_status_older_page">Older</string>
+</resources>

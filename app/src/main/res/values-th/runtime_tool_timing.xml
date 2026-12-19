@@ -1,0 +1,6 @@
+<resources>
+    <string name="tool_timing_start">เริ่ม: %1$s</string>
+    <string name="tool_timing_finish">เสร็จ: %1$s</string>
+    <string name="tool_timing_duration">ใช้เวลา: %1$s</string>
+    <string name="tool_timing_unknown">ไม่มีข้อมูลเวลา</string>
+</resources>

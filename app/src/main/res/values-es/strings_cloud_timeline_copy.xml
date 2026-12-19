@@ -1,0 +1,5 @@
+<resources>
+    <string name="cloud_timeline_copy_all">Copiar todos los detalles de la compilación</string>
+    <string name="cloud_timeline_copied">Se copiaron los detalles de la compilación.</string>
+    <string name="cloud_timeline_copy_failed">No se pudieron copiar los detalles de la compilación.</string>
+</resources>

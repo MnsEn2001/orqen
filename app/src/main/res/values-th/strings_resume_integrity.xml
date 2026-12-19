@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="run_side_effect_review_required">งานหยุดหลังเครื่องมืออาจเปลี่ยนสถานะโปรเจกต์ ตรวจผลที่ค้างก่อนทำต่อ Orqen ยังไม่ได้สั่งให้ทำซ้ำ</string>
+</resources>

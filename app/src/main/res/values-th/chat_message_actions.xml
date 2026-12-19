@@ -1,0 +1,14 @@
+<resources>
+    <string name="message_menu_reply">ตอบกลับ</string>
+    <string name="message_replying_to">ตอบกลับข้อความนี้</string>
+    <string name="message_copy_all">คัดลอกทั้งหมด</string>
+    <string name="message_before_edit_label">ประวัติก่อนแก้ · ไม่ส่งให้ AI</string>
+    <string name="message_archive_show">ดูประวัติก่อนแก้ (%1$d)</string>
+    <string name="message_archive_hide">ซ่อนประวัติก่อนแก้ (%1$d)</string>
+    <string name="message_revision_title">แก้ข้อความเดิมแล้วส่ง</string>
+    <string name="message_revision_hint">ข้อความจะเปลี่ยนที่เดิม เก็บคำตอบเก่าไว้ในประวัติ และไม่ย้อนการแก้ไฟล์ในโปรเจกต์</string>
+    <string name="message_edit_busy">รองานหรือคำขออนุมัติปัจจุบันจบก่อนแก้ข้อความนี้</string>
+    <string name="project_composer_edit_original">กำลังแก้ไขข้อความเดิม</string>
+    <string name="project_composer_cancel_edit">ยกเลิกการแก้ไข</string>
+    <string name="project_composer_send_revision">ส่งข้อความที่แก้แล้ว</string>
+</resources>

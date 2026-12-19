@@ -1,0 +1,9 @@
+<resources>
+    <string name="backup_full_create_detail">แบ็กอัปแบบเข้ารหัสเก็บโปรเจกต์ ประวัติในแอป การตั้งค่า สกิล ผู้ให้บริการ MCP และคีย์ที่ย้ายได้ สิทธิ์ของ Android และการเข้าสู่ระบบที่หมดอายุหรือผูกกับเครื่องจะไม่ถูกย้าย</string>
+    <string name="backup_full_password_short">ตั้งรหัสผ่านแบ็กอัปอย่างน้อย 8 ตัวอักษร</string>
+    <string name="backup_full_requires_empty">การกู้ข้อมูลทั้งแอปต้องใช้ Orqen ที่ยังไม่มีโปรเจกต์ โปรเจกต์ปัจจุบันยังไม่ถูกแก้ไข ปิดตัวเลือกกู้ทั้งแอปเพื่อนำเข้าเฉพาะสำเนาโปรเจกต์</string>
+    <string name="backup_full_restore_explanation">เลือกกู้ทั้งแอปบน Orqen ที่เพิ่งติดตั้ง หรือนำเข้าเฉพาะโปรเจกต์โดยเก็บข้อมูลปัจจุบันไว้</string>
+    <string name="backup_full_restore_mode">กู้ข้อมูลทั้งแอป</string>
+    <string name="backup_full_restore_modes_detail">กู้การตั้งค่า สกิล โมเดล ผู้ให้บริการ คีย์ที่บันทึกไว้ และประวัติพร้อมกัน ปิดตัวเลือกนี้เพื่อนำเข้าเฉพาะโปรเจกต์กับแชท โดยไม่เปลี่ยนการตั้งค่า</string>
+    <string name="backup_full_source_changed">บางไฟล์เปลี่ยนระหว่างสำรองข้อมูล กรุณาหยุดงานที่กำลังรันแล้วสำรองใหม่</string>
+</resources>

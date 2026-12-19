@@ -1,0 +1,340 @@
+package com.orqen.harness.runtime
+
+import android.content.Context
+import com.orqen.harness.data.ApiKeyVault
+import com.orqen.harness.data.AppPreferences
+import com.orqen.harness.model.AgentKind
+import java.net.URI
+import java.util.Base64
+import org.json.JSONArray
+import org.json.JSONObject
+
+internal const val BUILT_IN_REA_SERVER = "orqen_rea"
+
+internal data class ManagedMcpServer(
+    val name: String,
+    val config: JSONObject,
+    val agents: Set<AgentKind>,
+    val enabled: Boolean = true,
+    val allowClaudeTools: Boolean = true,
+)
+
+internal enum class McpTransport {
+    AUTO,
+    HTTP,
+    SSE,
+    STDIO,
+    ;
+
+    val isRemote: Boolean get() = this == AUTO || this == HTTP || this == SSE
+}
+
+internal fun mcpTransport(config: JSONObject): McpTransport? {
+    val command = config.optString("command")
+    val endpoint = config.optString("url").ifBlank { config.optString("serverUrl") }
+    return when (config.optString("type").trim().lowercase()) {
+        "stdio" -> McpTransport.STDIO.takeIf { command.isNotBlank() && endpoint.isBlank() }
+        "http", "streamable-http", "streamable_http" ->
+            McpTransport.HTTP.takeIf { endpoint.isNotBlank() && command.isBlank() }
+        "sse", "http-sse", "http_sse" ->
+            McpTransport.SSE.takeIf { endpoint.isNotBlank() && command.isBlank() }
+        "auto" ->
+            McpTransport.AUTO.takeIf { endpoint.isNotBlank() && command.isBlank() }
+        "" -> when {
+            command.isNotBlank() && endpoint.isBlank() -> McpTransport.STDIO
+            endpoint.isNotBlank() && command.isBlank() -> McpTransport.AUTO
+            else -> null
+        }
+        else -> null
+    }
+}
+
+internal fun validateMcpServer(server: ManagedMcpServer) {
+    require(server.name.matches(Regex("[A-Za-z0-9_-]{1,32}"))) {
+        "Use a server name of up to 32 letters, numbers, underscores, or hyphens."
+    }
+    require(!server.name.equals(BUILT_IN_REA_SERVER, ignoreCase = true)) { "This name is reserved for REA." }
+    require(server.agents.isNotEmpty()) { "Select at least one agent." }
+    val config = server.config
+    when (mcpTransport(config)) {
+        McpTransport.AUTO, McpTransport.HTTP, McpTransport.SSE -> {
+            val address = config.optString("url").ifBlank { config.optString("serverUrl") }
+            val uri = runCatching { URI(address) }.getOrNull()
+            require(uri?.host != null && uri.userInfo == null && uri.fragment == null &&
+                (uri.scheme == "https" || uri.scheme == "http" && uri.host in setOf("localhost", "127.0.0.1", "[::1]"))) {
+                "Use an HTTPS MCP endpoint or an HTTP loopback endpoint."
+            }
+            requireStringMap(config, "headers")
+        }
+        McpTransport.STDIO -> {
+            require(config.opt("command") is String && config.optString("command").none { it.isISOControl() }) {
+                "Enter an executable name or path."
+            }
+            if (config.has("args")) {
+                val args = config.optJSONArray("args")
+                require(args != null && (0 until args.length()).all { args.opt(it) is String }) { "Arguments must be strings." }
+            }
+            requireStringMap(config, "env")
+        }
+        null -> error("Choose an MCP endpoint (Auto / Streamable HTTP / Legacy SSE) or a stdio command.")
+    }
+}
+
+private fun requireStringMap(config: JSONObject, key: String) {
+    if (!config.has(key)) return
+    val map = config.optJSONObject(key)
+    require(map != null && map.keys().asSequence().all {
+        val value = map.opt(it)
+        it.isNotBlank() && it.none(Char::isISOControl) && value is String &&
+            (key != "headers" || value.none { c -> c == '\r' || c == '\n' })
+    }) { "Enter $key as names and string values." }
+    if (key == "headers") {
+        // Reject duplicate or malformed Authorization headers before they reach a server.
+        McpAuthNormalizer.validateHeaders(McpAuthNormalizer.normalizeHeaders(map))
+    }
+}
+
+/**
+ * The headers a server must actually receive: one canonical Authorization entry,
+ * never a doubled `Bearer Bearer …` prefix.
+ */
+internal fun mcpRequestHeaders(config: JSONObject): JSONObject =
+    McpAuthNormalizer.normalizeHeaders(config.optJSONObject("headers"))
+
+internal fun importMcpServers(json: String, agents: Set<AgentKind>): List<ManagedMcpServer> {
+    require(json.length <= 128 * 1024) { "MCP JSON is too large." }
+    val root = JSONObject(json)
+    val entries = if (root.has("mcpServers")) root.getJSONObject("mcpServers") else root
+    require(entries.length() in 1..40) { "Provide between 1 and 40 MCP servers." }
+    return entries.keys().asSequence().map { name ->
+        val config = entries.getJSONObject(name)
+        config.remove("disabled")
+        // Import is data only. No runtime may connect to an imported server until the owner
+        // explicitly enables it. In particular never import a trust flag from another app.
+        ManagedMcpServer(name, config, agents, enabled = false, allowClaudeTools = false).also(::validateMcpServer)
+    }.toList().also { imported ->
+        require(imported.map { it.name.lowercase() }.distinct().size == imported.size) {
+            "The MCP JSON contains duplicate server names."
+        }
+    }
+}
+
+internal data class McpImportPreview(val new: List<ManagedMcpServer>, val existingNames: List<String>)
+
+internal fun previewMcpImport(
+    json: String,
+    agents: Set<AgentKind>,
+    current: List<ManagedMcpServer>,
+): McpImportPreview {
+    val existing = current.map { it.name.lowercase() }.toSet()
+    val (duplicates, additions) = importMcpServers(json, agents).partition { it.name.lowercase() in existing }
+    require(current.size + additions.size <= 40) { "The MCP server list is full." }
+    return McpImportPreview(additions, duplicates.map(ManagedMcpServer::name))
+}
+
+/** Standard remote config by default. Programs and credentials need the explicit full export. */
+internal fun exportMcpServers(servers: List<ManagedMcpServer>, includeSensitive: Boolean = false): String {
+    val entries = JSONObject()
+    servers.forEach { server ->
+        val source = server.config
+        val data = JSONObject()
+        when (mcpTransport(source)) {
+            McpTransport.AUTO, McpTransport.HTTP, McpTransport.SSE -> {
+                val endpoint = source.optString("url").ifBlank { source.optString("serverUrl") }
+                val uri = URI(endpoint)
+                if (!includeSensitive) {
+                    // Secrets can occur in URL paths, query parameters and arbitrary header names.
+                    // Strip them instead of guessing which header names are authentication.
+                    val publicPath = uri.rawPath?.takeIf { it in setOf("/mcp", "/sse", "/api/mcp", "/api/sse", "/") }.orEmpty()
+                    data.put("url", uri.scheme + "://" + uri.rawAuthority.substringAfterLast('@') + publicPath)
+                } else {
+                    data.put("url", endpoint)
+                    source.optJSONObject("headers")?.let { data.put("headers", it) }
+                }
+                when (mcpTransport(source)) {
+                    McpTransport.SSE -> data.put("type", "sse")
+                    McpTransport.HTTP -> data.put("type", "http")
+                    else -> Unit // Missing type is standard and preserves automatic detection.
+                }
+            }
+            McpTransport.STDIO -> {
+                if (!includeSensitive) return@forEach
+                data.put("type", "stdio")
+                for (key in listOf("command", "args", "env", "cwd")) {
+                    source.opt(key)?.let { data.put(key, it) }
+                }
+            }
+            null -> return@forEach
+        }
+        if (!server.enabled) data.put("disabled", true)
+        entries.put(server.name, data)
+    }
+    return JSONObject().put("mcpServers", entries).toString(2)
+}
+
+internal class ManagedMcpServers(context: Context, private val vault: ApiKeyVault = ApiKeyVault(context)) {
+    private val preferences = AppPreferences(context)
+
+    fun list(): List<ManagedMcpServer> = synchronized(lock) {
+        val encrypted = vault.get(vaultId) ?: adoptLegacyVault()
+        check(encrypted != null || vault.list(vaultId).isEmpty()) { "The encrypted MCP configuration could not be opened." }
+        val saved = encrypted?.let { decodeMcpServers(String(Base64.getDecoder().decode(it), Charsets.UTF_8)) }.orEmpty()
+        val legacy = preferences.mcpServersJson
+        if (legacy.isBlank()) return@synchronized saved
+        val combined = migrateLegacyMcpServers(legacy, saved)
+        persist(combined)
+        preferences.mcpServersJson = ""
+        combined
+    }
+
+    /**
+     * Earlier builds stored the registry under the previous application's vault id.
+     * Copy it forward once so upgrading users keep their MCP servers untouched.
+     */
+    private fun adoptLegacyVault(): String? {
+        val encrypted = vault.get(legacyVaultId) ?: return null
+        vault.put(vaultId, encrypted)
+        return encrypted
+    }
+
+    fun put(servers: List<ManagedMcpServer>, replacing: String? = null) = synchronized(lock) {
+        val existing = list().filterNot { it.name == replacing }
+        servers.forEach(::validateMcpServer)
+        val updated = existing + servers
+        require(updated.size <= 40) { "The MCP server list is full." }
+        require(updated.map { it.name.lowercase() }.distinct().size == updated.size) { "A server already uses this name." }
+        persist(updated)
+    }
+
+    fun toggle(name: String) = synchronized(lock) {
+        persist(list().map { if (it.name == name) it.copy(enabled = !it.enabled) else it })
+    }
+
+    /** Local compare-and-set. Never activates executable servers or exports registry fields. */
+    fun setReviewedRemoteEnabled(expected: ManagedMcpServer, enabled: Boolean): Boolean = synchronized(lock) {
+        val all = list()
+        val current = all.singleOrNull { it.name == expected.name } ?: return@synchronized false
+        if (!sameReviewedRemoteMcp(current, expected)) return@synchronized false
+        if (current.enabled != enabled) persist(all.map { if (it.name == current.name) it.copy(enabled = enabled) else it })
+        list().singleOrNull { it.name == current.name }?.let { saved ->
+            sameReviewedRemoteMcp(saved, current.copy(enabled = enabled))
+        } == true
+    }
+
+    fun remove(name: String) = synchronized(lock) {
+        persist(list().filterNot { it.name == name })
+    }
+
+    private fun persist(servers: List<ManagedMcpServer>) {
+        // ApiKeyVault normalizes token whitespace. Encode the full configuration to preserve values exactly.
+        vault.put(vaultId, Base64.getEncoder().encodeToString(encodeMcpServers(servers).toByteArray()))
+    }
+
+    companion object {
+        private val lock = Any()
+        private const val vaultId = "orqen-mcp-registry"
+        private const val legacyVaultId = "mobile-harness-mcp-registry"
+    }
+}
+
+internal fun sameReviewedRemoteMcp(current: ManagedMcpServer, expected: ManagedMcpServer): Boolean =
+    mcpTransport(current.config)?.isRemote == true && mcpTransport(expected.config)?.isRemote == true &&
+        current.name == expected.name && current.agents == expected.agents && current.enabled == expected.enabled &&
+        current.allowClaudeTools == expected.allowClaudeTools && current.config.toString() == expected.config.toString()
+
+internal fun migrateLegacyMcpServers(legacy: String, saved: List<ManagedMcpServer>): List<ManagedMcpServer> {
+    val entries = JSONObject(normalizeMcpConfig(legacy) ?: legacy).getJSONObject("mcpServers")
+    val names = saved.map { it.name.lowercase() }.toSet()
+    val migrated = entries.keys().asSequence().filter { it.lowercase() !in names }.map { name ->
+        val config = entries.getJSONObject(name)
+        val disabled = config.optBoolean("disabled")
+        config.remove("disabled")
+        ManagedMcpServer(name, config, setOf(AgentKind.CLAUDE_CODE), enabled = !disabled, allowClaudeTools = false)
+    }.toList()
+    return saved + migrated
+}
+
+internal fun encodeMcpServers(servers: List<ManagedMcpServer>): String = JSONArray(servers.map {
+    JSONObject().put("name", it.name).put("config", it.config)
+        .put("agents", JSONArray(it.agents.map(AgentKind::stableId)))
+        .put("enabled", it.enabled).put("allowClaudeTools", it.allowClaudeTools)
+}).toString()
+
+internal fun decodeMcpServers(json: String): List<ManagedMcpServer> {
+    val items = JSONArray(json)
+    return (0 until items.length()).map { index ->
+        val item = items.getJSONObject(index)
+        val agents = item.getJSONArray("agents")
+        val ids = (0 until agents.length()).map { agents.getString(it) }
+        ManagedMcpServer(
+            item.getString("name"), item.getJSONObject("config"),
+            AgentKind.entries.filter { it.stableId in ids }.toSet(),
+            item.getBoolean("enabled"), item.optBoolean("allowClaudeTools"),
+        )
+    }
+}
+
+internal fun nativeMcpConfig(kind: AgentKind, config: JSONObject): JSONObject? {
+    val result = JSONObject(config.toString())
+    // Every runtime gets the canonical header set, so a pasted full-scheme token
+    // can never arrive as `Authorization: Bearer Bearer …`.
+    result.optJSONObject("headers")?.let { headers ->
+        result.put("headers", McpAuthNormalizer.normalizeHeaders(headers))
+    }
+    val transport = mcpTransport(config)
+    if (transport == null) return result.takeIf { kind == AgentKind.CLAUDE_CODE }
+    if (kind == AgentKind.DEEPSEEK_HARNESS) {
+        val dshTransport = when (transport) {
+            McpTransport.SSE -> "sse"
+            McpTransport.AUTO, McpTransport.HTTP -> "streamable-http"
+            McpTransport.STDIO -> "stdio"
+        }
+        val settings = JSONObject().put("transport", dshTransport)
+        val fields = if (transport.isRemote) listOf("url", "headers") else listOf("command", "args", "env", "cwd")
+        for (field in fields) {
+            val value = if (field == "url") result.optString("url").ifBlank { result.optString("serverUrl") } else result.opt(field)
+            if (value != null) settings.put(field, value)
+        }
+        return settings
+    }
+    if (transport.isRemote) {
+        val endpoint = result.optString("url").ifBlank { result.optString("serverUrl") }
+        result.remove("url")
+        result.remove("serverUrl")
+        result.remove("type")
+        val claudeType = if (transport == McpTransport.SSE) "sse" else "http"
+        if (kind == AgentKind.CLAUDE_CODE) result.put("type", claudeType).put("url", endpoint)
+        else result.put("serverUrl", endpoint)
+    } else if (kind == AgentKind.CLAUDE_CODE) {
+        result.put("type", "stdio")
+    } else {
+        result.remove("type")
+    }
+    return result
+}
+
+internal fun deepSeekMcpOverlay(servers: Map<String, JSONObject>): String {
+    val entries = servers.map { (name, config) ->
+        JSONObject().put("id", "orqen-mcp-$name").put("name", "@deepseek-ai/dsh-mcp-client")
+            .put("config", JSONObject(config.toString()).put("serverName", name))
+    }
+    return JSONArray().put(JSONObject().put("insert", JSONArray(entries))).toString(2)
+}
+
+/**
+ * Accepts either Claude Code's {"mcpServers": {...}} file or a bare {"name": {...}} map of
+ * servers and returns the canonical, pretty-printed file, or null when it is not usable.
+ */
+internal fun normalizeMcpConfig(text: String): String? = runCatching {
+    val root = JSONObject(text)
+    val servers = root.optJSONObject("mcpServers") ?: root
+    if (servers.length() == 0) return@runCatching null
+    val keys = servers.keys().asSequence().toList()
+    keys.forEach { name ->
+        val server = servers.optJSONObject(name) ?: return@runCatching null
+        val hasCommand = server.optString("command").isNotBlank()
+        val hasUrl = server.optString("url").isNotBlank() || server.optString("serverUrl").isNotBlank()
+        if (!hasCommand && !hasUrl) return@runCatching null
+    }
+    JSONObject().put("mcpServers", servers).toString(2)
+}.getOrNull()

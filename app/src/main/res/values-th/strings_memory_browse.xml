@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="memory_clear_filters">ล้างตัวกรอง</string>
+    <string name="memory_no_notes_yet">ยังไม่มีความทรงจำ เพิ่มโน้ตหรือนำเข้าไฟล์สำรองได้</string>
+    <string name="memory_result_count">พบ %1$d โน้ต</string>
+    <string name="memory_view_note">เปิดรายละเอียดโน้ต</string>
+    <string name="memory_hide_note">ซ่อนรายละเอียดโน้ต</string>
+    <string name="memory_copy_reference">คัดลอกรหัสอ้างอิง</string>
+</resources>

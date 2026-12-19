@@ -1,0 +1,24 @@
+<resources>
+    <string name="ai_status_tab">สถานะ AI</string>
+    <string name="ai_status_this_chat">กิจกรรมของแชทนี้</string>
+    <string name="ai_status_all">ทั้งหมด</string>
+    <string name="ai_status_tools">เครื่องมือ</string>
+    <string name="ai_status_problems">ปัญหา</string>
+    <string name="ai_status_copy_selected">คัดลอกที่เลือก (%1$d)</string>
+    <string name="ai_status_copy_all">คัดลอกทั้งหมด</string>
+    <string name="ai_status_copied">คัดลอกแล้ว</string>
+    <string name="ai_status_empty">ยังไม่มีกิจกรรมในหมวดนี้</string>
+    <string name="ai_status_active">กำลังทำงาน</string>
+    <string name="ai_status_copy_one">คัดลอกรายการนี้</string>
+    <string name="ai_status_large">ข้อความยาวเกินคลิปบอร์ด จึงเปิดให้แชร์เป็นไฟล์ข้อความแทน</string>
+    <string name="ai_status_more">ดูรายละเอียดทั้งหมด</string>
+    <string name="ai_status_less">ย่อรายละเอียด</string>
+    <string name="ai_status_latest">กิจกรรมล่าสุด</string>
+    <string name="ai_status_latest_count">แสดง %1$d จาก %2$d รายการ</string>
+    <string name="ai_status_history_page">ประวัติกิจกรรม · หน้า %1$d จาก %2$d</string>
+    <string name="ai_status_newest_first">เรียงจากใหม่ไปเก่า</string>
+    <string name="ai_status_open_history">ดูประวัติ</string>
+    <string name="ai_status_close_history">ย่อประวัติ</string>
+    <string name="ai_status_newer_page">ใหม่กว่า</string>
+    <string name="ai_status_older_page">เก่ากว่า</string>
+</resources>

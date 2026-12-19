@@ -1,0 +1,3 @@
+<resources>
+    <string name="managed_godot_not_verified">เกมยังไม่ผ่านการยืนยันด้วย Godot เก็บไฟล์ที่ทำไว้แล้ว: %1$s</string>
+</resources>

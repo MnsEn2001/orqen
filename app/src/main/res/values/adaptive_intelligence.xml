@@ -1,0 +1,15 @@
+<resources>
+    <string name="adaptive_intelligence_title">Adaptive Intelligence</string>
+    <string name="adaptive_smart_retrieval">Smart code retrieval</string>
+    <string name="adaptive_smart_retrieval_desc">Offers local code search and file outlines. Exact file reads remain available.</string>
+    <string name="adaptive_keep_prefix">Preserve the prompt prefix</string>
+    <string name="adaptive_keep_prefix_desc">Avoids small history rewrites below the hard limit. Provider cache behavior is reported separately.</string>
+    <string name="adaptive_total_input">Total input tokens</string>
+    <string name="adaptive_uncached_input">Uncached input tokens</string>
+    <string name="adaptive_actual_cost">Provider-reported cost</string>
+    <string name="adaptive_pricing">Optional model pricing</string>
+    <string name="adaptive_pricing_hint">USD per million tokens, for this profile and model. Leave all fields blank to show no estimate. These are not actual charges.</string>
+    <string name="adaptive_pricing_invalid">Enter all four non-negative rates, or clear all of them. Use a decimal point.</string>
+    <string name="adaptive_stable_catalog">Stable tool catalog (experiment)</string>
+    <string name="adaptive_stable_catalog_desc">Keep available schemas fixed for new managed runs instead of switching groups. Permissions are unchanged. Use for paired cache benchmarks.</string>
+</resources>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_status_work_plan">План работы ИИ</string>
+    <string name="ai_status_no_work_plan">Для этой задачи пока нет плана</string>
+    <string name="ai_status_previous_plans">Показать предыдущие планы</string>
+    <string name="ai_status_plan_blocked">Заблокировано</string>
+    <string name="ai_status_remember_unavailable">Это действие можно разрешить только один раз.</string>
+</resources>

@@ -1,0 +1,6 @@
+<resources>
+    <string name="mcp_check_busy">กำลังทดสอบการเชื่อมต่อ MCP อยู่สองรายการ ลองอีกครั้งเมื่อรายการหนึ่งเสร็จ</string>
+    <string name="dev_install_queue_summary">กำลังติดตั้ง %1$s · รออีก %2$d รายการ</string>
+    <string name="dev_install_retry_remaining">ลองรายการที่ยังไม่สำเร็จ (%1$d)</string>
+    <string name="dev_install_retry_remaining_hint">รายการที่ติดตั้งสำเร็จแล้วจะไม่ถูกติดตั้งซ้ำ</string>
+</resources>

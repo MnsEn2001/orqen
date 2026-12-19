@@ -1,0 +1,5 @@
+<resources>
+    <string name="cloud_timeline_copy_all">Скопировать все сведения о сборке</string>
+    <string name="cloud_timeline_copied">Сведения о сборке скопированы.</string>
+    <string name="cloud_timeline_copy_failed">Не удалось скопировать сведения о сборке.</string>
+</resources>

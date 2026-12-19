@@ -1,0 +1,5 @@
+<resources>
+    <string name="rt_approval_opaque_shell">คำสั่งนี้อาจรันสคริปต์หรือเปลี่ยนไฟล์โปรเจกต์ Orqen ตรวจสอบผลกระทบทั้งหมดไม่ได้ โปรดตรวจดูก่อนอนุญาต: %1$s</string>
+    <string name="rt_approval_managed_deletes">ลบไฟล์โปรเจกต์ที่ระบุด้านล่าง เหตุผล: %1$s</string>
+    <string name="rt_approval_managed_replaces">แทนที่เนื้อหาเดิมในไฟล์โปรเจกต์ที่ระบุด้านล่าง งานเดิมบางส่วนอาจหายไป เหตุผล: %1$s</string>
+</resources>

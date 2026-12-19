@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="memory_drawer_hub_title">คลังความทรงจำ</string>
+    <string name="memory_drawer_count">%1$d โน้ต</string>
+    <string name="memory_drawer_hub_hint">แตะลิ้นชักเพื่อดู ค้น หรือจัดการโน้ตในหมวดนั้น</string>
+    <string name="memory_drawer_hub_empty">ทุกลิ้นชักยังว่าง เริ่มได้โดยเพิ่มโน้ตหรือนำเข้าไฟล์สำรอง</string>
+    <string name="memory_drawer_empty">ลิ้นชักนี้ยังว่าง ลองเลือกหมวดอื่นหรือเพิ่มโน้ต</string>
+    <string name="memory_analysis_situation">เกิดอะไรขึ้น</string>
+    <string name="memory_analysis_action">ทำอะไรหรือตัดสินใจอย่างไร</string>
+    <string name="memory_analysis_outcome">ผลที่ได้</string>
+    <string name="memory_analysis_reported">เป็นข้อมูลที่แจ้งไว้ ยังไม่ได้ตรวจยืนยัน</string>
+    <string name="memory_analysis_confirmed">ยืนยันการตัดสินใจแล้ว แต่ยังไม่ได้ตรวจผล</string>
+    <string name="memory_analysis_verified">ตรวจยืนยันผลแล้ว</string>
+    <string name="memory_drawer_loading">กำลังโหลดลิ้นชัก…</string>
+</resources>

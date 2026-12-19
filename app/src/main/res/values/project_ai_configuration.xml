@@ -1,0 +1,29 @@
+<resources>
+    <string name="project_ai_configuration">Project AI settings</string>
+    <string name="project_ai_configuration_desc">Choose this project’s provider and model</string>
+    <string name="project_ai_provider_default">Use app default</string>
+    <string name="project_ai_provider_current">Provider: %1$s</string>
+    <string name="project_ai_models_unavailable">This provider does not offer a model catalog here, or its setup needs attention.</string>
+    <string name="project_permissions_current_mode">Project permissions: %1$s</string>
+    <string name="project_permissions_current_scope">This level applies to future work in this project only. Pending requests are not approved automatically.</string>
+    <string name="project_permissions_current_saved">Permissions saved for this project.</string>
+    <string name="project_ai_catalog_reached">Model catalog reached. Model execution was not tested.</string>
+    <string name="project_ai_setup_required">Provider setup required</string>
+    <string name="project_ai_tab_provider">Providers</string>
+    <string name="project_ai_tab_model">Models</string>
+    <string name="project_ai_group_account">Sign in with an account</string>
+    <string name="project_ai_group_api">Built-in API providers</string>
+    <string name="project_ai_group_custom">Custom API profiles</string>
+    <string name="project_ai_add_custom">Add a profile in Settings → Providers to see it here.</string>
+    <string name="project_ai_google_account">Google account · Antigravity CLI</string>
+    <string name="project_ai_claude_account">Claude account · Claude Code</string>
+    <string name="project_ai_install_agent">Install the coding agent in Settings first</string>
+    <string name="project_ai_update_agent">Update Antigravity in Settings first</string>
+    <string name="project_ai_google_signin">Sign in to Google in Antigravity settings</string>
+    <string name="project_ai_configure_api">Set the model, endpoint or key in Providers</string>
+    <string name="project_ai_native_tools_unavailable">Model selection is available; project editing tools are not enabled for this runtime.</string>
+    <string name="global_ai_configuration">Global AI provider and model</string>
+    <string name="global_ai_account_unavailable">This account runtime is not available for Global Chat or Call. Choose a configured API provider.</string>
+    <string name="global_ai_account_chat_only">Chat and calls only for this account. To use Orqen tools, end the call and choose a configured API provider that supports tools.</string>
+    <string name="global_ai_account_unverified_version">This Antigravity CLI version is not validated for Global AI.</string>
+</resources>

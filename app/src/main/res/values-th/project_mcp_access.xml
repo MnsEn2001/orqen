@@ -1,0 +1,8 @@
+<resources>
+    <string name="mcp_project_access_menu">อนุญาตในโปรเจกต์</string>
+    <string name="mcp_project_access_title">โปรเจกต์ที่ใช้ %1$s ได้</string>
+    <string name="mcp_project_access_hint">เลือกโปรเจกต์ที่ใช้เซิร์ฟเวอร์นี้ได้ แอปยังให้ตรวจข้อมูลก่อนเรียกเครื่องมือแต่ละครั้ง โปรเจกต์ใหม่จะไม่ถูกเลือกอัตโนมัติ</string>
+    <string name="mcp_project_access_empty">ยังไม่มีโปรเจกต์ให้เลือก</string>
+    <string name="mcp_project_access_select_all">เลือกหรือยกเลิกทั้งหมด</string>
+    <string name="mcp_project_access_save">บันทึกสิทธิ์</string>
+</resources>

@@ -1,0 +1,14 @@
+<resources>
+    <string name="message_menu_reply">Reply</string>
+    <string name="message_replying_to">Replying to</string>
+    <string name="message_copy_all">Copy all</string>
+    <string name="message_before_edit_label">Previous branch · not sent to AI</string>
+    <string name="message_archive_show">Show previous branch (%1$d)</string>
+    <string name="message_archive_hide">Hide previous branch (%1$d)</string>
+    <string name="message_revision_title">Edit and resend</string>
+    <string name="message_revision_hint">This replaces the original message. Orqen keeps the previous replies in history and does not undo project files.</string>
+    <string name="message_edit_busy">Wait for the current turn or pending approval to end before changing this message.</string>
+    <string name="project_composer_edit_original">Editing original message</string>
+    <string name="project_composer_cancel_edit">Cancel editing</string>
+    <string name="project_composer_send_revision">Send edit</string>
+</resources>

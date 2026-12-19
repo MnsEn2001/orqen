@@ -1,0 +1,12 @@
+<resources>
+    <string name="workspace_tools_heading">Project tools</string>
+    <string name="workspace_tools_work_group">Workspace</string>
+    <string name="workspace_tools_chat_group">This chat</string>
+    <string name="workspace_tools_terminal_desc">Run and inspect project commands</string>
+    <string name="workspace_tools_browser_desc">Preview this project and watch web tests</string>
+    <string name="workspace_tools_changes_desc">Review the files changed by this work</string>
+    <string name="workspace_tools_swarms_desc">Manage this chat’s team and view its progress</string>
+    <string name="workspace_tools_history_desc">See completed work and its results</string>
+    <string name="workspace_tools_export_desc">Save a copy of the conversation</string>
+    <string name="workspace_switch_chat">Open project chats</string>
+</resources>

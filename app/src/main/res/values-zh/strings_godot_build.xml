@@ -1,0 +1,7 @@
+<resources>
+    <string name="godot_build_title">Godot 游戏构建</string>
+    <string name="godot_build_link_message">将项目关联到 GitHub 后即可查看构建状态。</string>
+    <string name="godot_build_no_workflow">请先将 .github/workflows/godot-android.yml 推送到仓库。</string>
+    <string name="godot_build_no_run">没有匹配的 Godot 构建。请推送游戏或在 GitHub 上运行工作流。</string>
+    <string name="godot_build_older_run">当前显示的是较早的 Godot 构建；最新推送的提交还没有构建。</string>
+</resources>

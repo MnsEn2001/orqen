@@ -1,0 +1,10 @@
+<resources>
+    <string name="cloud_actions_account_disabled">GitHub Actions está desactivado para la cuenta conectada. Contacta con el soporte de GitHub. No vuelvas a hacer push.</string>
+    <string name="godot_build_waiting_push">La prueba sin interfaz requiere el commit actual. Sube los cambios desde Compilaciones del juego y continúa tras la prueba.</string>
+    <string name="godot_build_waiting_workflow">El flujo de Godot no existe o no es compatible. Revísalo desde Compilaciones del juego.</string>
+    <string name="godot_build_waiting_external">Esperando que GitHub verifique el commit actual. Continúa tras la prueba sin interfaz.</string>
+    <string name="godot_build_waiting_label">Esperando verificación externa</string>
+    <string name="godot_build_start_remote">Solicitar ejecución en GitHub</string>
+    <string name="godot_build_requested">Consulta en GitHub la ejecución solicitada. No repitas la solicitud mientras se desconozca el resultado.</string>
+    <string name="godot_build_dispatch_rejected">No se pudo iniciar la ejecución. Comprueba que el árbol esté limpio y que la rama de GitHub aún coincida con el commit enviado.</string>
+</resources>

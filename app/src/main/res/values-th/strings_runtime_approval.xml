@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ws_approval_expired">คำขอนี้ไม่อยู่ในสถานะรอแล้ว ให้ตรวจคำขอปัจจุบันก่อนยืนยัน</string>
+    <string name="rt_notice_chip_approval">ยืนยัน</string>
+    <string name="rt_notice_channel_approval">คำขออนุมัติจาก AI</string>
+    <string name="rt_notice_channel_approval_description">แจ้งเมื่อ AI ที่กำลังทำงานต้องรอการยืนยัน</string>
+</resources>

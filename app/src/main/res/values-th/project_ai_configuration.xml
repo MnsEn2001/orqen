@@ -1,0 +1,29 @@
+<resources>
+    <string name="project_ai_configuration">ตั้งค่า AI ประจำโปรเจกต์</string>
+    <string name="project_ai_configuration_desc">เลือกผู้ให้บริการและโมเดลของโปรเจกต์นี้</string>
+    <string name="project_ai_provider_default">ใช้ค่าเริ่มต้นของแอป</string>
+    <string name="project_ai_provider_current">ผู้ให้บริการ: %1$s</string>
+    <string name="project_ai_models_unavailable">ผู้ให้บริการนี้ไม่มีรายการโมเดลในหน้านี้ หรือยังต้องตั้งค่าเพิ่มเติม</string>
+    <string name="project_permissions_current_mode">สิทธิ์โปรเจกต์: %1$s</string>
+    <string name="project_permissions_current_scope">ระดับนี้ใช้กับงานใหม่ในโปรเจกต์นี้เท่านั้น ไม่อนุมัติคำขอที่ค้างอยู่โดยอัตโนมัติ</string>
+    <string name="project_permissions_current_saved">บันทึกสิทธิ์สำหรับโปรเจกต์นี้แล้ว</string>
+    <string name="project_ai_catalog_reached">เชื่อมต่อรายการโมเดลได้ ยังไม่ได้ทดสอบการรันโมเดล</string>
+    <string name="project_ai_setup_required">ต้องตั้งค่าผู้ให้บริการใหม่</string>
+    <string name="project_ai_tab_provider">ผู้ให้บริการ</string>
+    <string name="project_ai_tab_model">โมเดล</string>
+    <string name="project_ai_group_account">ใช้บัญชีเข้าสู่ระบบ</string>
+    <string name="project_ai_group_api">ผู้ให้บริการ API ในแอป</string>
+    <string name="project_ai_group_custom">โปรไฟล์ API แบบกำหนดเอง</string>
+    <string name="project_ai_add_custom">เพิ่มโปรไฟล์ที่ ตั้งค่า → ผู้ให้บริการ แล้วจะปรากฏที่นี่</string>
+    <string name="project_ai_google_account">บัญชี Google · Antigravity CLI</string>
+    <string name="project_ai_claude_account">บัญชี Claude · Claude Code</string>
+    <string name="project_ai_install_agent">ติดตั้งเอเจนต์ในหน้าตั้งค่าก่อน</string>
+    <string name="project_ai_update_agent">อัปเดต Antigravity ในหน้าตั้งค่าก่อน</string>
+    <string name="project_ai_google_signin">เข้าสู่ระบบ Google ในหน้าตั้งค่า Antigravity</string>
+    <string name="project_ai_configure_api">ตรวจโมเดล URL หรือคีย์ในหน้าผู้ให้บริการ</string>
+    <string name="project_ai_native_tools_unavailable">เลือกโมเดลได้ แต่ Orqen ยังไม่เปิดเครื่องมือแก้ไฟล์ให้เอเจนต์นี้</string>
+    <string name="global_ai_configuration">ผู้ให้บริการและโมเดลของ AI ส่วนกลาง</string>
+    <string name="global_ai_account_unavailable">บัญชีนี้ยังใช้กับแชทหรือโทรส่วนกลางไม่ได้ ให้เลือกผู้ให้บริการแบบ API ที่ตั้งค่าแล้ว</string>
+    <string name="global_ai_account_chat_only">บัญชีนี้ใช้สนทนาเท่านั้น หากต้องการใช้เครื่องมือ Orqen ให้วางสายแล้วเลือกผู้ให้บริการ API ที่ตั้งค่าไว้และรองรับเครื่องมือ</string>
+    <string name="global_ai_account_unverified_version">Antigravity CLI รุ่นนี้ยังไม่ได้รับการตรวจสอบสำหรับ AI ส่วนกลาง</string>
+</resources>

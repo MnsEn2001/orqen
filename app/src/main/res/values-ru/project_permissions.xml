@@ -1,0 +1,26 @@
+<resources>
+    <string name="project_permissions_title">Разрешения проекта</string>
+    <string name="project_permissions_scope">Уровень действует для новых задач во всех проектах. Ожидающие запросы не подтверждаются.</string>
+    <string name="project_permissions_all">Всегда спрашивать</string>
+    <string name="project_permissions_all_desc">Запрашивать разрешение перед чтением и изменением управляемыми инструментами.</string>
+    <string name="project_permissions_review">Спрашивать перед изменениями</string>
+    <string name="project_permissions_review_desc">Читать автоматически, перед изменениями запрашивать разрешение.</string>
+    <string name="project_permissions_auto">Автоматически</string>
+    <string name="project_permissions_auto_desc">Автоматически читать и редактировать обычные файлы проекта.</string>
+    <string name="project_permissions_max">Полный доступ к рабочей области</string>
+    <string name="project_permissions_max_desc">После подтверждения устройства чтение, редактирование и удаление поддерживаемых файлов с восстановлением не требуют повторных запросов. Настройка действует до изменения.</string>
+
+    <string name="project_permissions_save">Сохранить</string>
+
+    <string name="project_permissions_all_saved">Разрешения для всех проектов сохранены.</string>
+    <string name="project_permissions_approve_max">Разблокируйте устройство один раз для включения полного доступа.</string>
+    <string name="project_permissions_secure_device">Настройте блокировку экрана перед включением режима.</string>
+    <string name="project_recovery_title">Восстановление файлов</string>
+    <string name="project_recovery_desc">Восстановите сохранённую версию. Если исходный файл существует, создаётся отдельная копия.</string>
+    <string name="project_recovery_empty">Нет копий для восстановления.</string>
+    <string name="project_recovery_restore">Восстановить</string>
+    <string name="project_recovery_restored">Восстановлено: %1$s</string>
+    <string name="project_recovery_failed">Не удалось восстановить файл. Сохранённая копия осталась.</string>
+    <string name="godot_allow_this_game">Всегда разрешать эту игру</string>
+    <string name="godot_forget_this_game">Забыть разрешение для этой игры</string>
+</resources>

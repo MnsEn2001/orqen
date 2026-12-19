@@ -1,0 +1,26 @@
+<resources>
+    <string name="project_permissions_title">สิทธิ์ของโปรเจกต์</string>
+    <string name="project_permissions_scope">เลือกครั้งเดียวเพื่อใช้กับงานใหม่ในทุกโปรเจกต์ คำขอที่ค้างอยู่จะไม่อนุมัติเอง</string>
+    <string name="project_permissions_all">ถามทุกครั้ง</string>
+    <string name="project_permissions_all_desc">ขออนุมัติก่อนอ่านหรือแก้ไขผ่านเครื่องมือของ Orqen</string>
+    <string name="project_permissions_review">ถามก่อนแก้ไข</string>
+    <string name="project_permissions_review_desc">อ่านได้เอง ขออนุมัติก่อนเปลี่ยนแปลง</string>
+    <string name="project_permissions_auto">อัตโนมัติ</string>
+    <string name="project_permissions_auto_desc">อ่านและแก้ไขไฟล์ทั่วไปในโปรเจกต์ได้เอง</string>
+    <string name="project_permissions_max">สิทธิ์เต็มในโปรเจกต์</string>
+    <string name="project_permissions_max_desc">ยืนยันด้วยรหัสปลดล็อกครั้งเดียว แล้วอ่าน แก้ และลบไฟล์ที่รองรับในโปรเจกต์แบบกู้คืนได้โดยไม่ถามซ้ำ สิทธิ์มีผลจนกว่าจะเปลี่ยนเอง</string>
+
+    <string name="project_permissions_save">บันทึก</string>
+
+    <string name="project_permissions_all_saved">บันทึกสิทธิ์สำหรับทุกโปรเจกต์แล้ว</string>
+    <string name="project_permissions_approve_max">ปลดล็อกอุปกรณ์ครั้งเดียวเพื่อเปิดสิทธิ์เต็มในโปรเจกต์</string>
+    <string name="project_permissions_secure_device">ตั้งรหัสล็อกหน้าจอของเครื่องก่อนเปิดโหมดนี้</string>
+    <string name="project_recovery_title">กู้คืนไฟล์</string>
+    <string name="project_recovery_desc">คืนไฟล์ที่สำรองไว้ ถ้าไฟล์เดิมมีอยู่แล้วจะคืนเป็นสำเนาแยก</string>
+    <string name="project_recovery_empty">ยังไม่มีสำเนาให้กู้คืนในโปรเจกต์นี้</string>
+    <string name="project_recovery_restore">กู้คืน</string>
+    <string name="project_recovery_restored">กู้คืนแล้ว: %1$s</string>
+    <string name="project_recovery_failed">กู้คืนไฟล์ไม่ได้ ระบบยังเก็บสำเนาไว้</string>
+    <string name="godot_allow_this_game">อนุญาตเกมนี้เสมอ</string>
+    <string name="godot_forget_this_game">ล้างสิทธิ์ของเกมนี้</string>
+</resources>

@@ -1,0 +1,4 @@
+<resources>
+    <string name="zip_project_type_omitted">Orqen ข้าม %1$d รายการที่ได้รับการป้องกัน เช่น ข้อมูล Git หรือไฟล์ข้อมูลเข้าสู่ระบบ และจะไม่เก็บ ZIP ต้นฉบับไว้ในโปรเจกต์ เลือกนำเข้าเฉพาะไฟล์ที่เหลือหรือยกเลิกได้</string>
+    <string name="zip_project_type_confirm_safe">นำเข้าไฟล์ที่เหลือ</string>
+</resources>

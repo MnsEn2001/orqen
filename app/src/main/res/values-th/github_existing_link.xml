@@ -1,0 +1,15 @@
+<resources>
+    <string name="cloud_existing_title">ผูกรีโป GitHub</string>
+    <string name="cloud_existing_menu_desc">เลือกรีโปที่มีอยู่แล้วบน GitHub</string>
+    <string name="cloud_existing_use_existing">ใช้รีโปที่มีอยู่</string>
+    <string name="cloud_existing_body">เลือกรีโปหรือวาง URL จาก GitHub การผูกรีโปไม่พุช ไม่ดึง และไม่ทับไฟล์เดิม</string>
+    <string name="cloud_existing_field">ค้นหารีโป หรือกรอก owner/repo</string>
+    <string name="cloud_existing_need_login">เข้าสู่ระบบ GitHub เพื่อดูรีโปของคุณ</string>
+    <string name="cloud_existing_confirm">ผูกรีโป</string>
+    <string name="cloud_existing_bad_name">ใส่ owner/repo หรือ URL รีโปบน github.com</string>
+    <string name="cloud_existing_conflict">โปรเจกต์นี้มีการตั้งค่า Git ที่ขัดกัน ไม่ได้เปลี่ยนรีโปเดิม</string>
+    <string name="cloud_existing_link_failed">ผูกรีโปไม่สำเร็จ ตรวจการตั้งค่า Git และสิทธิ์ GitHub แล้วลองใหม่</string>
+    <string name="cloud_existing_connected">ผูก %1$s แล้ว ยังไม่ได้อัปโหลดไฟล์</string>
+    <string name="cloud_existing_readonly">ผูก %1$s แล้ว แต่บัญชีนี้ไม่มีสิทธิ์พุช</string>
+    <string name="cloud_existing_busy">รอตั้งค่า GitHub ให้เสร็จก่อนเริ่มงานใหม่</string>
+</resources>

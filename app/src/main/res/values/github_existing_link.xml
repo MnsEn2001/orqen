@@ -1,0 +1,15 @@
+<resources>
+    <string name="cloud_existing_title">Link GitHub repository</string>
+    <string name="cloud_existing_menu_desc">Choose a repository already on GitHub</string>
+    <string name="cloud_existing_use_existing">Use existing</string>
+    <string name="cloud_existing_body">Choose a repository or paste its GitHub URL. Linking does not push, pull, or replace your files.</string>
+    <string name="cloud_existing_field">Search repositories or paste owner/repo</string>
+    <string name="cloud_existing_need_login">Sign in to GitHub to see your repositories.</string>
+    <string name="cloud_existing_confirm">Link repository</string>
+    <string name="cloud_existing_bad_name">Enter owner/repo or a github.com repository URL.</string>
+    <string name="cloud_existing_conflict">This project has conflicting Git settings. No repository was replaced.</string>
+    <string name="cloud_existing_link_failed">Could not link the repository. Check Git and GitHub access, then retry.</string>
+    <string name="cloud_existing_connected">Linked %1$s. Nothing was uploaded.</string>
+    <string name="cloud_existing_readonly">Linked %1$s, but this account cannot push.</string>
+    <string name="cloud_existing_busy">Wait for GitHub setup to finish before starting a new task.</string>
+</resources>

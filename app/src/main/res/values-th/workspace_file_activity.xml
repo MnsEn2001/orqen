@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fm_active_read">กำลังอ่าน %1$s</string>
+    <string name="fm_active_edit">กำลังแก้ไข %1$s</string>
+    <string name="fm_active_copy">กำลังคัดลอก %1$s</string>
+    <string name="fm_active_delete">กำลังลบ %1$s</string>
+    <string name="fm_active_check">กำลังตรวจสอบ %1$s</string>
+    <string name="fm_active_age">%1$s | %2$s</string>
+</resources>

@@ -1,0 +1,127 @@
+# Built application files
+*.apk
+*.aar
+*.ap_
+*.aab
+
+# Files for the ART/Dalvik VM
+*.dex
+
+# Java class files
+*.class
+
+# Generated files
+bin/
+gen/
+out/
+build/
+app/build/
+.gradle/
+.kotlin/
+
+# Android Studio / IntelliJ IDEA project files
+.idea/
+*.iml
+*.iws
+*.ipr
+
+# Local configuration file (SDK location, local keys, etc.)
+local.properties
+test-secrets.properties
+
+# Log Files
+*.log
+
+# Android Studio Navigation editor temp files
+.navigation/
+
+# Profiling tools
+captures/
+
+# Keystore files (signing keys)
+*.jks
+*.keystore
+
+# External native build folder
+.externalNativeBuild
+.cxx/
+
+# macOS system files
+.DS_Store
+.AppleDouble
+.LSSharedFileList
+._*
+
+
+
+.gradle-home/
+
+# Locally produced runtime bundles and their downloaded source archives.
+# Publish release artifacts separately; keep the small manifest in Git.
+dist/runtime-bundles/*.tar.zst
+dist/runtime-bundles/*.invalid
+dist/runtime-bundles/sources/
+
+# Generated local in-app update test artifacts.
+dist/update-test/
+
+# Generated build artifacts are NEVER tracked.
+#
+# Committing the CI-built APK into `main` added ~50 MB of binaries per build (two copies, plus
+# every older version in history). That is what made the agent's clone/fetch/rebase/pull/push
+# slow down and eventually time out, so the exceptions that used to re-include the APK are gone
+# for good. APKs are published through GitHub Actions artifacts and GitHub Release assets.
+*.apk
+*.apk.sha256
+*.aab
+*.ap_
+*.idsig
+*.dex
+debug.apk
+debug.apk.sha256
+orqen-debug.apk
+orqen-debug.apk.sha256
+apk/
+.orqen/artifacts/
+.orqen/artifact*/
+
+# Local copies of the release signing material (the canonical copy lives in
+# GitHub Actions secrets). Never commit these.
+.signing/
+
+# Documentation about the CI build pipeline is tracked; only real build output
+# directories are ignored.
+!docs/build/
+
+# Build metadata is a release asset, not repository content: it changes on every build and would
+# otherwise bring back the "CI commits to main" loop this file is meant to prevent.
+docs/build/build-info.json
+
+# Local scratch space for build/authorization experiments.
+.tmp/
+.scratch/
+
+# The brand pack is committed as an archive (`.ai/orqen-brand-assets.zip`); the
+# unpacked copy is a working directory, not a second source of truth.
+.ai/orqen-brand-assets/
+# Orqen cloud build exclusions
+.orqen/artifacts/
+*.apk.sha256
+*.pem
+*.key
+.env
+.env.*
+apk/
+
+# Local agent/session helper scripts (not part of the app)
+.ci-watch/
+.orqen_chat.json
+.orqen/ai_office_config.json
+.orqen/verification-ledger.tsv
+.orqen/last-build.tsv
+
+# Direct-release signer and private recovery archive are never distributable source files.
+*.p12
+*.pfx
+orqen-main-39.password
+Orqen-Direct-Signing-Private-Backup*.zip
