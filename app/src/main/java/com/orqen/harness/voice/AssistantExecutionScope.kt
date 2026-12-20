@@ -56,7 +56,7 @@ internal data class AssistantExecutionScope(
             (scope == AssistantScope.GLOBAL_ASSISTANT || host.workspaceBinding(owner) == workspace)
 
     fun allowsTool(name: String): Boolean =
-        if (scope == AssistantScope.GLOBAL_ASSISTANT) name != ProjectMcpSession.catalog.name else name in projectTools
+        if (scope == AssistantScope.GLOBAL_ASSISTANT) name != ProjectMcpSession.catalog.name else name in projectTools || name in AssistantUtilityTools.names || name in AssistantDirectProjectTools.names
 
     fun authorizes(name: String, args: JSONObject): Boolean {
         if (!allowsTool(name)) return false

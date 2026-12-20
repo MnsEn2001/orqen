@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="call_barge_unavailable">Automatic interruption is unavailable on this audio route. Tap the microphone to interrupt.</string>
+</resources>

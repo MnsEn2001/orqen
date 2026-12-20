@@ -14,14 +14,14 @@ internal object ManagedEditRisk {
         "md", "txt", "json", "xml", "yml", "yaml", "toml", "gd", "tscn", "tres",
     )
 
-    /** Automatic recovery is for ordinary workspace files, not launch/build config or credentials. */
+    /** Recover ordinary source and text configuration; never protected paths or credentials. */
     fun canUseWorkspaceRecovery(path: String): Boolean {
         if (path.isBlank() || path.length > 350 || path.split('/').any { part ->
                 part.isBlank() || part.startsWith('.') || part.any { it.isISOControl() || it == ':' || it == '\\' } ||
                     part.lowercase() in setOf("node_modules", "build", "dist") || ProtectedProjectPath.isProtected(part)
             }) return false
         val name = path.substringAfterLast('/').lowercase()
-        return name !in projectFiles && name.substringAfterLast('.', "") in editable
+        return name in projectFiles || name.substringAfterLast('.', "") in editable + setOf("gradle", "cfg", "sh", "godot", "ini", "properties")
     }
 
     /** Explicit owner consent for exact source edits only, never blanking/replacing an entire file,

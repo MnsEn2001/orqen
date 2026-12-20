@@ -23,6 +23,20 @@ internal object AssistantSkillLifecycle {
         })
     }
 
+    suspend fun installFeatured(context: Context, name: String, allowed: () -> Boolean): JSONObject? = withContext(Dispatchers.IO) {
+        val entry = featuredSkills.singleOrNull { it.name.equals(name, true) } ?: return@withContext null
+        if (!allowed()) return@withContext null
+        if (SkillLibrary(context).installed().any { it.projectId == null && it.name.equals(entry.name, true) })
+            return@withContext JSONObject().put("name", entry.name).put("state", "already_installed")
+        val request = if (entry.name == REA_SKILL) SkillInstallRequest.Rea(entry.url, entry.title)
+            else SkillInstallRequest.GitHub(entry.url, entry.name, entry.title)
+        coroutineContext.ensureActive()
+        if (!allowed()) return@withContext null
+        val job = SkillInstallManager.getInstance(context).enqueue(request)
+        JSONObject().put("name", entry.name).put("job_id", job.id).put("state", job.state.storageId)
+            .put("note", "Installation queued; use install status and verify before claiming success.")
+    }
+
     suspend fun setEnabled(context: Context, name: String, enabled: Boolean): JSONObject? = withContext(Dispatchers.IO) {
         val library = SkillLibrary(context.applicationContext)
         val saved = library.configureEnabledByName(name, enabled) ?: return@withContext null

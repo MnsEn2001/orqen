@@ -45,6 +45,10 @@ small without hiding the facts the model needs.
   ([design](docs/intelligence/ORQEN_INTELLIGENCE_ENGINE.md)).
 - **Thai and English**, both complete, switchable and persisted.
 
+## Personal Companion & dashboard (1.3.1)
+
+Open Home → goals/notification icon (or Chat → goals icon) for persistent reminders, project-status monitoring and finite, reviewed scheduled project work. Global Chat and Call can also propose goals through the existing tool adapters and recall opted-in memory. See [.ai/COMPANION_DASHBOARD_1_3_1.md](.ai/COMPANION_DASHBOARD_1_3_1.md) for the root navigation and shared composer, and [.ai/COMPANION_1_3_0.md](.ai/COMPANION_1_3_0.md) for scheduling boundaries and Android/Cloud limitations.
+
 ## Requirements
 
 | Item | Requirement |

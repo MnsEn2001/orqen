@@ -79,6 +79,7 @@ internal class ManagedDshSession(
     private val indexStorage: Path? = null,
     private val rateWaitNotice: (Long) -> String = { "Provider rate limited. Continuing this task automatically in ${it}s." },
     private val enforcePlanFirst: Boolean = false,
+    private val maximumStillAllowed: (String) -> Boolean = { true },
 ) {
     constructor(api: ProviderApiClient, settings: AgentSettingsStore, context: android.content.Context) : this(
         { profile, route, key, messages, tools, session ->
@@ -115,6 +116,7 @@ internal class ManagedDshSession(
         indexStorage = context.applicationContext.noBackupFilesDir.resolve("source-symbol-index").toPath(),
         rateWaitNotice = { seconds -> com.orqen.harness.ui.AppStrings.get(context, com.orqen.harness.R.string.managed_provider_rate_wait, seconds) },
         enforcePlanFirst = true,
+        maximumStillAllowed = settings::explicitlyAllowsMaximumProjectAutomation,
     )
     private data class Waiting(val request: ToolRequest, val result: CompletableDeferred<Pair<Boolean, Boolean>>)
     private val pending = ConcurrentHashMap<String, Waiting>()
@@ -374,6 +376,7 @@ internal class ManagedDshSession(
         fun checkActive() {
             check(scopedWorkspaceValid?.invoke() != false) { "ORQEN_SCOPE_CHANGED" }
             check(!stopped()) { "Stopped by user" }
+            check(!allowBackedUpExactEdits || maximumStillAllowed(projectId)) { "Maximum access was revoked; restart with the new permission." }
             workloadBudget.checkTime()
         }
         suspend fun waitIfOffline() {
@@ -829,7 +832,7 @@ internal class ManagedDshSession(
                 } else if (sentNames != null && name !in sentNames) {
                     "Tool not supplied in this exchange. Request its group instead."
                 } else if (name in mcpTools) {
-                    executeProjectMcp(mcp, function, sessionId, profile.connectionLabel, route.model, stopped, ::checkActive, emit)
+                    executeProjectMcp(mcp, function, sessionId, profile.connectionLabel, route.model, mode == PermissionMode.FULL_ACCESS && allowBackedUpExactEdits, stopped, ::checkActive, emit)
                 } else if (name == ManagedRepairPlan.TOOL && repairEnabled) {
                     val message = repair.propose(function.optString("arguments"))
                     if (message != null) message else {
@@ -1221,6 +1224,8 @@ internal class ManagedDshSession(
             action.tool == "edit_file" && action.category == PermissionCategory.FILE_WRITE
         val restoreVerified = verifyManagedRecovery(mode, action, allowBackedUpExactEdits,
             checkpointCanRestore, recovery, scopedFileOnly = fileOnly)
+        if (mode == PermissionMode.FULL_ACCESS && allowBackedUpExactEdits && action.alwaysAsk &&
+            action.tool in setOf("delete_file", "edit_file", "write_file", "copy_file") && !restoreVerified) return false
         val allow = if (restoreVerified || (mayRememberEdit && policy.hasManagedProjectEditApproval(projectId)) ||
             (!action.alwaysAsk && policy.decide(request) == PermissionDecision.Allow)) true else {
             val ui = ToolRequest(
@@ -1255,24 +1260,26 @@ internal class ManagedDshSession(
     }
 
     private suspend fun executeProjectMcp(mcp: ProjectMcpSession?, function: JSONObject, sessionId: String,
-        provider: String, model: String, stopped: () -> Boolean, checkActive: () -> Unit,
+        provider: String, model: String, auto: Boolean, stopped: () -> Boolean, checkActive: () -> Unit,
         emit: suspend (RuntimeEvent) -> Unit): String {
         val args = runCatching { JSONObject(function.optString("arguments")) }.getOrNull()
         if (mcp == null || args == null) return "MCP is not available for this project run."
         val name = function.optString("name")
         if (name == ProjectMcpSession.catalog.name) return mcp.discover(args).wire()
         val reviewed = mcp.bind(args) ?: return "No matching enabled, checked MCP tool was shared with this project."
+        if (auto && (!mcp.maximumSelected() || !com.orqen.harness.voice.McpAutomationGuard.allows(reviewed)))
+            return "Cannot automatically invoke this MCP tool: permission changed, or opaque execution/project deletion."
         if (!mcp.reserve(reviewed)) return "This MCP call was already attempted or the project run limit was reached. Do not retry."
         val review = ToolRequest(sessionId = sessionId, toolName = name,
             explanation = mcp.projectName + "\n" + reviewed.details("$provider / $model", java.util.Locale.getDefault().language == "th"),
             affectedPaths = emptyList(), risk = RiskLevel.REVIEW, canRememberForProject = false)
-        val approved = awaitToolPermission(review, emit)?.first == true && !stopped()
-        emit(if (approved) RuntimeEvent.ToolApproved(sessionId, review.approvalId)
+        val approved = if (auto) mcp.maximumSelected() && !stopped() else awaitToolPermission(review, emit)?.first == true && !stopped()
+        if (!auto) emit(if (approved) RuntimeEvent.ToolApproved(sessionId, review.approvalId)
             else RuntimeEvent.ToolRejected(sessionId, review.approvalId))
         checkActive()
         if (!approved) return "Owner did not approve this MCP call."
         emit(RuntimeEvent.ToolStarted(sessionId, name, reviewed.server.name + "/" + reviewed.name))
-        val outcome = mcp.invoke(reviewed)
+        val outcome = mcp.invoke(reviewed) { !stopped() && (!auto || mcp.maximumSelected()) }
         val observed = outcome.status == "observed"
         emit(RuntimeEvent.ToolCompleted(sessionId, name, if (observed) "MCP returned a result" else "MCP result not confirmed",
             succeeded = observed))

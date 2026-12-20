@@ -7,7 +7,6 @@ import com.orqen.harness.model.selectionId
 import org.json.JSONObject
 import org.json.JSONArray
 import java.io.File
-import java.security.MessageDigest
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
@@ -43,14 +42,15 @@ internal data class GlobalVoiceWork(
     val resumableJournal: Boolean = false,
     val attempt: Int = 0,
     val permissionPin: String = "",
+    val companionGrant: String = "",
 ) {
     val journalTaskId get() = resumedTaskId ?: id
-    fun json() = JSONObject().put("resume",resumedTaskId).put("resumeReady",resumableJournal).put("attempt",attempt).put("permissionPin",permissionPin).put("id",id).put("project",projectId).put("chat",chatId).put("intent",intent)
+    fun json() = JSONObject().put("resume",resumedTaskId).put("resumeReady",resumableJournal).put("attempt",attempt).put("permissionPin",permissionPin).put("companionGrant", companionGrant).put("id",id).put("project",projectId).put("chat",chatId).put("intent",intent)
         .put("pin",pin.json()).put("queuedAt",queuedAt).put("access",access).put("phase",phase.name).put("runId",runId)
     companion object {
         fun read(row: JSONObject) = GlobalVoiceWork(row.getString("id"),row.getString("project"),row.getString("chat"),
             row.getString("intent"), GlobalVoiceRoutePin.read(row.getJSONObject("pin")), row.getLong("queuedAt"), row.optString("access"),
-            GlobalQueuePhase.valueOf(row.getString("phase")), row.optString("runId").takeIf(String::isNotBlank), row.optString("resume").takeIf(String::isNotBlank), row.optBoolean("resumeReady"), row.optInt("attempt"), row.optString("permissionPin"))
+            GlobalQueuePhase.valueOf(row.getString("phase")), row.optString("runId").takeIf(String::isNotBlank), row.optString("resume").takeIf(String::isNotBlank), row.optBoolean("resumeReady"), row.optInt("attempt"), row.optString("permissionPin"), row.optString("companionGrant"))
     }
 }
 
@@ -121,7 +121,7 @@ internal class GlobalVoiceCoordinator(private val file: AtomicFile, private val 
         }
         Unit
     }
-    fun enqueue(project: String, chat: String, intent: String, pin: GlobalVoiceRoutePin, operationId: String, access: VoiceAgentAccess, resume: GlobalVoiceWork? = null, permissionPin: String = ""): GlobalVoiceWork? =
+    fun enqueue(project: String, chat: String, intent: String, pin: GlobalVoiceRoutePin, operationId: String, access: VoiceAgentAccess, resume: GlobalVoiceWork? = null, permissionPin: String = "", companionGrant: String = ""): GlobalVoiceWork? =
         synchronized(lock) { runCatching {
             val payload = intent.trim()
             if (payload.length !in 1..4000 || assistantHasSecretText(payload) || operationId.isBlank()) return@runCatching null
@@ -132,16 +132,16 @@ internal class GlobalVoiceCoordinator(private val file: AtomicFile, private val 
                     resume.phase != GlobalQueuePhase.FAILED || !resume.resumableJournal || resume.attempt >= 3 || resume.runId == null ||
                     resume.projectId != project || resume.chatId != chat || resume.pin != pin ||
                     resume.intent != payload)) return@runCatching null
-            old.firstOrNull { it.id == id }?.let { return@runCatching it.takeIf { it.intent == payload && it.pin == pin && it.access == access.name && it.resumedTaskId == resumeId && it.permissionPin == permissionPin } }
+            old.firstOrNull { it.id == id }?.let { return@runCatching it.takeIf { it.intent == payload && it.pin == pin && it.access == access.name && it.resumedTaskId == resumeId && it.permissionPin == permissionPin && it.companionGrant == companionGrant } }
             if (old.any { it.projectId == project && it.chatId == chat && it.intent == payload &&
                     it.phase == GlobalQueuePhase.RECOVERY_REVIEW }) return@runCatching null
             // A retried user request from a fresh voice turn must not launch duplicates while pending.
             old.firstOrNull { it.projectId == project && it.chatId == chat && it.intent == payload &&
                 (it.phase in setOf(GlobalQueuePhase.QUEUED,GlobalQueuePhase.CLAIMED,GlobalQueuePhase.ADMITTED)) }
-                ?.let { return@runCatching it.takeIf { it.pin == pin && it.access == access.name && it.resumedTaskId == resumeId && it.permissionPin == permissionPin } }
+                ?.let { return@runCatching it.takeIf { it.pin == pin && it.access == access.name && it.resumedTaskId == resumeId && it.permissionPin == permissionPin && it.companionGrant == companionGrant } }
             if (old.count { it.phase in setOf(GlobalQueuePhase.QUEUED,GlobalQueuePhase.CLAIMED,GlobalQueuePhase.ADMITTED) } >= 30)
                 return@runCatching null
-            val work = GlobalVoiceWork(id,project,chat,payload,pin,now(),access.name, resumedTaskId = resumeId, attempt = resume?.attempt?.plus(1) ?: 0, permissionPin = permissionPin)
+            val work = GlobalVoiceWork(id,project,chat,payload,pin,now(),access.name, resumedTaskId = resumeId, attempt = resume?.attempt?.plus(1) ?: 0, permissionPin = permissionPin, companionGrant = companionGrant)
             val retained = old.filter { it.phase in setOf(GlobalQueuePhase.QUEUED,GlobalQueuePhase.CLAIMED,GlobalQueuePhase.ADMITTED) }
             val completed = old.filterNot { it in retained }.takeLast(95 - retained.size)
             persist(JSONObject(snapshot().toString()).put("rows",(completed + retained + work).json()))
@@ -194,6 +194,3 @@ internal class GlobalVoiceCoordinator(private val file: AtomicFile, private val 
         }.getOrDefault(false)
     }
 }
-
-internal fun voiceQueueDigest(data: String): String = MessageDigest.getInstance("SHA-256")
-    .digest(data.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it.toInt() and 255) }

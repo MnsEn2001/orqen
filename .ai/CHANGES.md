@@ -1,5 +1,38 @@
 # สิ่งที่แก้ไปแล้ว / Shipped changes
 
+## 1.3.4 — Explicit maximum access and direct project work
+- VoiceModelReply, AssistantCatalog, AssistantExecutionScope: explicit maximum is the single no-repeat-review gate across global text/voice and scoped assistant calls; lower modes unchanged.
+- AssistantDirectProjectTools and MainViewModel: direct file writes/exact edits/single-file deletion, attributed project chat messages, native deletion-confirmation request; reuse project binding, transfer lock and private recovery. Existing delegate/watch remain available.
+- AssistantTurnBudget: bounded multi-file operations and exact repeat deduplication in maximum mode. ProjectMcpSession and ManagedDshSession: checked compatible MCP auto-invocation, live maximum revocation and opaque project-deletion/execution guard.
+- AssistantSkillLifecycle: automatic curated skill installation via the existing queue. AgentTranscriptPersistence: track most recent pending transcript to preserve offscreen message updates.
+- Thai/English permission copy; version 1.3.4 (2159).
+
+## 1.3.3 — Continuous voice interruption and local utilities
+- `voice/SpeakerBargeCapture.kt`, `SpeakerBargeEvidence.kt`: retained PCM feed across TTS halt; segmented input and final results, adaptive frame-counted quiet endpoint (1.1 s), bounded final wait (2 s), max 60-second spoken-candidate guard, short pre-roll/queued audio, echo filtering and final-only transcript aggregation. No raw audio persistence. Preserve wake-only route.
+- `voice/VoiceCallService.kt`: capture begins before TTS, modern earpiece uses same candidate with optional AEC, speaker still requires AEC. Show interim words/mic activity; fallback/reopen after missing final; queued work announcements cannot steal the microphone during listening. Existing permissions/ticket/focus safeguards and explicit controls retained.
+- `voice/AssistantUtilityTools.kt`, `AssistantTools.kt`, `AssistantExecutionScope.kt`, `GlobalAssistant.kt`: registered and dispatched five bounded local deterministic tools in both Global and project scopes with READ risk. Explicit numeric Global arithmetic handled locally. No new Android permission or cross-project device access.
+- English/Thai notice for unsupported speaker barge-in; focused endpoint and utility tests. Version 1.3.3 (2158).
+
+## 1.3.2 — IME motion and input responsiveness
+- Added shared `ui/ImeMotion.kt`: bottom bars remain measured during keyboard transitions; content bottom extent is max(navigation height, IME height), avoiding an abrupt size change and duplicate padding. Added deterministic extent/continuity tests.
+- `OrqenApp.kt`: root, main and concurrent project scaffolds consume padding; project draft effect watches snapshot changes rather than invalidating the parent for each character. Terminal visibility is derived instead of observing per-pixel inset values in composition.
+- `MainActivity.kt`, `CompanionDashboard.kt`, `GlobalAssistantScreen.kt`, `GlobalAssistantConversation.kt`: narrow appearance/turn-state subscriptions.
+- `MainViewModel.kt`, `AppPreferences.kt`: serialized I/O for parallel draft writes, synchronized draft-file mutation. Settings, Agent, Skills, Rea, Home and Global Chat consume their scaffold padding before additional inset handling. Preserve existing navigation, provider routing, permissions, project separation and signing key.
+- Version 1.3.2 (2157).
+
+## 1.3.1 — Companion Dashboard
+- `ui/OrqenApp.kt`: Home/Chat/Projects root tabs, preserved settings/provider/goal and project routes, one root global-text approval dialog, explicit default blue root accents without overriding saved palettes.
+- `ui/CompanionDashboard.kt`, `CompanionDashboardPolicy.kt`: actual goal ledger and project-owned status rows, today/attention counts, real navigation and compact composer. No sample tasks.
+- `ui/GlobalAssistantScreen.kt`, `GlobalAssistantConversation.kt`, `MainViewModel.kt`, `AssistantAccessButton.kt`: shared draft, lifecycle-owned single typed turn, retained provider/attachment/access/call controls, explicit stop and approval.
+- English/Thai resources, focused dashboard and conversation tests, version 1.3.1 (2156).
+
+## 1.3.0 — Companion foundation
+- Follow-up packaging: signed online ARM64 APK from the identical delivered source; release lint and 27 filtered startup/Companion/tool tests passed. No code changes or new signing key.
+- Recovered the missing clean-checkout `gradle.properties` and `data/ScopedProviderCredentials.kt` from the matching 1.2.51 Source ZIP (all files tracked at Git HEAD matched byte-for-byte). The restored file is only the existing vault accessor code, no account credentials.
+- Added `companion/` goal policy, AtomicFile ledger, scheduler/notification, exact receipt dispatcher and reviewed Global tools; `CompanionScreen` reached from Global assistant.
+- `MainViewModel` queues compatible work using pinned project/chat/root/model/permission; `GlobalVoiceCoordinator` carries companion grant across persistence and deduplication.
+- `VoiceModelReply` connects shared Global Chat/Call to goal controls and bounded opt-in Global memory recall. No new provider dependency or automatic inference polling. Added focused state-machine/dispatcher tests.
+
 ## 1.2.51 — Multiple deletion and explicit merge
 - Bulk delete reviews exact paths, requires a separate confirmation, validates the full local selection and stages entries before irreversible cleanup. On a pre-commit error previously staged entries are restored if still possible.
 - Same-project move or copy offers an explicit update when names match. Same-kind directories merge, identical files keep the destination copy, changed files are replaced, and existing-only files stay. The move uses a local rename journal and can restore both the original destination and the incoming entries on a recoverable runtime error.

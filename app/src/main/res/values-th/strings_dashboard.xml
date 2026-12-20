@@ -1,0 +1,33 @@
+<resources>
+    <string name="dashboard_home">หน้าหลัก</string>
+    <string name="dashboard_projects">โปรเจกต์</string>
+    <string name="dashboard_projects_title">โปรเจกต์ของคุณ</string>
+    <string name="dashboard_greeting">สวัสดีครับ</string>
+    <string name="dashboard_subtitle">วันนี้อยากให้ Orqen ช่วยอะไร?</string>
+    <string name="dashboard_active_goals">งานที่กำลังติดตาม</string>
+    <string name="dashboard_today">กำหนดการวันนี้</string>
+    <string name="dashboard_goals">เป้าหมายและการแจ้งเตือน</string>
+    <string name="dashboard_recent_projects">กิจกรรมโปรเจกต์ล่าสุด</string>
+    <string name="dashboard_view_all">ดูทั้งหมด</string>
+    <string name="dashboard_no_goals">ยังไม่มีเป้าหมายที่กำลังติดตาม</string>
+    <string name="dashboard_manage_goals">เพิ่มหรือจัดการเป้าหมาย</string>
+    <string name="dashboard_goals_unavailable">อ่านข้อมูลเป้าหมายไม่ได้ เปิดศูนย์เป้าหมายเพื่อตรวจสอบ</string>
+    <string name="dashboard_no_projects">ยังไม่มีโปรเจกต์</string>
+    <string name="dashboard_open_projects">สร้างหรือนำเข้าโปรเจกต์</string>
+    <string name="dashboard_needs_review">ต้องตรวจสอบ</string>
+    <string name="dashboard_queued">อยู่ในคิว</string>
+    <string name="dashboard_admitted">ส่งให้ Agent แล้ว</string>
+    <string name="dashboard_due">ถึงเวลาแล้ว</string>
+    <string name="dashboard_scheduled">รอตามเวลา</string>
+    <string name="dashboard_cancelled">ยกเลิกแล้ว</string>
+    <string name="dashboard_ended">จบงาน ยังไม่ได้ยืนยันผล</string>
+    <string name="dashboard_reminder">เตือนความจำ</string>
+    <string name="dashboard_project_task">งานโปรเจกต์</string>
+    <string name="dashboard_monitor">ติดตามโปรเจกต์</string>
+    <string name="dashboard_updated">อัปเดต %1$s</string>
+    <string name="dashboard_global_chat">ผู้ช่วยส่วนตัว</string>
+    <string name="dashboard_chat_running">Orqen กำลังดำเนินการตามคำขอ</string>
+    <string name="dashboard_prompt_projects">ตรวจสอบสถานะโปรเจกต์ทั้งหมดของผม</string>
+    <string name="dashboard_prompt_schedule">อีก 30 นาทีเตือนผมให้ตรวจสอบ APK</string>
+    <string name="dashboard_prompt_memory">จำไว้ว่าผมชอบสรุปงานแบบกระชับ</string>
+</resources>

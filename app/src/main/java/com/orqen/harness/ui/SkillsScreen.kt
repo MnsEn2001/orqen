@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -291,7 +292,7 @@ internal fun SkillsScreen(
         },
         containerColor = MaterialTheme.colorScheme.background,
     ) { insets ->
-        Column(Modifier.fillMaxSize().padding(insets).imePadding()) {
+        Column(Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets).imePadding()) {
             TabRow(
                 selectedTabIndex = if (discover) 0 else 1,
                 containerColor = MaterialTheme.colorScheme.background,

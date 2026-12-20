@@ -41,11 +41,11 @@
     <string name="perm_mode_confirm_all">Confirm all</string>
     <string name="perm_mode_confirm_risky">Confirm risky</string>
     <string name="perm_mode_full_auto">Work automatically</string>
-    <string name="perm_mode_full_access">Work and install supported tools</string>
+    <string name="perm_mode_full_access">Maximum access</string>
     <string name="perm_mode_confirm_all_desc">Ask before anything, including reading files.</string>
     <string name="perm_mode_confirm_risky_desc">Read freely; ask before edits and commands.</string>
     <string name="perm_mode_full_auto_desc">Read, create and edit ordinary project files without asking. Deletion, potentially destructive replacement and risky commands still require review.</string>
-    <string name="perm_mode_full_access_desc">Like automatic work, and can install supported tools in the private runtime. Still asks before deleting data or making destructive changes.</string>
+    <string name="perm_mode_full_access_desc">Automatically use supported tools, checked MCP, and recoverable project edits. Whole-project deletion still needs owner confirmation; opaque external commands and Android permissions are not bypassed.</string>
     <string name="perm_mode_session">Apply to this chat only</string>
     <string name="perm_mode_global">Apply as the default</string>
     <string name="perm_mode_session_active">This chat uses its own mode.</string>

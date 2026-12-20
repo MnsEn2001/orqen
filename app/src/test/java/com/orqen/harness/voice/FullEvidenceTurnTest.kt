@@ -27,7 +27,19 @@ class FullEvidenceTurnTest {
         runTurn(GLOBAL_TEXT, true)
     }
 
-    private fun runTurn(owner: VoiceChatOwner, replaceRoot: Boolean) = runBlocking {
+    @Test fun allCallAndChatScopesDispatchRealUtilityAndReturnObservedResult() {
+        listOf(VoiceChatOwner("shop", "work"), GLOBAL_TEXT, GLOBAL_CALL).forEach {
+            runTurn(it, false, utility = true)
+        }
+    }
+
+    @Test fun explicitMaximumDirectEditsUseCurrentAssistantWithoutDispatchOrReview() {
+        listOf(VoiceChatOwner("shop", "work"), GLOBAL_TEXT, GLOBAL_CALL).forEach {
+            runTurn(it, false, direct = true)
+        }
+    }
+
+    private fun runTurn(owner: VoiceChatOwner, replaceRoot: Boolean, utility: Boolean = false, direct: Boolean = false) = runBlocking {
         val context = RuntimeEnvironment.getApplication()
         VoiceAgentAccess.save(context, VoiceAgentAccess.FULL)
         val parent = Files.createTempDirectory("assistant-turn").toRealPath().toFile()
@@ -51,6 +63,14 @@ class FullEvidenceTurnTest {
                 override fun stopProjectWork(projectId: String, chatId: String?) = false
                 override fun report(owner: VoiceChatOwner, text: String) = false
                 override fun watch(owner: VoiceChatOwner, userId: String) = emptyFlow<VoiceWorkStatus>()
+                override suspend fun directProjectMutation(scope: AssistantExecutionScope, tool: String, args: JSONObject,
+                    binding: AssistantWorkspaceBinding, canContinue: () -> Boolean): AssistantResult {
+                    assertNull(AssistantApproval.state.value)
+                    assertTrue(canContinue())
+                    assertEquals(owner, scope.owner)
+                    val recovery = requireNotNull(com.orqen.harness.runtime.ProjectFileRecovery.forProject(parent.resolve("recovery"), "shop", binding.root))
+                    return AssistantDirectProjectTools.applyFile(binding.root, tool, args, recovery::capture, canContinue)
+                }
                 override suspend fun inspectWorkspace(projectId: String, mode: String, path: String,
                     query: String, offset: Int, limit: Int): JSONObject? {
                     assertNull(AssistantApproval.state.value)
@@ -60,17 +80,31 @@ class FullEvidenceTurnTest {
             }
             var exchangeCount = 0
             val reply = runAssistantTurn(context, VoiceCallStart("fixture-call", owner, "en-US"),
-                target, host, emptyList(), "Search checkout in Shop", modelExchange = { messages, tools ->
+                target, host, emptyList(), if (utility) "Calculate 2+3*4" else if (direct) "Edit Checkout.kt in Shop directly" else "Search checkout in Shop", modelExchange = { messages, tools ->
                     val message = if (exchangeCount++ == 0) {
-                        assertTrue(tools.toString().contains("project_search_code"))
-                        val args = JSONObject().put("project_id", "shop").put("path", ".").put("query", "checkout")
+                        val name = if (utility) "math_calculate" else if (direct) "project_edit_file" else "project_search_code"
+                        assertTrue(tools.toString().contains(name))
+                        val args = if (utility) JSONObject().put("expression", "2+3*4")
+                            else if (direct) JSONObject().put("project_id", "shop").put("path", "Checkout.kt")
+                                .put("reason", "requested change").put("old_text", "val checkoutRef = 11").put("new_text", "val checkoutRef = 12")
+                            else JSONObject().put("project_id", "shop").put("path", ".").put("query", "checkout")
                         JSONObject().put("tool_calls", JSONArray().put(JSONObject().put("id", "search-1")
-                            .put("function", JSONObject().put("name", "project_search_code").put("arguments", args.toString()))))
+                            .put("function", JSONObject().put("name", name).put("arguments", args.toString()))))
                     } else {
                         val delivered = messages.getJSONObject(messages.length() - 1).getString("content")
-                        assertEquals(!replaceRoot, delivered.contains("checkoutRef"))
-                        assertFalse(delivered.contains("checkoutPrivate"))
-                        if (replaceRoot) assertTrue(delivered.contains("rejected"))
+                        if (utility) {
+                            val wire = JSONObject(delivered)
+                            assertEquals("succeeded", wire.getString("status"))
+                            assertEquals("14", wire.getJSONObject("data").getString("result"))
+                        } else if (direct) {
+                            val wire = JSONObject(delivered)
+                            assertEquals("succeeded", wire.getString("status"))
+                            assertEquals("val checkoutRef = 12", root.resolve("Checkout.kt").readText())
+                        } else {
+                            assertEquals(!replaceRoot, delivered.contains("checkoutRef"))
+                            assertFalse(delivered.contains("checkoutPrivate"))
+                            if (replaceRoot) assertTrue(delivered.contains("rejected"))
+                        }
                         JSONObject().put("content", "Search finished.")
                     }
                     JSONObject().put("choices", JSONArray().put(JSONObject().put("message", message)))

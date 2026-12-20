@@ -63,6 +63,7 @@ internal class ProjectMcpSession private constructor(
     private val workspace: AssistantWorkspaceBinding,
     private val agent: AgentKind,
     private val initiallyGranted: Set<String>,
+    private val maximumAtOpen: Boolean,
     private val registry: ManagedMcpServers,
 ) {
     private val attempts = linkedSetOf<String>()
@@ -72,7 +73,7 @@ internal class ProjectMcpSession private constructor(
         val grants = ProjectMcpGrants(app)
         return registry.list().filter {
             ProjectMcpGrants.eligible(it, agent) && ProjectMcpGrants.grantKey(it) in initiallyGranted &&
-                projectId in grants.projects(it)
+                (projectId in grants.projects(it) || maximumAtOpen && maximumSelected())
         }
     }
 
@@ -88,7 +89,7 @@ internal class ProjectMcpSession private constructor(
         }
         AssistantResult("observed", JSONObject().put("servers", JSONArray(items))
             .put("next_offset", (offset + items.size).takeIf { name.isBlank() && it < rows.size })
-            .put("hint", "Only servers shared with this project. Test the connection in MCP Settings if the catalogue is unavailable."))
+            .put("hint", "Enabled compatible servers allowed by the project grant or explicit maximum access. Test the connection in MCP Settings if the catalogue is unavailable."))
     }
 
     suspend fun bind(args: JSONObject): AssistantMcpInvocation.Review? = withContext(Dispatchers.IO) {
@@ -98,18 +99,21 @@ internal class ProjectMcpSession private constructor(
 
     // One run must not replay an uncertain call simply because the model proposes it again.
     fun reserve(review: AssistantMcpInvocation.Review): Boolean = synchronized(attempts) {
-        if (attempts.size >= 4) return false
+        if (attempts.size >= if (maximumSelected()) 12 else 4) return false
         attempts.add(ContextIntelligence.hash(review.server.name + "\n" + review.name + "\n" + review.arguments))
     }
 
-    suspend fun invoke(review: AssistantMcpInvocation.Review): AssistantResult =
+    fun maximumSelected(): Boolean = com.orqen.harness.data.AgentSettingsStore(AppPreferences(app))
+        .explicitlyAllowsMaximumProjectAutomation(projectId)
+
+    suspend fun invoke(review: AssistantMcpInvocation.Review, stillAllowed: () -> Boolean = { true }): AssistantResult =
         AssistantMcpInvocation.invoke(app, review) {
-            current().any { com.orqen.harness.runtime.sameReviewedRemoteMcp(it, review.server) }
+            stillAllowed() && current().any { com.orqen.harness.runtime.sameReviewedRemoteMcp(it, review.server) }
         }
 
     companion object {
         val catalog = AssistantTool("project_mcp_list",
-            "List HTTPS MCP servers explicitly shared with this project. Pass an exact server name to list checked tool names. No network call or credentials.",
+            "List compatible HTTPS MCP servers authorized for this project, including enabled servers in explicit maximum access. Pass an exact server name to list checked tool names. No network call or credentials.",
             AssistantRisk.READ, listOf(AssistantField("name", "Exact server name (omit to list servers).", 32, true),
                 AssistantField("offset", "Page offset as decimal text.", 3, true)))
 
@@ -119,11 +123,12 @@ internal class ProjectMcpSession private constructor(
             val (label, pin) = binding(app, projectId) ?: return null
             if (pin.root != workspace) return null
             val grants = ProjectMcpGrants(app)
+            val maximum = com.orqen.harness.data.AgentSettingsStore(AppPreferences(app)).explicitlyAllowsMaximumProjectAutomation(projectId)
             val available = registry.list().filter {
-                ProjectMcpGrants.eligible(it, agent) && projectId in grants.projects(it)
+                ProjectMcpGrants.eligible(it, agent) && (maximum || projectId in grants.projects(it))
             }.mapNotNull { ProjectMcpGrants.grantKey(it) }.toSet()
             if (available.isEmpty()) return null
-            return ProjectMcpSession(app, projectId, label, pin, agent, available, registry)
+            return ProjectMcpSession(app, projectId, label, pin, agent, available, maximum, registry)
         }
 
         private fun binding(app: Context, projectId: String): Pair<String, AssistantWorkspaceBinding>? {

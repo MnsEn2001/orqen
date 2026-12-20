@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="companion_notification_channel">Orqen Companion</string>
+    <string name="companion_due_project">A project goal is due. Open Orqen to review or continue.</string>
+    <string name="companion_outcome">A goal changed status. Open Companion to review its actual receipt.</string>
+</resources>

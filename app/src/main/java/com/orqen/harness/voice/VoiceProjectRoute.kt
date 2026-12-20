@@ -25,7 +25,7 @@ internal data class VoiceChatTarget(
     val context: List<VoiceLine> = emptyList(),
 )
 
-internal interface VoiceProjectRoute : GlobalAssistantHost {
+internal interface VoiceProjectRoute : GlobalAssistantHost, com.orqen.harness.companion.CompanionGoalHost {
     fun projectPermissionMode(owner: VoiceChatOwner): com.orqen.harness.runtime.PermissionMode? = null
     fun workspaceBinding(owner: VoiceChatOwner): AssistantWorkspaceBinding? = null
     // For Global evidence reads: bind an existing registered workspace and optional exact chat.
@@ -35,9 +35,11 @@ internal interface VoiceProjectRoute : GlobalAssistantHost {
     fun dispatchScopedProject(scope: AssistantExecutionScope, instruction: String, imageNotes: String? = null): VoiceAdmission = VoiceAdmission.Rejected
     fun scopedProjectStatus(owner: VoiceChatOwner): org.json.JSONObject? = null
     fun projectDetails(projectId: String): org.json.JSONObject? = null
-    fun projectStatus(projectId: String): org.json.JSONObject? = null
     fun dispatchGlobalProject(projectId: String, chatId: String, instruction: String, operationId: String): Pair<VoiceChatOwner, VoiceAdmission>? = null
     fun dispatchProject(projectId: String, chatId: String?, instruction: String): Pair<VoiceChatOwner, VoiceAdmission>? = null
+    suspend fun directProjectMutation(scope: AssistantExecutionScope, tool: String, args: org.json.JSONObject,
+        binding: AssistantWorkspaceBinding, canContinue: () -> Boolean): AssistantResult =
+        AssistantResult("rejected", "Direct editing is unavailable.")
     suspend fun projectExcerpt(projectId: String, path: String, from: Int, count: Int): org.json.JSONObject? = null
     suspend fun projectToolDiagnostics(projectId: String, chatId: String, limit: Int,
         filter: AssistantRunEvidence.Filter = AssistantRunEvidence.Filter()): org.json.JSONObject? = null

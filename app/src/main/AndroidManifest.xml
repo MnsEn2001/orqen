@@ -2,6 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -61,6 +62,9 @@
         <receiver
             android:name=".runtime.RuntimeNotificationApprovalReceiver"
             android:exported="false" />
+
+        <service android:name=".companion.CompanionReminderJob"
+            android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false" />
 
         <service
             android:name=".voice.VoiceCallService"

@@ -69,7 +69,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -124,6 +124,7 @@ import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Hub
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Image
@@ -314,6 +315,7 @@ import com.orqen.harness.ui.theme.OrqenEmerald
 import java.io.ByteArrayInputStream
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -337,10 +339,19 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.platform.testTag
 
-private enum class RootScreen(@StringRes val labelRes: Int, val icon: ImageVector) {
-    PROJECTS(R.string.workspace_home_title, Icons.Default.Folder),
+internal enum class RootScreen(@StringRes val labelRes: Int, val icon: ImageVector) {
+    HOME(R.string.dashboard_home, Icons.Default.Home),
+    CHAT(R.string.tab_chat, Icons.Default.ChatBubbleOutline),
+    PROJECTS(R.string.dashboard_projects, Icons.Default.Folder),
     AGENT(R.string.tab_agent, Icons.Default.SmartToy),
     SETTINGS(R.string.tab_settings, Icons.Default.Settings),
+    COMPANION(R.string.dashboard_goals, Icons.AutoMirrored.Filled.Assignment),
+}
+internal val rootTabs = listOf(RootScreen.HOME, RootScreen.CHAT, RootScreen.PROJECTS)
+internal fun rootBack(screen: RootScreen, lastTab: RootScreen): RootScreen = when (screen) {
+    RootScreen.AGENT -> RootScreen.SETTINGS
+    RootScreen.SETTINGS, RootScreen.COMPANION -> lastTab.takeIf { it in rootTabs } ?: RootScreen.HOME
+    else -> RootScreen.HOME
 }
 private enum class WorkspaceTab(@StringRes val labelRes: Int, val icon: ImageVector) {
     CHAT(R.string.tab_chat, Icons.Default.AutoAwesome),
@@ -375,7 +386,6 @@ fun OrqenApp(viewModel: MainViewModel = viewModel(), holdStartupBrand: Boolean =
             LaunchedEffect(projectId) { forgetEditApproval = null }
         }
     }
-    var globalAssistantOpen by rememberSaveable { mutableStateOf(false) }
     var workspaceToolHandoff by remember { mutableStateOf<WorkspaceToolHandoff?>(null) }
     // Gestures and permission requests are not restored after process death.
     var dialGlobalCall by remember { mutableStateOf(false) }
@@ -450,12 +460,21 @@ fun OrqenApp(viewModel: MainViewModel = viewModel(), holdStartupBrand: Boolean =
     var assistantMcpPreset by rememberSaveable { mutableStateOf<String?>(null) }
     val assistantDestination by viewModel.assistantApp.destination.collectAsStateWithLifecycle()
     val assistantSkillReview by viewModel.assistantApp.skillReview.collectAsStateWithLifecycle()
+    val assistantProjectDeletion by viewModel.assistantProjectDeletion.collectAsStateWithLifecycle()
+    state.projects.singleOrNull { it.id == assistantProjectDeletion }?.let { project ->
+        ProjectDeleteDialog(project, viewModel::projectDeletionRepository, viewModel::authorizeGitHubRepositoryDeletion,
+            viewModel::checkGitHubRepositoryDeletion, state.githubAuthStatus, state.githubLogin, state.githubUserCode,
+            viewModel::generateNewGitHubCode, onDelete = { name, keyword, repository ->
+                viewModel.dismissAssistantProjectDeletion()
+                viewModel.deleteProject(project.id, name, keyword, repository)
+            }, onDismiss = viewModel::dismissAssistantProjectDeletion)
+    }
+
     LaunchedEffect(assistantDestination) {
         val request = assistantDestination ?: return@LaunchedEffect
         viewModel.assistantApp.takeDestination(request)
         when (request) {
             AssistantDestination.Settings -> {
-                globalAssistantOpen = false
                 showSkills = false
                 showMcpServers = false
                 viewModel.requestOpenSettings()
@@ -585,14 +604,6 @@ fun OrqenApp(viewModel: MainViewModel = viewModel(), holdStartupBrand: Boolean =
             onBack = { showSkills = false; assistantSkillQuery = "" },
             onSkillUninstalled = { name -> if (draftSkill == name) draftSkill = null },
         )
-        globalAssistantOpen -> navigationState.SaveableStateProvider("orqen-assistant") {
-            GlobalAssistantScreen(viewModel.globalAssistantHost(),
-                onClose = { globalAssistantOpen = false },
-                modelSettings = viewModel.composerModelSettings(state, com.orqen.harness.voice.GLOBAL_TEXT),
-                callModelSettings = viewModel.composerModelSettings(state, com.orqen.harness.voice.GLOBAL_CALL),
-                providerPicker = viewModel.globalAssistantProviderPicker(state),
-            )
-        }
         state.readOnlyProject != null -> ConcurrentProjectChatScreen(
             state = state,
             queuedVoiceRows = queuedVoiceChatRows(state.readOnlyProject?.id, state.readOnlyChatId, voiceQueue, queuedVoiceLabel),
@@ -752,16 +763,21 @@ fun OrqenApp(viewModel: MainViewModel = viewModel(), holdStartupBrand: Boolean =
             )
         }
         else -> navigationState.SaveableStateProvider("root") {
-            RootScreenHost(
-                state, viewModel, projectsListState,
-                onOpenSkills = { showSkills = true },
-                onOpenMcpServers = { showMcpServers = true },
-                onOpenAssistant = { call ->
-                    if (!call) globalAssistantOpen = true
-                    else if (com.orqen.harness.voice.VoiceCallState.view.value.globalCallOnly() != null) revealGlobalCall++
-                    else dialGlobalCall = true
-                },
-            )
+            // Blue is the dashboard's default only. Keep a user's explicit palette and
+            // the existing Android/game/web workspace appearance intact.
+            com.orqen.harness.ui.theme.OrqenTheme(
+                state.themeMode, state.accentPalette ?: com.orqen.harness.ui.theme.AccentPalette(0x2A6FD6, 0x4FA3E3),
+            ) {
+                RootScreenHost(
+                    state, viewModel, projectsListState,
+                    onOpenSkills = { showSkills = true },
+                    onOpenMcpServers = { showMcpServers = true },
+                    onOpenGlobalCall = {
+                        if (com.orqen.harness.voice.VoiceCallState.view.value.globalCallOnly() != null) revealGlobalCall++
+                        else dialGlobalCall = true
+                    },
+                )
+            }
         }
     }
         }
@@ -777,6 +793,9 @@ fun OrqenApp(viewModel: MainViewModel = viewModel(), holdStartupBrand: Boolean =
         modelSettings = viewModel.composerModelSettings(state, com.orqen.harness.voice.GLOBAL_CALL),
         providerPicker = viewModel.globalAssistantProviderPicker(state))
     liveGlobalCall?.let { AssistantReviewDialog(com.orqen.harness.voice.GLOBAL_CALL, it.id) }
+    // Same typed review owner on every root/workspace destination; no duplicate dialog
+    // when the Home and Chat composers are composed/disposed.
+    AssistantReviewDialog(com.orqen.harness.voice.GLOBAL_TEXT, GlobalAssistantConversation.TURN_ID)
     // Repository setup can belong to the visible secondary project or to the explicit
     // project chosen in Settings. The title, button and local Git operation share that owner.
     state.repositoryDialogProject()?.let { project ->
@@ -2828,16 +2847,38 @@ private fun RootScreenHost(
     projectsListState: LazyListState,
     onOpenSkills: () -> Unit,
     onOpenMcpServers: () -> Unit,
-    onOpenAssistant: (Boolean) -> Unit,
+    onOpenGlobalCall: () -> Unit,
 ) {
-    var screen by rememberSaveable { mutableStateOf(RootScreen.PROJECTS) }
+    var screen by rememberSaveable { mutableStateOf(RootScreen.HOME) }
+    var lastTab by rememberSaveable { mutableStateOf(RootScreen.HOME) }
+    fun navigate(destination: RootScreen) {
+        if (destination in rootTabs) lastTab = destination
+        else if (screen in rootTabs) lastTab = screen
+        screen = destination
+    }
+    fun back() { navigate(rootBack(screen, lastTab)) }
+    BackHandler(enabled = screen != RootScreen.HOME, onBack = ::back)
     var showQuickTerminal by rememberSaveable { mutableStateOf(false) }
     var showMainBrowser by rememberSaveable { mutableStateOf(false) }
     val settingsState = rememberSaveableStateHolder()
+    val destinationState = rememberSaveableStateHolder()
+    var settingsRequestHandled by rememberSaveable { mutableIntStateOf(0) }
 
-    // Open app-level preferences for explicit app-level navigation requests.
+    // Consume each explicit Settings request once, even after returning from a workspace.
     LaunchedEffect(state.settingsOpenRequest) {
-        if (state.settingsOpenRequest > 0) screen = RootScreen.SETTINGS
+        if (state.settingsOpenRequest > 0 && state.settingsOpenRequest != settingsRequestHandled) {
+            settingsRequestHandled = state.settingsOpenRequest
+            navigate(RootScreen.SETTINGS)
+        }
+    }
+    LaunchedEffect(state.pendingZipProjectType?.id) {
+        if (state.pendingZipProjectType != null) navigate(RootScreen.PROJECTS)
+    }
+    if (screen == RootScreen.COMPANION) {
+        destinationState.SaveableStateProvider("companion") {
+            CompanionScreen(viewModel.globalAssistantHost(), onBack = ::back)
+        }
+        return
     }
 
     if (showMainBrowser) {
@@ -2869,7 +2910,6 @@ private fun RootScreenHost(
     if (state.showWhatsNew) {
         WhatsNewDialog(onDismiss = viewModel::dismissWhatsNew)
     }
-    val keyboardVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     val terminalLines by viewModel.terminalLines.collectAsStateWithLifecycle()
     val isTerminalRunning by viewModel.isTerminalRunning.collectAsStateWithLifecycle()
     val terminalLiveOutput by viewModel.terminalLiveOutput.collectAsStateWithLifecycle()
@@ -2878,29 +2918,54 @@ private fun RootScreenHost(
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
-            if (!keyboardVisible) NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
-                RootScreen.entries.forEach { tab ->
-                    NavigationBarItem(
-                        selected = screen == tab,
-                        onClick = { screen = tab },
-                        icon = {
-                            BadgedBox(
-                                badge = { if (tab == RootScreen.SETTINGS && !state.backupFeatureSeen) Badge() },
-                            ) { Icon(tab.icon, contentDescription = stringResource(tab.labelRes)) }
-                        },
-                        label = { Text(stringResource(tab.labelRes), fontSize = 11.sp) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = MaterialTheme.colorScheme.primary,
-                            selectedTextColor = MaterialTheme.colorScheme.primary,
-                            indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
-                        ),
-                    )
+            ImeOccludedBottomBar {
+                NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+                    rootTabs.forEach { tab ->
+                        NavigationBarItem(
+                            selected = screen == tab,
+                            onClick = { navigate(tab) },
+                            modifier = Modifier.testTag("root-tab-${tab.name.lowercase()}"),
+                            icon = { Icon(tab.icon, contentDescription = stringResource(tab.labelRes)) },
+                            label = { Text(stringResource(tab.labelRes), fontSize = 11.sp) },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = MaterialTheme.colorScheme.primary,
+                                selectedTextColor = MaterialTheme.colorScheme.primary,
+                                indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
+                            ),
+                        )
+                    }
                 }
             }
         },
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding)) {
+        Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
+            destinationState.SaveableStateProvider(screen.name) {
             when (screen) {
+                RootScreen.HOME -> CompanionDashboard(
+                    state, viewModel,
+                    onCompanion = { navigate(RootScreen.COMPANION) },
+                    onSettings = { navigate(RootScreen.SETTINGS) },
+                    onChat = { navigate(RootScreen.CHAT) },
+                    onProjects = { navigate(RootScreen.PROJECTS) },
+                    onCall = onOpenGlobalCall,
+                    onOpenProject = viewModel::openProject,
+                    workspaceTools = {
+                        WorkspaceToolsMenu(
+                            onOpenAssistant = { call -> if (call) onOpenGlobalCall() else navigate(RootScreen.CHAT) },
+                            onOpenBrowser = { showMainBrowser = true },
+                            onOpenTerminal = { showQuickTerminal = true },
+                        )
+                    },
+                )
+                RootScreen.CHAT -> GlobalAssistantScreen(
+                    viewModel.globalAssistantConversation,
+                    onCompanion = { navigate(RootScreen.COMPANION) },
+                    onSettings = { navigate(RootScreen.SETTINGS) },
+                    onCall = onOpenGlobalCall,
+                    modelSettings = viewModel.composerModelSettings(state, com.orqen.harness.voice.GLOBAL_TEXT),
+                    providerPicker = viewModel.globalAssistantProviderPicker(state),
+                )
+                RootScreen.COMPANION -> Unit // Rendered above as a full-screen goal center.
                 RootScreen.PROJECTS -> ProjectsScreen(
                     state = state,
                     queuePhases = viewModel.workspaceQueuePhases(),
@@ -2926,7 +2991,7 @@ private fun RootScreenHost(
                     onFindDeletionRepository = viewModel::projectDeletionRepository,
                     onAuthorizeRepositoryDeletion = viewModel::authorizeGitHubRepositoryDeletion,
                     onCheckRepositoryDeletion = viewModel::checkGitHubRepositoryDeletion,
-                    onSettings = { screen = RootScreen.SETTINGS },
+                    onSettings = { navigate(RootScreen.SETTINGS) },
                     onPing = viewModel::pingApi,
                     onToggleTheme = viewModel::toggleTheme,
                     onInstallUpdate = viewModel::installAppUpdate,
@@ -2936,7 +3001,7 @@ private fun RootScreenHost(
                     onCancelCloudBuild = viewModel::cancelCloudBuild,
                     workspaceTools = {
                         WorkspaceToolsMenu(
-                            onOpenAssistant = onOpenAssistant,
+                            onOpenAssistant = { call -> if (call) onOpenGlobalCall() else navigate(RootScreen.CHAT) },
                             onOpenBrowser = { showMainBrowser = true },
                             onOpenTerminal = { showQuickTerminal = true },
                         )
@@ -2982,7 +3047,7 @@ private fun RootScreenHost(
                     intelligenceSnapshot = viewModel::intelligenceSnapshot,
                     onSetIntelligenceConfig = viewModel::setIntelligenceConfig,
                     onResetIntelligenceMetrics = viewModel::resetIntelligenceMetrics,
-                    onOpenProviders = { screen = RootScreen.AGENT },
+                    onOpenProviders = { navigate(RootScreen.AGENT) },
                     onSetTelemetryDisplayConfig = viewModel::setTelemetryDisplayConfig,
                     showBackupDot = !state.backupFeatureSeen,
                     onBackupOpened = viewModel::markBackupFeatureSeen,
@@ -3047,6 +3112,7 @@ private fun RootScreenHost(
                     requestedSectionId = state.settingsOpenRequest,
                 ) }
             }
+            }
         }
     }
     if (showQuickTerminal) {
@@ -3082,7 +3148,7 @@ private fun QuickTerminalSheet(
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val density = LocalDensity.current
         val maxHeightPx = with(density) { maxHeight.toPx() }
-        val keyboardVisible = WindowInsets.ime.getBottom(density) > 0
+        val keyboardVisible by rememberImeVisible()
         LaunchedEffect(keyboardVisible) {
             if (keyboardVisible) sheetFraction = 0.85f
         }
@@ -4191,6 +4257,7 @@ private fun ProjectsScreen(
                         onAddGitHubAccount()
                     }, onSwitch = onSwitchGitHubAccount, iconOnly = true)
                     workspaceTools()
+                    IconButton(onClick = onSettings) { Icon(Icons.Default.Settings, stringResource(R.string.tab_settings)) }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
@@ -4203,7 +4270,7 @@ private fun ProjectsScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
-                Text(stringResource(R.string.workspace_home_title), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.dashboard_projects_title), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
                 Text(stringResource(R.string.projects_hero_desc), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(16.dp))
                 val isImportExpanded = importExpanded || state.projectImporting || state.gitCloneRunning
@@ -4869,7 +4936,7 @@ private fun openRuntimeNoticeSettings(context: android.content.Context, block: R
     }
 }
 
-private fun projectWorkLabel(status: ProjectWorkBadge): Int = when (status) {
+internal fun projectWorkLabel(status: ProjectWorkBadge): Int = when (status) {
     ProjectWorkBadge.WORKING -> R.string.ws_project_work_active
     ProjectWorkBadge.EDITING -> R.string.ws_project_work_editing
     ProjectWorkBadge.BUILDING -> R.string.an_android_build
@@ -4953,7 +5020,7 @@ private fun ProjectWorkElapsed(startedAt: Long) {
         style = MaterialTheme.typography.labelSmall, fontFamily = FontFamily.Monospace, maxLines = 1)
 }
 
-private fun projectCategoryLabel(type: ProjectType): Int = when (type) {
+internal fun projectCategoryLabel(type: ProjectType): Int = when (type) {
     ProjectType.GAME -> R.string.project_type_game
     ProjectType.WEBSITE -> R.string.project_type_website
     ProjectType.ANDROID -> R.string.project_type_android
@@ -5096,41 +5163,43 @@ private fun ProjectCard(
 
 @Composable
 private fun ProjectWorkspaceNavigation(
-    selectedTab: WorkspaceTab, running: Boolean, keyboardVisible: Boolean, onSelect: (WorkspaceTab) -> Unit,
+    selectedTab: WorkspaceTab, running: Boolean, onSelect: (WorkspaceTab) -> Unit,
 ) {
-    if (!keyboardVisible) Surface(
-        color = MaterialTheme.colorScheme.surface,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(Modifier.navigationBarsPadding()) {
-            HorizontalDivider()
-            Row(Modifier.fillMaxWidth().selectableGroup()) {
-                listOf(WorkspaceTab.CHAT, WorkspaceTab.FILES, WorkspaceTab.CHANGES).forEach { tab ->
-                    val selected = selectedTab == tab
-                    val tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                    Row(
-                        Modifier.weight(1f).heightIn(min = 54.dp)
-                            .selectable(selected = selected, role = Role.Tab, onClick = {
-                                onSelect(tab)
-                            }).padding(horizontal = 6.dp, vertical = 7.dp),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        if (tab == WorkspaceTab.CHANGES && running) {
-                            BadgedBox(badge = {
-                                Badge()
-                            }) {
+    ImeOccludedBottomBar {
+        Surface(
+            color = MaterialTheme.colorScheme.surface,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(Modifier.navigationBarsPadding()) {
+                HorizontalDivider()
+                Row(Modifier.fillMaxWidth().selectableGroup()) {
+                    listOf(WorkspaceTab.CHAT, WorkspaceTab.FILES, WorkspaceTab.CHANGES).forEach { tab ->
+                        val selected = selectedTab == tab
+                        val tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                        Row(
+                            Modifier.weight(1f).heightIn(min = 54.dp)
+                                .selectable(selected = selected, role = Role.Tab, onClick = {
+                                    onSelect(tab)
+                                }).padding(horizontal = 6.dp, vertical = 7.dp),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            if (tab == WorkspaceTab.CHANGES && running) {
+                                BadgedBox(badge = {
+                                    Badge()
+                                }) {
+                                    Icon(tab.icon, null, Modifier.size(19.dp), tint = tint)
+                                }
+                            } else {
                                 Icon(tab.icon, null, Modifier.size(19.dp), tint = tint)
                             }
-                        } else {
-                            Icon(tab.icon, null, Modifier.size(19.dp), tint = tint)
+                            Spacer(Modifier.width(9.dp))
+                            Text(
+                                stringResource(tab.labelRes),
+                                color = tint, style = MaterialTheme.typography.labelMedium,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            )
                         }
-                        Spacer(Modifier.width(9.dp))
-                        Text(
-                            stringResource(tab.labelRes),
-                            color = tint, style = MaterialTheme.typography.labelMedium,
-                            maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        )
                     }
                 }
             }
@@ -5285,7 +5354,6 @@ private fun ConcurrentProjectChatScreen(
 
     val scopedStatus = concurrentWorkspaceStatus(project, activeChat?.id, messages, parallelChat, permissionMode,
         stringResource(R.string.ws_project_work_active), stringResource(R.string.vm_waiting_approval))
-    val keyboardVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     val root by produceState<java.io.File?>(null, project.id, project.rootPath) { value = browserRoot(project.id) }
     val topAction by produceState(
         projectTopBarAction(project, androidDetected = false, godotDetected = false, webDetected = false),
@@ -5398,14 +5466,14 @@ private fun ConcurrentProjectChatScreen(
             )
         },
         bottomBar = {
-            ProjectWorkspaceNavigation(tab, parallel?.running == true, keyboardVisible) {
+            ProjectWorkspaceNavigation(tab, parallel?.running == true) {
                 if (it == WorkspaceTab.CHANGES) changedList = false
                 if (it == WorkspaceTab.FILES) previewFromChanges = null
                 tab = it
             }
         },
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)) {
+        Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
             if (tab == WorkspaceTab.FILES) {
                 key(project.id) {
                     ConcurrentWorkspaceFiles(
@@ -5795,7 +5863,6 @@ private fun WorkspaceScreen(
     val webEngine = remember(context) { com.orqen.harness.browser.UniversalBrowserEngine.getInstance(context) }
     val browserAgentProjects by webEngine.projectBrowserActivity.collectAsStateWithLifecycle()
     val thisBrowserIsActive = state.activeProject?.id?.let(browserAgentProjects::containsKey) == true
-    val keyboardVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     var pendingAndroidAction by remember {
         mutableStateOf<Pair<com.orqen.harness.workflow.WorkspaceWorkflowBinding, AndroidAction>?>(null)
     }
@@ -6246,14 +6313,14 @@ private fun WorkspaceScreen(
             )
         },
         bottomBar = {
-            ProjectWorkspaceNavigation(selectedTab, state.isRunning, keyboardVisible) { tab ->
+            ProjectWorkspaceNavigation(selectedTab, state.isRunning) { tab ->
                 selectedTab = tab
                 if (tab == WorkspaceTab.CHANGES) statusShowsChanges = false
                 if (tab == WorkspaceTab.FILES) onRefreshFiles()
             }
         },
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding)) {
+        Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
             when (selectedTab) {
                 WorkspaceTab.CHAT -> ChatTab(
                     state.messages,
@@ -8711,10 +8778,15 @@ private fun ChatTab(
         else ProjectIdeaPicker.forMessage(request.id, request.text, answer.id)
     }
     // Persist what was typed, coalesced: a write per keystroke would hammer the disk.
-    LaunchedEffect(prompt, draftKey) {
-        if (prompt == draft) return@LaunchedEffect
-        delay(300)
-        onDraftChange(prompt)
+    val currentSavedDraft by androidx.compose.runtime.rememberUpdatedState(draft)
+    val persistDraft by androidx.compose.runtime.rememberUpdatedState(onDraftChange)
+    LaunchedEffect(draftKey) {
+        androidx.compose.runtime.snapshotFlow { prompt }.collectLatest { text ->
+            if (text != currentSavedDraft) {
+                delay(300)
+                persistDraft(text)
+            }
+        }
     }
     var showCloudLogs by rememberSaveable { mutableStateOf(false) }
     val chatScope = rememberCoroutineScope()

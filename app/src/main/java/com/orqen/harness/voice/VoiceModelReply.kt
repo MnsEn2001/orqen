@@ -1,5 +1,7 @@
 package com.orqen.harness.voice
 
+import com.orqen.harness.companion.CompanionTools
+
 import com.orqen.harness.data.ApiKeyVault
 import com.orqen.harness.model.connectionLabel
 import com.orqen.harness.data.forProvider
@@ -15,10 +17,13 @@ internal fun assistantToolNeedsApproval(
     access: VoiceAgentAccess, tool: AssistantTool, args: JSONObject, untrustedData: Boolean,
     scope: AssistantExecutionScope? = null,
     fullEvidenceGrant: Boolean = false,
+    explicitMaximum: Boolean = false,
 ): Boolean {
     // The caller rechecks the live capture (including recipient) and current access
     // before executing and before sending results. These are bounded same-chat
     // reads, not permission to forward source, other chats, or run a later write.
+    if (explicitMaximum && access == VoiceAgentAccess.FULL && scope != null &&
+        AssistantCatalog.find(tool.name) == tool && tool.validate(args) && scope.authorizes(tool.name, args)) return false
     val sameChatGrant = access == VoiceAgentAccess.FULL &&
         tool.name in setOf("project_read_history", "project_tool_diagnostics") && tool.risk == AssistantRisk.PRIVATE_READ &&
         tool.validate(args) && scope?.scope == AssistantScope.PROJECT_ASSISTANT && scope.workspace != null &&
@@ -128,9 +133,24 @@ internal suspend fun runAssistantTurn(
     fun message(role: String, content: String) = org.json.JSONObject().put("role", role).put("content", content)
     val language = if (thai) "Reply in natural Thai." else "Use the user's language."
     messages.put(message("system", language + " " + ASSISTANT_SYSTEM_PREFIX +
-        if (call.owner != GLOBAL_TEXT) " " + ASSISTANT_SPOKEN_STYLE else ""))
+        (if (explicitMaximum) " Explicit maximum access is active for registered tools; whole-project deletion requires the owner UI; use project_request_deletion only when the user requests deletion. Use project_write_file and project_edit_file for direct work with your own model, project_start_task for delegation, and project_watch_task for monitoring. Coordinate collaborators sequentially in the same workspace; never claim a file edit was a successful build. " else "") +
+        (if (call.owner != GLOBAL_TEXT) " " + ASSISTANT_SPOKEN_STYLE else "") +
+        (if (boundary.scope == AssistantScope.GLOBAL_ASSISTANT)
+            " For a user-requested future goal, use the Companion scheduling tools. Distinguish saved, queued, admitted and verified. For recurring work specify a finite count and confirm the exact task. Never imply a reminder or task exists unless a local receipt confirms it. " else "")))
     val budgeted = assistantHistory(history, historyBudget)
     if (budgeted.length() > 0) messages.put(message("user", "Prior turns, context only:\n" + budgeted))
+    // Only explicitly AI-enabled local global memories, bounded to the relevant query.
+    // No project-scoped note is sent to the Global provider and no memory grants tool authority.
+    if (boundary.scope == AssistantScope.GLOBAL_ASSISTANT) {
+        val recall = withContext(Dispatchers.IO) { runCatching {
+            val store = com.orqen.harness.data.CentralMemoryStore(
+                java.io.File(context.noBackupFilesDir, "central-memory/notes.json"))
+            com.orqen.harness.data.CentralMemoryRecall.providerContext(
+                com.orqen.harness.data.CentralMemoryRecall.eligible(store.list(), GLOBAL_TEXT.projectId, text, automatic = false))
+        }.getOrNull() }
+        if (!current()) return ""
+        if (recall != null) messages.put(message("user", recall))
+    }
     val projectId = target.owner.projectId.takeUnless { target.owner in setOf(GLOBAL_TEXT, GLOBAL_CALL) || access == VoiceAgentAccess.CONVERSATION }
     val memoryKey = AssistantReceiptMemory.Key(call.id, boundary.owner, boundary.providerIdentity, access)
     val evidence = if (access == VoiceAgentAccess.CONVERSATION) null
@@ -142,7 +162,7 @@ internal suspend fun runAssistantTurn(
         boundary.workspace?.let { pin -> withContext(Dispatchers.IO) {
             ProjectMcpSession.open(context, boundary.owner.projectId, pin.root, target.agent)
         } } else null
-    val schema = AssistantCatalog.schema(access, boundary, projectMcp = projectMcp != null)
+    val schema = AssistantCatalog.schema(access, boundary, projectMcp = projectMcp != null, explicitMaximum = explicitMaximum)
     val session = "assistant-" + call.id
     val keyScope = when {
         call.owner == GLOBAL_TEXT -> "assistant/text"
@@ -151,8 +171,8 @@ internal suspend fun runAssistantTurn(
     }
     val api = ProviderApiClient(context)
     val turnId = java.util.UUID.randomUUID().toString()
-    val plan = AssistantExecutionBudget.choose(text.length, history.size, limits.effectiveWindowTokens, schema.length() != 0)
-    val workBudget = AssistantTurnBudget(plan.toolCalls, plan.changes)
+    val plan = AssistantExecutionBudget.choose(text.length, history.size, limits.effectiveWindowTokens, schema.length() != 0, explicitMaximum)
+    val workBudget = AssistantTurnBudget(plan.toolCalls, plan.changes, explicitMaximum)
     var processed = 0L
     val bounded = say("ถึงขอบเขตการทำงานของคำขอนี้แล้วค่ะ ยังไม่ถือว่างานที่เหลือเสร็จ",
         "This turn reached its execution limit. Remaining work is not verified complete.")
@@ -214,13 +234,15 @@ internal suspend fun runAssistantTurn(
                     val tool = AssistantCatalog.find(function?.optString("name").orEmpty())
                     val raw = function?.opt("arguments") as? String
                     val args = raw?.takeIf { it.length <= 8_000 && !assistantHasSecretText(it) }
-                        ?.let { runCatching { org.json.JSONObject(it) }.getOrNull() }
+                        ?.let { runCatching { com.orqen.harness.companion.CompanionArguments.normalize(tool?.name, org.json.JSONObject(it)) }.getOrNull() }
                     val eventId = "${exchange + 1}-${i + 1}-${java.util.UUID.randomUUID()}"
                     fun activity(status: String) {
                         if (tool != null) VoiceCallHistory.recordActivity(context, call, eventId, tool.name, status, turnId)
                     }
                     fun permitted() = current() && tool != null && args != null && boundary.authorizes(tool.name, args) &&
-                        AssistantCatalog.permitted(access, tool.risk) && currentAccess() == access
+                        AssistantCatalog.permitted(access, tool.risk) && currentAccess() == access &&
+                        (!explicitMaximum || maximumSelected()) && evidenceStillAuthorized() &&
+                        (tool.name !in AssistantDirectProjectTools.names || explicitMaximum && maximumSelected())
                     fun allowed() = permitted() && projectChoices(tool, args).isEmpty()
                     val choices = if (permitted()) projectChoices(tool, args) else emptyList()
                     val result = if (tool == null || args == null || !permitted() || !tool.validate(args))
@@ -251,7 +273,19 @@ internal suspend fun runAssistantTurn(
                                 } else null
                                 val settingMutation = tool.risk.isWrite() && tool.name.startsWith("settings_")
                                 val boundSettings = if (settingMutation) AssistantSettings.authorizationBinding(host, tool.name, args) else null
+                                val companionGoal = if (!projectScope && CompanionTools.isSchedule(tool.name))
+                                    CompanionTools.proposal(host, tool.name, args) else null
+                                val companionCancel = if (!projectScope && tool.name == "companion_cancel_goal")
+                                    CompanionTools.bindCancel(context, args.optString("goal_id")) else null
+                                val companionMemory = if (!projectScope && tool.name == "companion_remember")
+                                    CompanionTools.memoryProposal(args) else null
                                 val details = when {
+                                    CompanionTools.isSchedule(tool.name) -> companionGoal?.let { CompanionTools.review(host, it) }
+                                    tool.name == "companion_remember" -> companionMemory?.let { "${it.title}\n${it.details}\nAllow AI recall in future Global chat and calls?" }
+                                    tool.name == "companion_list_goals" -> "Share bounded goal titles and statuses with the selected provider?"
+                                    tool.name == "companion_cancel_goal" -> companionCancel?.let {
+                                        "${it.title}\n${it.phase.name}\nCancel waiting work or stop future repetitions only. Current running work is not stopped."
+                                    }
                                     settingMutation -> boundSettings?.let { AssistantSettings.reviewDetails(context, host, tool.name, args, it) }
                                     args.has("project_id") && project == null -> null
                                     tool.name == "project_start_task" -> "${project?.name} · ${args.optString("chat_id")}\n${args.optString("instruction")}"
@@ -284,7 +318,7 @@ internal suspend fun runAssistantTurn(
                                 fun evidenceAuthorized() = evidenceId == null ||
                                     (evidencePin != null && maximumSelected() && evidenceBinding(evidenceId) == evidencePin)
                                 val needsReview = assistantToolNeedsApproval(state, tool, args, untrustedData, boundary,
-                                    fullEvidenceGrant = evidencePin != null)
+                                    fullEvidenceGrant = evidencePin != null, explicitMaximum = explicitMaximum && maximumSelected())
                                 val rejection = when {
                                     details == null -> if (settingMutation)
                                         "The setting or proposed value is unavailable, invalid, or no longer reversible. No setting was changed."
@@ -294,6 +328,8 @@ internal suspend fun runAssistantTurn(
                                         soundsLikeContinuation(args.optString("instruction")) ->
                                         say("งานค้างต้องทำต่อจากแชทเดิม ไม่เปิดงานใหม่แทนค่ะ พูดว่า ‘ทำงานต่อจากที่ค้างไว้’ ในสายของแชทนั้นได้เลย",
                                             "Use the original chat to resume the saved task instead of starting a new one. In that call, say ‘resume the previous task’.")
+                                    explicitMaximum && mcpCall != null && !McpAutomationGuard.allows(mcpCall) ->
+                                        "This external tool can delete a project or run opaque commands. It cannot run automatically."
                                     !evidenceAuthorized() -> "The exact workspace, chat, or permission changed. No evidence was shared."
                                     needsReview && !run {
                                         activity("approval")
@@ -306,7 +342,18 @@ internal suspend fun runAssistantTurn(
                                 }
                                 if (rejection != null) AssistantResult("rejected", rejection)
                                 else runAssistantTool(tool, args, { allowed() && evidenceAuthorized() }) {
-                                    if (tool.name == "project_start_task") {
+                                    if (CompanionTools.isSchedule(tool.name)) {
+                                        companionGoal?.let { CompanionTools.commit(context, host, it) }
+                                            ?: AssistantResult("rejected", "No reviewed schedule.")
+                                    } else if (tool.name == "companion_remember") {
+                                        companionMemory?.let { withContext(Dispatchers.IO) { CompanionTools.remember(context, it) } }
+                                            ?: AssistantResult("rejected", "No reviewed memory.")
+                                    } else if (tool.name == "companion_list_goals") {
+                                        CompanionTools.list(context)
+                                    } else if (tool.name == "companion_cancel_goal") {
+                                        companionCancel?.let { CompanionTools.cancel(context, host, it) }
+                                            ?: AssistantResult("rejected", "No exact reviewed goal.")
+                                    } else if (tool.name == "project_start_task") {
                                         val instruction = args.getString("instruction")
                                         val dispatch = if (boundary.scope == AssistantScope.PROJECT_ASSISTANT)
                                             boundary.owner to host.dispatchScopedProject(boundary, instruction)
@@ -338,8 +385,8 @@ internal suspend fun runAssistantTurn(
                                     } else if (tool.name == AssistantMcpInvocation.tool.name) {
                                         when {
                                             mcpCall == null -> AssistantResult("rejected", "No approved MCP call was bound.")
-                                            !projectScope -> AssistantMcpInvocation.invoke(context, mcpCall)
-                                            projectMcp != null && projectMcp.reserve(mcpCall) -> projectMcp.invoke(mcpCall)
+                                            !projectScope -> AssistantMcpInvocation.invoke(context, mcpCall) { currentAccess() == access && (!explicitMaximum || maximumSelected()) }
+                                            projectMcp != null && projectMcp.reserve(mcpCall) -> projectMcp.invoke(mcpCall) { !explicitMaximum || projectMcp.maximumSelected() }
                                             else -> AssistantResult("rejected", "Project MCP call already attempted or unavailable. Do not retry automatically.")
                                         }
                                     } else if (tool.name == ProjectMcpSession.catalog.name) {
@@ -395,6 +442,10 @@ internal suspend fun runAssistantTurn(
                             "accepted" -> receipts += say("ระบบรับคำขอทำงานต่อแล้วค่ะ", "The resume request was accepted.")
                         }
                     }
+                    if (tool != null && CompanionTools.isSchedule(tool.name) && result.status == "succeeded")
+                        receipts += say("บันทึกเป้าหมายแล้วค่ะ ยังไม่ได้เริ่มทำงาน", "Goal saved; execution has not started.")
+                    if (tool?.name == "companion_remember" && result.status == "succeeded")
+                        receipts += say("บันทึกความจำที่ยืนยันแล้วค่ะ", "The reviewed memory was saved.")
                     if (tool?.name?.startsWith("settings_") != true && tool?.name != "device_info" &&
                         result.status in setOf("observed", "succeeded")) untrustedData = true
                     if (tool?.risk != null && tool.risk.isWrite() && result.status != "succeeded") {

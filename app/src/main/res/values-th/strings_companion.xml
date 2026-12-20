@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="companion_notification_channel">ผู้ช่วย Orqen</string>
+    <string name="companion_due_project">ถึงเวลางานโปรเจกต์แล้ว เปิด Orqen เพื่อตรวจสอบหรือทำงานต่อ</string>
+    <string name="companion_outcome">สถานะเป้าหมายเปลี่ยนแล้ว เปิดผู้ช่วยเพื่อตรวจสอบผลจริง</string>
+</resources>

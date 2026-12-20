@@ -1,5 +1,7 @@
 package com.orqen.harness.ui
 
+import com.orqen.harness.companion.*
+
 import com.orqen.harness.workflow.android.ApkWorkflowAction
 import com.orqen.harness.network.CustomGatewayProbe
 import com.orqen.harness.network.GatewayProblem
@@ -840,6 +842,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private var streamFlushJob: Job? = null
     /** Coalesces composer-draft writes so typing does not hit the disk on every keystroke. */
     private var draftWriteJob: Job? = null
+    private val draftDisk = Dispatchers.IO.limitedParallelism(1)
     private var streamingSessionId: String? = null
     private fun activeRuntime(): com.orqen.harness.runtime.RuntimeBridge = _state.value.let {
         agentRegistry.require(projectAgentKind(it, it.activeProject?.id)).runtime
@@ -5757,8 +5760,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     internal fun loadParallelDraft(projectId: String, chatId: String) = preferences.loadChatDraft(projectId, chatId)
     internal fun saveParallelDraft(projectId: String, chatId: String, draft: String) {
-        if (state.value.readOnlyProject?.id == projectId && state.value.readOnlyChatId == chatId)
-            preferences.saveChatDraft(projectId, chatId, draft)
+        if (state.value.readOnlyProject?.id == projectId && state.value.readOnlyChatId == chatId) {
+            // The composer has already coalesced edits. Serialize writes off the UI thread.
+            viewModelScope.launch(draftDisk) { preferences.saveChatDraft(projectId, chatId, draft) }
+        }
     }
 
     private fun parallelComposerProfile(current: AppUiState, projectId: String, chatId: String?): ProviderProfile? {
@@ -9748,7 +9753,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (_state.value.chatDraft == text) return
         _state.update { it.copy(chatDraft = text) }
         draftWriteJob?.cancel()
-        draftWriteJob = viewModelScope.launch(Dispatchers.IO) {
+        draftWriteJob = viewModelScope.launch(draftDisk) {
             delay(DRAFT_WRITE_DEBOUNCE_MS)
             preferences.saveChatDraft(project.id, chatId, text)
         }
@@ -9761,7 +9766,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _state.update { it.copy(chatDraft = "") }
         if (project == null || chatId == null) return
         draftWriteJob?.cancel()
-        draftWriteJob = viewModelScope.launch(Dispatchers.IO) {
+        draftWriteJob = viewModelScope.launch(draftDisk) {
             preferences.saveChatDraft(project.id, chatId, "")
         }
     }
@@ -10998,6 +11003,42 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             File(getApplication<Application>().noBackupFilesDir, "global-voice/ledger.json")))
     }
 
+    private val companionStore by lazy { CompanionStore.get(getApplication<Application>()) }
+    private val companionDispatcher by lazy { CompanionDispatcher(companionStore, voiceProjectRoute) { goal ->
+        CompanionScheduler.notifyOutcome(getApplication<Application>(), goal)
+    } }
+
+    private fun companionTargetBinding(projectId: String, chatId: String): Pair<CompanionTarget, com.orqen.harness.voice.GlobalVoiceRoutePin>? {
+        val current = state.value
+        val app = getApplication<Application>()
+        if (!current.onboardingComplete || current.startupError != null || current.deletingProjectId == projectId ||
+            !hasProjectProvider(projectId) || providerSetupBlocked(current, projectId)) return null
+        val access = com.orqen.harness.voice.VoiceAgentAccess.read(app)
+        if (access !in setOf(com.orqen.harness.voice.VoiceAgentAccess.ASK,
+                com.orqen.harness.voice.VoiceAgentAccess.TRUSTED, com.orqen.harness.voice.VoiceAgentAccess.FULL)) return null
+        val project = current.projects.singleOrNull { it.id == projectId } ?: return null
+        val chats = if (current.activeProject?.id == projectId) current.projectChats else preferences.loadProjectChats(projectId)
+        if (chats.none { it.id == chatId && it.mode == ProjectChatMode.WORK }) return null
+        val agent = projectAgentKind(current, projectId)
+        val profile = chatModelProfile(current, projectId, chatId)
+        val pin = com.orqen.harness.voice.GlobalVoiceRoutePin.capture(profile, agent, projectWorkspaceRoot(project)) ?: return null
+        if (pin.resolved(queueProviderOptions(projectId)) == null || parallelRunKey(profile).isBlank()) return null
+        val workspace = voiceProjectRoute.projectEvidenceBinding(projectId, chatId) ?: return null
+        val grant = com.orqen.harness.voice.voiceQueueDigest(listOf(projectId, chatId, pin.selection, pin.model,
+            pin.route, pin.workspace, workspace.fingerprint, access.name, globalVoicePermissionPin(projectId)).joinToString("\u0000"))
+        return CompanionTarget(projectId, chatId, "${profile.connectionLabel} / ${profile.model}", grant) to pin
+    }
+
+    private fun companionQueueAuthorized(work: com.orqen.harness.voice.GlobalVoiceWork): Boolean {
+        if (work.companionGrant.isBlank()) return true
+        val goal = companionStore.goals.value.singleOrNull {
+            it.queueId == work.id && it.routeGrant == work.companionGrant && it.projectId == work.projectId &&
+                it.chatId == work.chatId && it.instruction == work.intent &&
+                it.phase in setOf(GoalPhase.CLAIMING, GoalPhase.QUEUED, GoalPhase.RUNNING)
+        } ?: return false
+        return companionStore.readable && companionTargetBinding(goal.projectId, goal.chatId)?.first?.grant == goal.routeGrant
+    }
+
     /** Only a pre-approved intent from the exact destination may be admitted. */
     private fun globalVoiceQueueCanUse(project: Project, current: AppUiState): Boolean =
         current.deletingProjectId == null && !ParallelProjectWork.busy() && swarmJob?.isActive != true &&
@@ -11060,7 +11101,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         for (work in globalVoiceCoordinator.waiting()) {
             fun review() = globalVoiceCoordinator.transition(work.id,
                 com.orqen.harness.voice.GlobalQueuePhase.QUEUED, com.orqen.harness.voice.GlobalQueuePhase.REVIEW)
-            if (System.currentTimeMillis() - work.queuedAt !in 0L..86_400_000L || work.access != access.name ||
+            if (!companionQueueAuthorized(work) || System.currentTimeMillis() - work.queuedAt !in 0L..86_400_000L || work.access != access.name ||
                 access == com.orqen.harness.voice.VoiceAgentAccess.CONVERSATION ||
                 access == com.orqen.harness.voice.VoiceAgentAccess.READ_ONLY) { review(); continue }
             val project = current.projects.singleOrNull { it.id == work.projectId }
@@ -11084,7 +11125,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     profile, key, work.intent, restrictedVoice = true,
                     workspaceStillBound = {
                         val latest = state.value
-                        latest.deletingProjectId != project.id &&
+                        companionQueueAuthorized(work) && latest.deletingProjectId != project.id &&
                             latest.projects.singleOrNull { it.id == project.id }?.let { currentProject ->
                                 globalVoiceCoordinator.pin(project.id, chat.id) == work.pin &&
                                     work.permissionPin == globalVoicePermissionPin(project.id) &&
@@ -11105,6 +11146,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             if (run != null) break
         }
     }
+
+    private val _assistantProjectDeletion = MutableStateFlow<String?>(null)
+    internal val assistantProjectDeletion = _assistantProjectDeletion.asStateFlow()
+    internal fun dismissAssistantProjectDeletion() { _assistantProjectDeletion.value = null }
 
     private val voiceProjectRoute = object : VoiceProjectRoute {
         override fun setting(key: String): String? = when (key) {
@@ -11199,6 +11244,85 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
             val after = state.value
             return evidence?.takeIf { project in after.projects && after.deletingProjectId != projectId }
+        }
+
+        override suspend fun directProjectMutation(scope: AssistantExecutionScope, tool: String, args: JSONObject,
+            binding: AssistantWorkspaceBinding, canContinue: () -> Boolean): AssistantResult = withContext(Dispatchers.Main.immediate) {
+            val id = args.optString("project_id")
+            val chat = args.optString("chat_id").takeIf { it.isNotBlank() }
+            val app = getApplication<Application>()
+            fun maximum() = if (scope.scope == AssistantScope.GLOBAL_ASSISTANT)
+                VoiceAgentAccess.read(app) == VoiceAgentAccess.FULL
+            else agentSettings.explicitlyAllowsMaximumProjectAutomation(scope.owner.projectId)
+            if (!maximum() || !canContinue() || !scope.authorizes(tool, args) ||
+                projectEvidenceBinding(id, chat) != binding)
+                return@withContext AssistantResult("rejected", "Exact workspace, chat, or maximum permission is unavailable.")
+            val current = state.value
+            if (tool == "project_request_deletion") {
+                if (ProjectDeletionPolicy.isBusy(current.deletingProjectId != null,
+                        current.workspaceVisible && current.activeProject?.id == id,
+                        projectHasLiveWork(id, current) || VoiceCallState.view.value?.owner?.projectId == id))
+                    return@withContext AssistantResult("busy", "Close the project and wait for its active work before requesting deletion.")
+                if (!_assistantProjectDeletion.compareAndSet(null, id))
+                    return@withContext AssistantResult("busy", "A project deletion confirmation is already pending.")
+                return@withContext AssistantResult("confirmation_required", "Owner must type the exact project name and deletion keyword in the native dialog. Nothing deleted.")
+            }
+            val lock = workspaceUploadLocks.getOrPut(id) { kotlinx.coroutines.sync.Mutex() }
+            if (projectHasLiveWork(id, current) || (current.activeProject?.id == id && current.projectExportRunning) || !lock.tryLock())
+                return@withContext AssistantResult("busy", "The project already has active work. Monitor it or delegate; wait before direct editing.")
+            if (!scopedFilesPublishing.add(id)) {
+                lock.unlock()
+                return@withContext AssistantResult("busy", "The workspace is being changed.")
+            }
+            try {
+                if (!canContinue() || !maximum() || projectEvidenceBinding(id, chat) != binding)
+                    return@withContext AssistantResult("rejected", "Workspace or permission changed.")
+                if (tool == "project_post_message" && chat != null) {
+                    val active = state.value.activeProject?.id == id && state.value.activeChatId == chat
+                    val existing = if (active) state.value.messages else
+                        transcriptWrites.latestSnapshot(id, chat) ?: withContext(Dispatchers.IO) { preferences.loadMessages(id, chat) }
+                    if (!canContinue() || !maximum() || projectEvidenceBinding(id, chat) != binding)
+                        return@withContext AssistantResult("rejected", "Chat or permission changed.")
+                    val label = if (scope.scope == AssistantScope.GLOBAL_ASSISTANT) "Global AI" else "Project AI"
+                    val row = ChatMessage(fromUser = false, text = "[$label] " + args.getString("message"),
+                        completedAt = java.time.Instant.now())
+                    val selected = state.value.activeProject?.id == id && state.value.activeChatId == chat
+                    val rows = (if (selected) state.value.messages else transcriptWrites.latestSnapshot(id, chat) ?: existing) + row
+                    if (selected) _state.update { it.copy(messages = rows) }
+                    val persisted = kotlinx.coroutines.CompletableDeferred<Boolean>()
+                    transcriptWrites.offer(id, chat, rows, { persisted.complete(true) }, { persisted.complete(false) })
+                    val ok = persisted.await() && withContext(Dispatchers.IO) {
+                        preferences.loadMessages(id, chat).any { it.id == row.id }
+                    }
+                    return@withContext if (ok) AssistantResult("succeeded", JSONObject().put("project_id", id)
+                        .put("chat_id", chat).put("message_id", row.id).put("state", "posted_without_starting_agent"))
+                    else AssistantResult("unknown", "The message was not verified in stored history.")
+                }
+                val result = withContext(Dispatchers.IO) {
+                    val job = currentCoroutineContext()
+                    val recovery = com.orqen.harness.runtime.ProjectFileRecovery.forProject(app.noBackupFilesDir, id, binding.root)
+                    val parent = File(app.filesDir.canonicalFile, "workspaces")
+                    AssistantDirectProjectTools.applyFile(binding.root, tool, args, { recovery?.capture(it) == true }) {
+                        job.ensureActive()
+                        val now = state.value
+                        val project = now.projects.singleOrNull { it.id == id && it.id != now.deletingProjectId }
+                        maximum() && project != null &&
+                            AssistantWorkspaceBinding.capture(parent, id, project.rootPath) == binding &&
+                            !AgentRunHost.ownsProjectWork(id) && !ParallelProjectWork.owns(id)
+                    }
+                }
+                if (result.status in setOf("succeeded", "unknown", "failed")) {
+                    folderMetadataCache.keys.removeAll { it.startsWith("$id:") }
+                    touchProject(id)
+                    if (state.value.activeProject?.id == id) refreshProjectFiles()
+                    _state.update { it.copy(workspaceTransferRevisions = it.workspaceTransferRevisions +
+                        (id to ((it.workspaceTransferRevisions[id] ?: 0) + 1))) }
+                }
+                result
+            } finally {
+                scopedFilesPublishing.remove(id)
+                lock.unlock()
+            }
         }
 
         override suspend fun projectHistory(projectId: String, chatId: String, limit: Int): JSONObject? {
@@ -11473,6 +11597,47 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 ?: return VoiceAdmission.Rejected
             return VoiceAdmission.Posted(run.id, run.running)
         }
+
+        override fun companionTarget(projectId: String, chatId: String): CompanionTarget? =
+            companionTargetBinding(projectId, chatId)?.first
+
+        override fun companionEnqueue(goal: CompanionGoal): Boolean {
+            if (goal.phase != GoalPhase.CLAIMING || goal.mode != GoalMode.PROJECT_WORK ||
+                companionStore.goals.value.none { it == goal } ||
+                goal.instruction.startsWith('/') || ProjectTurn.wantsResume(goal.instruction) ||
+                com.orqen.harness.voice.assistantHasSecretText(goal.instruction) ||
+                com.orqen.harness.voice.spokenAttachment(goal.instruction) != com.orqen.harness.voice.SpokenAttachment.NONE) return false
+            val (target, pin) = companionTargetBinding(goal.projectId, goal.chatId) ?: return false
+            if (target.grant != goal.routeGrant) return false
+            globalVoiceCoordinator.recordPin(goal.projectId, goal.chatId, pin)
+            val queued = globalVoiceCoordinator.enqueue(goal.projectId, goal.chatId, goal.instruction,
+                pin, goal.operationId, com.orqen.harness.voice.VoiceAgentAccess.read(getApplication<Application>()),
+                permissionPin = globalVoicePermissionPin(goal.projectId), companionGrant = goal.routeGrant) ?: return false
+            return queued.id == goal.queueId && queued.companionGrant == goal.routeGrant
+        }
+
+        override fun companionReceipt(goal: CompanionGoal): GoalReceipt? {
+            val work = globalVoiceCoordinator.visibleTasks.value.singleOrNull {
+                it.id == goal.queueId && it.companionGrant == goal.routeGrant &&
+                    it.projectId == goal.projectId && it.chatId == goal.chatId
+            } ?: return null
+            return when (work.phase) {
+                com.orqen.harness.voice.GlobalQueuePhase.QUEUED,
+                com.orqen.harness.voice.GlobalQueuePhase.CLAIMED -> GoalReceipt.QUEUED
+                com.orqen.harness.voice.GlobalQueuePhase.ADMITTED -> GoalReceipt.RUNNING
+                com.orqen.harness.voice.GlobalQueuePhase.ENDED -> GoalReceipt.ENDED
+                com.orqen.harness.voice.GlobalQueuePhase.FAILED -> GoalReceipt.FAILED
+                com.orqen.harness.voice.GlobalQueuePhase.CANCELLED -> GoalReceipt.CANCELLED
+                com.orqen.harness.voice.GlobalQueuePhase.REVIEW,
+                com.orqen.harness.voice.GlobalQueuePhase.RECOVERY_REVIEW -> GoalReceipt.REVIEW
+            }
+        }
+
+        override fun companionCancel(goal: CompanionGoal): Boolean =
+            globalVoiceCoordinator.visibleTasks.value.any {
+                it.id == goal.queueId && it.companionGrant == goal.routeGrant &&
+                    it.projectId == goal.projectId && it.chatId == goal.chatId
+            } && globalVoiceCoordinator.cancel(goal.projectId, goal.chatId, goal.queueId)
 
         override fun dispatchGlobalProject(projectId: String, chatId: String, instruction: String, operationId: String): Pair<VoiceChatOwner, VoiceAdmission>? {
             val current = state.value
@@ -11831,6 +11996,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private fun startVoiceAndParallelObservers() {
         VoiceCallState.bind(voiceProjectRoute)
         viewModelScope.launch {
+            while (true) {
+                delay(5_000)
+                if (state.value.onboardingComplete && state.value.startupError == null) {
+                    runCatching { companionDispatcher.tick() }
+                    withContext(Dispatchers.IO) { runCatching {
+                        CompanionScheduler.notifyDue(getApplication<Application>(), companionStore)
+                    } }
+                }
+            }
+        }
+        viewModelScope.launch {
             ParallelProjectWork.snapshots.collect { runs ->
                 val run = runs[state.value.activeProject?.id] ?: return@collect
                 if (run.running || run.messages == null) return@collect
@@ -11859,6 +12035,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     internal fun globalAssistantHost(): VoiceProjectRoute = voiceProjectRoute
+
+    internal val globalAssistantConversation by lazy {
+        GlobalAssistantConversation(getApplication<Application>(), viewModelScope, ::globalAssistantHost)
+    }
 
     private data class VoiceComposerInput(
         val attachments: List<ChatAttachment>, val imageNotes: String?, val marker: String,

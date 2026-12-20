@@ -1,0 +1,33 @@
+<resources>
+    <string name="dashboard_home">Home</string>
+    <string name="dashboard_projects">Projects</string>
+    <string name="dashboard_projects_title">Your projects</string>
+    <string name="dashboard_greeting">Hello!</string>
+    <string name="dashboard_subtitle">What can Orqen help you with today?</string>
+    <string name="dashboard_active_goals">Goals being tracked</string>
+    <string name="dashboard_today">Scheduled today</string>
+    <string name="dashboard_goals">Goals &amp; reminders</string>
+    <string name="dashboard_recent_projects">Recent project activity</string>
+    <string name="dashboard_view_all">View all</string>
+    <string name="dashboard_no_goals">No active goals yet</string>
+    <string name="dashboard_manage_goals">Create or manage goals</string>
+    <string name="dashboard_goals_unavailable">Goal storage is unavailable. Open the goal center to review.</string>
+    <string name="dashboard_no_projects">No projects yet</string>
+    <string name="dashboard_open_projects">Create or import a project</string>
+    <string name="dashboard_needs_review">Needs review</string>
+    <string name="dashboard_queued">Queued</string>
+    <string name="dashboard_admitted">Sent to agent</string>
+    <string name="dashboard_due">Due</string>
+    <string name="dashboard_scheduled">Scheduled</string>
+    <string name="dashboard_cancelled">Cancelled</string>
+    <string name="dashboard_ended">Ended, not verified</string>
+    <string name="dashboard_reminder">Reminder</string>
+    <string name="dashboard_project_task">Project task</string>
+    <string name="dashboard_monitor">Project monitor</string>
+    <string name="dashboard_updated">Updated %1$s</string>
+    <string name="dashboard_global_chat">Personal assistant</string>
+    <string name="dashboard_chat_running">Orqen is working on your request</string>
+    <string name="dashboard_prompt_projects">Check the status of my projects</string>
+    <string name="dashboard_prompt_schedule">Remind me to check my APK in 30 minutes</string>
+    <string name="dashboard_prompt_memory">Remember that I prefer concise summaries</string>
+</resources>

@@ -300,7 +300,7 @@ internal class VoiceCallService : Service() {
         if (!hasMicrophonePermission()) { pause(R.string.call_permissions); return }
         if (audioGuard?.acquire() != true) { parkForExternalAudio(); return }
         changeAudioOutput(requestedOutput, remember = false)
-        if (!wakeOnly) queuedSpeech?.let { queuedSpeech = null; pronounce(active.locale, it); return }
+        if (!wakeOnly && boundary != VoiceListeningBoundary.BARGE_IN && boundary != VoiceListeningBoundary.USER_TAP) queuedSpeech?.let { queuedSpeech = null; pronounce(active.locale, it); return }
         if (Build.VERSION.SDK_INT < 31) { fail(R.string.call_unavailable); return }
         state(if (wakeOnly) VoicePhase.STANDBY else VoicePhase.STARTING,
             if (wakeOnly) null else R.string.call_mic_starting)
@@ -354,7 +354,7 @@ internal class VoiceCallService : Service() {
                 if (!isCurrent() || ready) return
                 ready = true
                 if (!wakeOnly) {
-                    state(VoicePhase.LISTENING, if (recovered) R.string.call_mic_repeat else null)
+                    state(VoicePhase.LISTENING, if (recovered || boundary == VoiceListeningBoundary.BARGE_IN) R.string.call_mic_repeat else null)
                     timeout?.cancel()
                     timeout = life.launch {
                         delay(32_000L)
@@ -806,7 +806,7 @@ internal class VoiceCallService : Service() {
             return
         }
         // Do not cut off a user who is speaking. The result is already in the project chat.
-        if (userSpeaking || phase == VoicePhase.SPEAKING || (phase == VoicePhase.THINKING || phase == VoicePhase.CHECKING) && request?.isActive == true) {
+        if (userSpeaking || phase in setOf(VoicePhase.SPEAKING, VoicePhase.STARTING, VoicePhase.LISTENING) || (phase == VoicePhase.THINKING || phase == VoicePhase.CHECKING) && request?.isActive == true) {
             if (replaceQueued || queuedSpeech == null) queuedSpeech = words
         } else pronounce(active.locale, words)
     }
@@ -854,7 +854,76 @@ internal class VoiceCallService : Service() {
                         val wanted = requestedOutput
                         val chunks = callPlaybackChunks(spoken, TextToSpeech.getMaxSpeechInputLength().coerceIn(32, 1_000))
                         var chunk = 0
+                        var legacyFallback = Build.VERSION.SDK_INT < 33
                         fun currentUtteranceId() = "$ticket:$chunk"
+                        fun legacyBarge() {
+                            if (hasMicrophonePermission() && audioGuard?.available() == true &&
+                                allowAutomaticBargeIn(wanted) && allowAutomaticBargeIn(requestedOutput)) {
+                                barge.start(life) {
+                                    if (gate.accepts(ticket) && allowAutomaticBargeIn(requestedOutput)) {
+                                        val paused = gate.advance()
+                                        releaseTts()
+                                        queuedSpeech = null
+                                        state(VoicePhase.STARTING, R.string.call_mic_starting, heard = "", reply = "")
+                                        handler.postDelayed({ if (gate.accepts(paused)) listen(VoiceListeningBoundary.BARGE_IN) }, 125L)
+                                    }
+                                }
+                            }
+                        }
+                        fun startContinuousBarge(echo: String) {
+                            if (Build.VERSION.SDK_INT < 33 || speakerBarge != null ||
+                                requestedOutput != wanted || !VoiceCallState.appForeground.value) return
+                            val capture = SpeakerBargeCapture(this@VoiceCallService, life, localeTag, echo,
+                                allowed = {
+                                    gate.accepts(ticket) && !muted && !parked &&
+                                        requestedOutput == wanted && VoiceCallState.appForeground.value &&
+                                        hasMicrophonePermission() && audioGuard?.available() == true
+                                },
+                                onInterruption = {
+                                    timeout?.cancel(); timeout = null
+                                    // Stop output only; keep the same audio source/recognizer and
+                                    // buffered words alive until the user's actual end of speech.
+                                    releasePlayback()
+                                    queuedSpeech = null
+                                    userSpeaking = true
+                                    state(VoicePhase.LISTENING, heard = "", reply = "")
+                                },
+                                onUtterance = { words ->
+                                    val ownerCapture = speakerBarge
+                                    life.launch {
+                                        val released = withTimeoutOrNull(2_500L) {
+                                            ownerCapture?.awaitReleased()
+                                            true
+                                        } == true
+                                        if (gate.accepts(ticket) && !muted && !parked &&
+                                            VoiceCallState.appForeground.value &&
+                                            audioGuard?.available() == true && hasMicrophonePermission()) {
+                                            if (!released || words.isBlank()) listen(VoiceListeningBoundary.BARGE_IN)
+                                            else {
+                                                heardSpeechInCall = true
+                                                receive(words.take(8_000))
+                                            }
+                                        }
+                                    }
+                                },
+                                requireEchoCanceler = wanted == CallAudioOutput.SPEAKER,
+                                onUnavailable = {
+                                    if (gate.accepts(ticket) && VoiceCallState.view.value?.phase == VoicePhase.SPEAKING) {
+                                        if (wanted == CallAudioOutput.EARPIECE) { legacyFallback = true; legacyBarge() }
+                                        else call?.id?.let { id -> VoiceCallState.update(id) {
+                                            it.copy(notice = R.string.call_barge_unavailable)
+                                        } }
+                                    }
+                                },
+                                onLiveWords = { text ->
+                                    if (gate.accepts(ticket)) call?.id?.let { id ->
+                                        VoiceCallState.update(id) { it.copy(heard = text.take(8_000)) }
+                                    }
+                                },
+                                onMicLevel = { level -> call?.id?.let { CallMicLevels.sample(it, level) } })
+                            speakerBarge = capture
+                            capture.start()
+                        }
                         fun speakReply() {
                             if (speakerBarge?.interrupted == true) return
                             if (!gate.accepts(ticket) || parked || audioGuard?.available() != true) {
@@ -862,7 +931,9 @@ internal class VoiceCallService : Service() {
                                 return
                             }
                             val text = chunks.getOrNull(chunk) ?: run { finish(true); return }
-                            speakerBarge?.updatePlayback(chunks.getOrNull(chunk - 1).orEmpty().takeLast(150) + " " + text)
+                            val echo = chunks.getOrNull(chunk - 1).orEmpty().takeLast(150) + " " + text
+                            startContinuousBarge(echo)
+                            speakerBarge?.updatePlayback(echo)
                             timeout?.cancel()
                             timeout = life.launch { delay(callChunkWatchdogMillis(text.length, speechRate)); finish(false) }
                             if (engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, currentUtteranceId()) != TextToSpeech.SUCCESS)
@@ -879,54 +950,7 @@ internal class VoiceCallService : Service() {
                             override fun onStart(utteranceId: String?) {
                                 handler.post {
                                     if (utteranceId != currentUtteranceId() || !gate.accepts(ticket)) return@post
-                                    if (Build.VERSION.SDK_INT >= 33 &&
-                                        wanted == CallAudioOutput.SPEAKER && requestedOutput == wanted &&
-                                        speakerBarge == null && VoiceCallState.appForeground.value) {
-                                        val echo = chunks.getOrNull(chunk - 1).orEmpty().takeLast(150) + " " + chunks.getOrNull(chunk).orEmpty()
-                                        val capture = SpeakerBargeCapture(this@VoiceCallService, life, localeTag, echo,
-                                            allowed = {
-                                                gate.accepts(ticket) && !muted && !parked &&
-                                                    requestedOutput == CallAudioOutput.SPEAKER &&
-                                                    VoiceCallState.appForeground.value && hasMicrophonePermission() &&
-                                                    audioGuard?.available() == true
-                                            },
-                                            onInterruption = {
-                                                timeout?.cancel(); timeout = null
-                                                releasePlayback()
-                                                queuedSpeech = null
-                                                userSpeaking = true
-                                                state(VoicePhase.LISTENING, reply = "")
-                                            },
-                                            onUtterance = { words ->
-                                                // Let the capture job release AudioRecord before any normal
-                                                // recognizer opens. Only this playback ticket can submit.
-                                                val ownerCapture = speakerBarge
-                                                life.launch {
-                                                    ownerCapture?.awaitReleased()
-                                                    if (gate.accepts(ticket) && !muted && !parked &&
-                                                        VoiceCallState.appForeground.value &&
-                                                        audioGuard?.available() == true && hasMicrophonePermission()) {
-                                                        if (words.isBlank()) listen(VoiceListeningBoundary.BARGE_IN)
-                                                        else receive(words.take(8_000))
-                                                    }
-                                                }
-                                            })
-                                        speakerBarge = capture
-                                        capture.start()
-                                    }
-                                    if (hasMicrophonePermission() &&
-                                        audioGuard?.available() == true &&
-                                        allowAutomaticBargeIn(wanted) &&
-                                        allowAutomaticBargeIn(requestedOutput)) barge.start(life) {
-                                        if (gate.accepts(ticket) &&
-                                            allowAutomaticBargeIn(requestedOutput)) {
-                                            val paused = gate.advance()
-                                            releaseTts()
-                                            queuedSpeech = null
-                                            // Allow Android to release the echo-cancelled capture first.
-                                            handler.postDelayed({ if (gate.accepts(paused)) listen(VoiceListeningBoundary.BARGE_IN) }, 125L)
-                                        }
-                                    }
+                                    if (legacyFallback) legacyBarge()
                                 }
                             }
                             override fun onRangeStart(id: String?, start: Int, end: Int, frame: Int) {

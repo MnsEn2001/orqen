@@ -32,9 +32,26 @@ import com.orqen.harness.ui.theme.AppThemeMode
 import com.orqen.harness.ui.theme.OrqenTheme
 import com.orqen.harness.voice.VoiceCallState
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.distinctUntilChanged
+import com.orqen.harness.ui.AppUiState
+import com.orqen.harness.ui.theme.AccentPalette
 
 import com.orqen.harness.ui.AppearancePaletteState
 import com.orqen.harness.ui.LocalAppearancePalette
+
+private data class ActivityAppearance(
+    val languageCode: String,
+    val accentPalette: AccentPalette?,
+    val themeMode: AppThemeMode,
+    val startupStage: StartupStage,
+    val showDetailedSetupProgress: Boolean,
+) {
+    constructor(state: AppUiState) : this(
+        state.languageCode, state.accentPalette, state.themeMode,
+        state.startupStage, state.showDetailedSetupProgress,
+    )
+}
 
 class MainActivity : ComponentActivity() {
     private var appliedLanguageCode: String? = null
@@ -72,7 +89,8 @@ class MainActivity : ComponentActivity() {
                 CrashGuard.markHealthy(this@MainActivity)
             }
             val vm = mainViewModel
-            val state by vm.state.collectAsStateWithLifecycle()
+            val appearance = remember(vm) { vm.state.map(::ActivityAppearance).distinctUntilChanged() }
+            val state by appearance.collectAsStateWithLifecycle(initialValue = ActivityAppearance(vm.state.value))
             var holdStartupBrand by remember { mutableStateOf(savedInstanceState == null) }
             LaunchedEffect(Unit) {
                 if (holdStartupBrand) {
@@ -93,8 +111,9 @@ class MainActivity : ComponentActivity() {
             val layoutDirection: LayoutDirection =
                 if (localizedConfiguration.layoutDirection == android.view.View.LAYOUT_DIRECTION_RTL) Rtl else Ltr
             val palette = state.accentPalette
+            val paletteState = remember(palette, vm) { AppearancePaletteState(palette, vm::setAccentPalette) }
             CompositionLocalProvider(
-                LocalAppearancePalette provides AppearancePaletteState(palette, vm::setAccentPalette),
+                LocalAppearancePalette provides paletteState,
                 LocalContext provides localizedContext,
                 LocalConfiguration provides localizedConfiguration,
                 LocalLayoutDirection provides layoutDirection,

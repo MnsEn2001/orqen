@@ -1,5 +1,33 @@
 # ปัญหาที่พบ / Known issues
 
+## 1.3.4 — Repeated maximum-access approvals and delegated-only Global work
+- Cause: REVIEW/private read policies and managed MCP always asked independently of explicit highest access; Global offered read/dispatch but no direct bounded editable file route. Per-project change deduplication prevented more than one direct mutation in a turn.
+- Implemented explicit maximum gate, checked MCP automation, direct file/chats, curated install, per-action deduplication, typed project delete confirmation. Root binding, permission revocation, active work lock, recovery and receipt verification remain.
+- Open limitations: direct text edits have size/path limits; concurrent writes to one workspace are serialized; unknown or opaque command and externally mediated deletion are not auto-approved. Remote server semantics, physical-device UI, and provider-specific tool calling need real tests. No claim of fully autonomous arbitrary Android access or crash-free operation.
+
+## 1.3.3 — Voice interruption waits after TTS stops
+- Report: speaking over AI stops audio, but the assistant does not process continued speech until a pause/manual interruption.
+- Identified in source: external audio pipe remained open after recognition of a novel partial, and the interruption watchdog then allowed up to 80 seconds; final results could be delayed by engines that wait for EOF. Device-specific behavior has not been reproduced here.
+- Remediation: retain the lead-in and continuous audio candidate; request external-audio segmented recognition; local adaptive speech endpoint closes the pipe after sustained quiet, then waits only a bounded final interval; combine final segments once, never execute partial hypotheses. If no final arrives, reopen the normal mic without a manual tap. Cancel stale callbacks by ticket and retain permission/audio-focus guards. Treat physical results as unverified.
+- Some Android engines ignore external audio/segmented mode or lack AEC; speaker echo protection remains mandatory. Earpiece has legacy fallback; unsupported speaker may require explicit microphone control. Long uninterrupted speech and third-party/OEM ASR must be checked on device.
+- Model-specific tool support, provider outages, truly live duplex speech-to-speech and app-wide crash/FPS guarantees remain outside this release's verified scope.
+
+## 1.3.2 — Keyboard motion
+- Identified: IME pixel reads in large composables caused repeated recomposition, conditional removal of the navigation bar changed height abruptly, nested padding could count the same bottom inset twice, and concurrent draft persistence hit the UI thread.
+- Addressed in code: layout-phase IME extent, consumed scaffold insets, busy-only observers and serialized background draft writes. Actual smoothness on the reported device is still open until it is tested.
+- Quick Terminal retains its intentional expansion on keyboard visibility, now observes only the boolean transition. Physical IME animation/scroll anchoring and behavior with third-party keyboards remain to be validated.
+
+## 1.3.1 — Dashboard follow-through
+- Global text turns formerly belonged to the screen composition. The ViewModel now owns the turn across root-tab and workspace changes; actual tests are recorded in VERIFICATION.md. This is not process-death replay or unattended Cloud execution.
+- New dashboard and tab UX still need real-device dark/light, small-screen/IME, voice and live-provider checks. Dashboard labels fall back to English for other locales.
+- Prior Companion constraints, limited compatible scheduled project routes and lack of a deployed 24/7 cloud worker remain unchanged.
+
+## 1.3.0 — Companion limits
+- Earlier SDK/JDK setup failures were resolved for the filtered Release test run: 27 tests passed. On-device and live-provider behavior still needs validation.
+- Android may defer notifications or stop the application host; scheduled project work waits for a compatible attached host. No unattended Cloud machine or guaranteed 24/7 runtime has been deployed.
+- Scheduled project runs support the existing compatible Managed API queue only, with explicit route/permission review. Full account/CLI autonomy and external application plugins are separate work.
+- Goal completion is unverified until independently checked in the originating project. Missing receipts require review, not automatic replay. Live provider, physical Android notification/restart and UI accessibility testing remain open.
+
 ## 1.2.51
 - ก่อนหน้านี้เลือกหลายรายการเพื่อลบไม่ได้และย้ายข้อมูลจากโฟลเดอร์อัปโหลดไปวางทับโครงสร้างเดิมไม่ได้ รุ่นนี้มีรีวิวก่อนลบ และขออนุมัติแยกก่อนรวมไฟล์ชื่อซ้ำ
 - การชนกันของไฟล์กับโฟลเดอร์และพาธที่ถูกป้องกันยังหยุดงานก่อนทำการเปลี่ยนแปลง ไม่มีการหมุนพฤติกรรมลบเป็นการพุช Git และการย้อนกลับไม่รับประกันเมื่อโปรเซสถูกฆ่า

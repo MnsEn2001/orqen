@@ -192,6 +192,7 @@ internal fun globalAssistantLocalReply(
     if (owner !in setOf(GLOBAL_TEXT, GLOBAL_CALL)) return null
     val time = callDeviceAnswer(utterance, thai)
     if (time != null || assistantAccess(context, owner, host) == VoiceAgentAccess.CONVERSATION) return time
-    return localAssistantProjectSearch(utterance, host::projects, thai)
+    return AssistantUtilityTools.explicitCalculation(utterance, thai)
+        ?: localAssistantProjectSearch(utterance, host::projects, thai)
         ?: GlobalDocumentAccess.localReply(utterance, thai)
 }

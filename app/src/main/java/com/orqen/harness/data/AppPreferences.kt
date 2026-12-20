@@ -1040,6 +1040,7 @@ class AppPreferences(private val context: Context) {
      * survives the process being killed or the task being swiped away — the composer restores it
      * when the user comes back, even days later.
      */
+    @Synchronized
     fun saveChatDraft(projectId: String, chatId: String, text: String) {
         if (projectId.isBlank() || chatId.isBlank()) return
         val projectDir = File(chatsDir, projectId).also { it.mkdirs() }

@@ -21,12 +21,15 @@ internal class AgentTranscriptPersistence(
     )
     private val queue = Channel<Snapshot>(Channel.UNLIMITED)
     private val writeLock = Any()
+    private val latestOffered = java.util.concurrent.ConcurrentHashMap<Pair<String, String>, List<ChatMessage>>()
+    fun latestSnapshot(projectId: String, chatId: String): List<ChatMessage>? = latestOffered[projectId to chatId]
     private val deletedProjects = mutableSetOf<String>()
 
     /** Serialize project deletion with writes; queued snapshots must not recreate its chats. */
     fun discardProject(projectId: String, delete: () -> Unit) = synchronized(writeLock) {
         delete()
         deletedProjects.add(projectId)
+        latestOffered.keys.removeAll { it.first == projectId }
         Unit
     }
 
@@ -37,7 +40,9 @@ internal class AgentTranscriptPersistence(
         projectId: String, chatId: String, messages: List<ChatMessage>,
         receipt: (() -> Unit)?, onWriteFailure: (() -> Unit)?,
     ) {
+        latestOffered[projectId to chatId] = messages
         if (queue.trySend(Snapshot(projectId, chatId, messages, listOfNotNull(receipt), listOfNotNull(onWriteFailure))).isFailure) {
+            latestOffered.remove(projectId to chatId, messages)
             onWriteFailure?.invoke()
         }
     }
@@ -59,8 +64,8 @@ internal class AgentTranscriptPersistence(
                     if (snapshot.projectId in deletedProjects) null
                     else runCatching { write(snapshot.projectId, snapshot.chatId, snapshot.messages) }
                 }
-                result?.onSuccess { snapshot.receipts.forEach { receipt -> runCatching { receipt() } } }
-                    ?.onFailure { snapshot.failures.forEach { failure -> runCatching { failure() } } }
+                result?.onSuccess { latestOffered.remove(snapshot.projectId to snapshot.chatId, snapshot.messages); snapshot.receipts.forEach { receipt -> runCatching { receipt() } } }
+                    ?.onFailure { latestOffered.remove(snapshot.projectId to snapshot.chatId, snapshot.messages); snapshot.failures.forEach { failure -> runCatching { failure() } } }
             }
         }
     }

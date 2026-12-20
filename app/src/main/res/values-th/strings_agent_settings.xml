@@ -41,11 +41,11 @@
     <string name="perm_mode_confirm_all">ยืนยันทุกอย่าง</string>
     <string name="perm_mode_confirm_risky">ยืนยันการกระทำที่มีความเสี่ยง</string>
     <string name="perm_mode_full_auto">ลงมืออัตโนมัติ</string>
-    <string name="perm_mode_full_access">ลงมือและติดตั้งเครื่องมืออัตโนมัติ</string>
+    <string name="perm_mode_full_access">สิทธิ์สูงสุด</string>
     <string name="perm_mode_confirm_all_desc">ถามก่อนทุกอย่าง รวมถึงการอ่านไฟล์</string>
     <string name="perm_mode_confirm_risky_desc">อ่านได้อิสระ แต่ถามก่อนแก้ไขและรันคำสั่ง</string>
     <string name="perm_mode_full_auto_desc">อ่าน สร้าง และแก้ไฟล์ทั่วไปในโปรเจกต์โดยไม่ถาม การลบ การเขียนทับเสี่ยงข้อมูลหาย และคำสั่งเสี่ยงยังต้องยืนยัน</string>
-    <string name="perm_mode_full_access_desc">เหมือนโหมดลงมืออัตโนมัติ และติดตั้งเครื่องมือที่รองรับใน Orqen ได้ ยังถามก่อนลบหรือเปลี่ยนแปลงที่เสี่ยงข้อมูลหาย</string>
+    <string name="perm_mode_full_access_desc">ใช้เครื่องมือที่รองรับ MCP ที่ตรวจสอบแล้ว และแก้ไฟล์โปรเจกต์ที่กู้คืนได้โดยอัตโนมัติ ลบทั้งโปรเจกต์ต้องยืนยันเอง ไม่ข้ามสิทธิ์ Android หรือคำสั่งภายนอกที่ตรวจขอบเขตไม่ได้</string>
     <string name="perm_mode_session">ใช้กับแชทนี้เท่านั้น</string>
     <string name="perm_mode_global">ใช้เป็นค่าเริ่มต้น</string>
     <string name="perm_mode_session_active">แชทนี้ใช้โหมดของตัวเอง</string>

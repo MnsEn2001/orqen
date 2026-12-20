@@ -16,7 +16,7 @@ import com.orqen.harness.voice.VoiceChatOwner
 import java.util.Locale
 
 @Composable
-internal fun AssistantAccessButton(owner: VoiceChatOwner, turn: String, compact: Boolean = false) {
+internal fun AssistantAccessButton(owner: VoiceChatOwner, turn: String, compact: Boolean = false, showReview: Boolean = true) {
     val context = LocalContext.current
     val thai = Locale.getDefault().language == "th"
     var menu by remember { mutableStateOf(false) }
@@ -41,9 +41,9 @@ internal fun AssistantAccessButton(owner: VoiceChatOwner, turn: String, compact:
             title = { Text(if (thai) level.thai else level.display) },
             text = { Text(when {
                 thai && level == VoiceAgentAccess.FULL ->
-                    "ผู้ช่วยหลักทั้งแชทและโทรจะส่งเฉพาะผลค้นโค้ด ตัวอย่างไฟล์ และหลักฐานจากโปรเจกต์ที่เข้าถึงได้ไปยังโมเดลที่เลือกโดยไม่ถามซ้ำ ไม่ส่งข้อมูลรับรอง และไม่เพิ่มสิทธิ์ Android"
+                    "ผู้ช่วยหลักทั้งแชทและโทรใช้เครื่องมือ Orqen ที่รองรับ อ่านและแก้ไฟล์ ส่งงาน เปลี่ยนการตั้งค่า และเรียก MCP ที่ตรวจสอบแล้วโดยไม่ถามซ้ำ การลบทั้งโปรเจกต์ต้องยืนยันเอง ไม่ข้ามสิทธิ์ Android หรือคำสั่งภายนอกที่ตรวจขอบเขตไม่ได้"
                 level == VoiceAgentAccess.FULL ->
-                    "Main chat and calls can send bounded code matches, excerpts, and other project evidence to the selected model without asking each time. This does not share credentials or grant Android permissions."
+                    "Main chat and calls can use supported tools, read and edit files, delegate work, change settings, and call checked MCP without repeated approvals. Whole-project deletion needs owner confirmation. Android permissions and opaque external commands are not bypassed."
                 thai -> "ใช้กับผู้ช่วยหลักทั้งแชทและโทร ไม่เพิ่มสิทธิ์ Android หรือให้ AI เปลี่ยนสิทธิ์ตัวเอง"
                 else -> "Applies to main chat and calls. This never grants Android permissions or self-escalation."
             }) },
@@ -52,7 +52,7 @@ internal fun AssistantAccessButton(owner: VoiceChatOwner, turn: String, compact:
             }) { Text(if (thai) "บันทึก" else "Save") } },
             dismissButton = { TextButton(onClick = { change = null }) { Text(if (thai) "ยกเลิก" else "Cancel") } })
     }
-    if (owner != GLOBAL_CALL) AssistantReviewDialog(owner, turn)
+    if (showReview && owner != GLOBAL_CALL) AssistantReviewDialog(owner, turn)
 }
 
 /** Global calls render this from the root so minimizing the call doesn't hide a review. */

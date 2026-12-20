@@ -137,17 +137,17 @@ internal object AssistantCatalog {
         AssistantTool("skills_update", "Queue a reviewed curated pinned update of the exact installed app-wide skill revision. The update remains disabled.", AssistantRisk.REVIEW,
             listOf(name, AssistantField("revision", "Full revision from skills_verify", 64)), timeoutMs = 12_000),
         AssistantTool("skills_inspect", "Check installation status for a named skill.", AssistantRisk.READ, listOf(name)),
-        AssistantTool("skills_install", "Open a user review to install a featured skill through the existing installer. Does not claim installation succeeded.", AssistantRisk.REVIEW, listOf(name)),
+        AssistantTool("skills_install", "Install an exact featured skill through the existing installer (automatic in explicit maximum access; otherwise review). Does not claim installation succeeded.", AssistantRisk.REVIEW, listOf(name)),
         AssistantTool("skills_set_enabled", "Enable or disable an exact installed skill without changing its scope. Requires user review.", AssistantRisk.REVIEW,
             listOf(name, AssistantField("enabled", "true or false", max = 5))),
         AssistantTool("mcp_list", "List configured MCP servers and last check status, without secrets.", AssistantRisk.READ),
         AssistantTool("mcp_configure", "Stage an existing preset for user review; credentials are entered outside conversation.", AssistantRisk.REVIEW, listOf(name)),
         AssistantTool("mcp_test", "Test a named already-configured MCP connection after user approval. Does not invoke MCP tools.", AssistantRisk.REVIEW, listOf(name), timeoutMs = 36_000),
-    ) + AssistantSettings.tools + workspaceSchemas + DeviceCapabilityTools.tools + AssistantMcpEvidence.tools + AssistantMcpEvidence.toggleTool + AssistantMcpInvocation.tool + ProjectMcpSession.catalog
+    ) + AssistantSettings.tools + workspaceSchemas + DeviceCapabilityTools.tools + AssistantMcpEvidence.tools + AssistantMcpEvidence.toggleTool + AssistantMcpInvocation.tool + ProjectMcpSession.catalog + com.orqen.harness.companion.CompanionTools.tools + AssistantUtilityTools.tools + AssistantDirectProjectTools.tools
     private val names = tools.associateBy(AssistantTool::name)
     fun find(name: String) = names[name]
-    fun schema(access: VoiceAgentAccess, scope: AssistantExecutionScope? = null, projectMcp: Boolean = false) =
-        JSONArray(tools.filter { permitted(access, it.risk) && (scope?.allowsTool(it.name) != false) &&
+    fun schema(access: VoiceAgentAccess, scope: AssistantExecutionScope? = null, projectMcp: Boolean = false, explicitMaximum: Boolean = false) =
+        JSONArray(tools.filter { (it.name !in AssistantDirectProjectTools.names || explicitMaximum && access == VoiceAgentAccess.FULL) && permitted(access, it.risk) && (scope?.allowsTool(it.name) != false) &&
             (scope?.scope != AssistantScope.PROJECT_ASSISTANT || projectMcp ||
                 it.name !in setOf(ProjectMcpSession.catalog.name, AssistantMcpInvocation.tool.name))
         }.map(AssistantTool::wire))
@@ -213,6 +213,8 @@ internal suspend fun assistantLocalTool(
             return reject("Settings require a live, authorized Global Assistant session.")
         AssistantSettings.execute(context, host, name, args, operationId, settingsScope.owner, canContinue)?.let { return it }
     }
+    AssistantDirectProjectTools.execute(host, name, args, settingsScope, canContinue)?.let { return it }
+    AssistantUtilityTools.execute(name, args)?.let { return it }
     DeviceCapabilityTools.execute(context, name, args)?.let { return it }
     AssistantMcpEvidence.execute(context, name, args)?.let { return it }
     val workspaceMode = when (name) {
@@ -326,7 +328,13 @@ internal suspend fun assistantLocalTool(
         "skills_update" -> com.orqen.harness.runtime.AssistantSkillLifecycle.update(context, args.getString("name"), args.getString("revision"))
             ?.let { AssistantResult("queued", it) } ?: reject("No eligible reviewed pinned update for this exact installed revision.")
         "skills_inspect" -> ok(safe(host.appAction(AssistantAppCommand.InspectSkill(args.getString("name")), thai), 2400))
-        "skills_install" -> AssistantResult("review_required", safe(host.appAction(AssistantAppCommand.InstallSkill(args.getString("name")), thai), 1200))
+        "skills_install" -> if (settingsScope?.scope == AssistantScope.GLOBAL_ASSISTANT &&
+            VoiceAgentAccess.read(context) == VoiceAgentAccess.FULL && canContinue()) {
+            com.orqen.harness.runtime.AssistantSkillLifecycle.installFeatured(context, args.getString("name")) {
+                VoiceAgentAccess.read(context) == VoiceAgentAccess.FULL
+            }?.let { AssistantResult(if (it.optString("state") == "already_installed") "observed" else "queued", it) }
+                ?: reject("No eligible featured skill. Use skills_search for exact names.")
+        } else AssistantResult("review_required", safe(host.appAction(AssistantAppCommand.InstallSkill(args.getString("name")), thai), 1200))
         "skills_set_enabled" -> {
             val enabled = args.optString("enabled").toBooleanStrictOrNull() ?: return reject("Use true or false.")
             com.orqen.harness.runtime.AssistantSkillLifecycle.setEnabled(context, args.getString("name"), enabled)

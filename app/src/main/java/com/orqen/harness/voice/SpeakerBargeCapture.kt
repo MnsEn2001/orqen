@@ -42,6 +42,10 @@ internal class SpeakerBargeCapture(
     private val onUtterance: (String) -> Unit,
     private val onStandbyCandidate: ((String) -> Unit)? = null,
     private val onStandbyUnavailable: (() -> Unit)? = null,
+    private val requireEchoCanceler: Boolean = true,
+    private val onUnavailable: (() -> Unit)? = null,
+    private val onLiveWords: (String) -> Unit = {},
+    private val onMicLevel: (Float) -> Unit = {},
 ) {
     private val wakeOnly = onStandbyCandidate != null
     private var capture: Job? = null
@@ -51,14 +55,19 @@ internal class SpeakerBargeCapture(
     private var afterReply: (() -> Unit)? = null
     private val attempts = SpeakerBargeAttemptBudget()
     private var playback = reply
-    private var evidence: SpeakerBargeEvidence? = null
+    private var transcript: BargeTranscript? = null
     private var closed = false
+    @Volatile
     var interrupted = false
         private set
 
     @SuppressLint("MissingPermission") // The active service owns RECORD_AUDIO and foreground audio focus.
     fun start() {
-        if (capture != null || closed || !allowed() || (!wakeOnly && !AcousticEchoCanceler.isAvailable())) return
+        if (capture != null || closed || !allowed()) return
+        if (!wakeOnly && requireEchoCanceler && !AcousticEchoCanceler.isAvailable()) {
+            onUnavailable?.invoke()
+            return
+        }
         capture = scope.launch(Dispatchers.IO) {
             val pcm = ShortArray(320)
             val lead = ArrayDeque<ByteArray>(24)
@@ -74,15 +83,19 @@ internal class SpeakerBargeCapture(
                 mic = record
                 if (record.state != AudioRecord.STATE_INITIALIZED || !isActive) return@launch
                 if (!wakeOnly) {
-                    val aec = AcousticEchoCanceler.create(record.audioSessionId) ?: return@launch
+                    val aec = runCatching { AcousticEchoCanceler.create(record.audioSessionId) }.getOrNull()
                     effect = aec
-                    if (aec.setEnabled(true) != AudioEffect.SUCCESS || !aec.enabled) return@launch
+                    val enabled = aec != null && runCatching {
+                        aec.setEnabled(true) == AudioEffect.SUCCESS && aec.enabled
+                    }.getOrDefault(false)
+                    if (requireEchoCanceler && !enabled) return@launch
                 }
                 record.startRecording()
                 if (record.recordingState != AudioRecord.RECORDSTATE_RECORDING) return@launch
                 val detector = SpeakerSpeechWindow()
                 var filled = 0
                 var attemptAgainAt = 0L
+                var endpoint = BargeInputEndpoint()
                 while (isActive) {
                     val n = record.read(pcm, filled, pcm.size - filled, AudioRecord.READ_NON_BLOCKING)
                     if (n < 0) break
@@ -99,6 +112,14 @@ internal class SpeakerBargeCapture(
                     if (open?.isOpen() == true) {
                         open.write(bytes)
                         bytes.fill(0)
+                        // External audio recognition needs an explicit EOF on engines that
+                        // wait for their caller. Keep capturing the SAME utterance after TTS stops.
+                        if (!wakeOnly && endpoint.frame(detector.speechFrame(pcm, continuing = true))) {
+                            open.finishInput()
+                            withContext(Dispatchers.Main.immediate) {
+                                if (!closed && feed === open) watchFinal(open)
+                            }
+                        }
                         continue
                     }
                     if (open != null) {
@@ -111,6 +132,7 @@ internal class SpeakerBargeCapture(
                     detector.resetCandidate()
                     val accepted = withContext(Dispatchers.Main.immediate) { beginRecognition() }
                     if (accepted != null) {
+                        endpoint = BargeInputEndpoint()
                         live = accepted
                         lead.forEach(accepted::write)
                         lead.forEach { it.fill(0) }
@@ -128,8 +150,17 @@ internal class SpeakerBargeCapture(
                 runCatching { mic?.stop() }
                 runCatching { effect?.release() }
                 runCatching { mic?.release() }
-                if (wakeOnly && isActive) scope.launch {
-                    if (!closed && allowed()) onStandbyUnavailable?.invoke()
+                if (isActive) scope.launch {
+                    if (!closed && allowed()) {
+                        if (wakeOnly) onStandbyUnavailable?.invoke()
+                        else if (interrupted) {
+                            val current = feed
+                            if (current != null) watchFinal(current) else finishAttempt(transcript?.finalWords().orEmpty())
+                        } else {
+                            finishAttempt("")
+                            onUnavailable?.invoke()
+                        }
+                    }
                 }
             }
         }
@@ -141,8 +172,11 @@ internal class SpeakerBargeCapture(
         afterReply = finish
         val pending = feed
         scope.launch {
-            delay(2_000L)
-            if (!closed && pending === feed && !interrupted) finishAttempt("")
+            delay(3_500L)
+            if (!closed && pending === feed && !interrupted && pending != null) {
+                pending.closeWrite()
+                watchFinal(pending)
+            }
         }
         return true
     }
@@ -151,13 +185,13 @@ internal class SpeakerBargeCapture(
 
     fun updatePlayback(text: String) {
         playback = text
-        evidence?.updatePlayback(text)
+        transcript?.updatePlayback(text)
     }
 
     private fun beginRecognition(): AudioFeed? {
         if (Build.VERSION.SDK_INT < 33) return null
         val now = SystemClock.elapsedRealtime()
-        if (closed || feed != null || !attempts.available(now) || !allowed()) return null
+        if (closed || interrupted || feed != null || !attempts.available(now) || !allowed()) return null
         val pipe = runCatching { AudioFeed() }.getOrNull()
         if (pipe == null) { if (wakeOnly) onStandbyUnavailable?.invoke(); return null }
         val mic = runCatching { SpeechRecognizer.createOnDeviceSpeechRecognizer(context) }.getOrNull()
@@ -166,34 +200,39 @@ internal class SpeakerBargeCapture(
             if (wakeOnly) onStandbyUnavailable?.invoke()
             return null
         }
-        val evidence = SpeakerBargeEvidence(playback)
-        this.evidence = evidence
+        val turn = BargeTranscript(playback)
+        transcript = turn
         attempts.started(now)
         listening = mic
         feed = pipe
-        fun accept(text: String?, final: Boolean) {
+        fun accept(text: String?, final: Boolean, terminal: Boolean = final) {
             if (closed || listening !== mic || !allowed()) return
             if (wakeOnly) {
-                if (final) {
+                if (terminal) {
                     finishAttempt("")
                     text?.takeIf { it.isNotBlank() }?.let { onStandbyCandidate?.invoke(it) }
                 }
                 return
             }
-            val novel = evidence.inspect(text.orEmpty(), final)
-            if (novel != null && !interrupted) {
-                interrupted = true
-                afterReply = null
-                onInterruption()
-                if (!final) watchAttempt(mic, pipe, evidence, 80_000L)
+            val novel = turn.inspect(text.orEmpty(), final)
+            if (novel != null) {
+                if (!interrupted) {
+                    interrupted = true
+                    afterReply = null
+                    onInterruption()
+                    if (!terminal && pipe.isOpen()) watchAttempt(mic, pipe, 60_000L)
+                }
+                if (!terminal) onLiveWords(novel)
             }
-            if (final) finishAttempt(if (interrupted) evidence.confirmed else "")
+            if (terminal) finishAttempt(turn.finalWords())
         }
         return try {
             mic.setRecognitionListener(object : RecognitionListener {
                 override fun onReadyForSpeech(params: Bundle?) = Unit
                 override fun onBeginningOfSpeech() = Unit
-                override fun onRmsChanged(rmsdB: Float) = Unit
+                override fun onRmsChanged(rmsdB: Float) {
+                    if (!closed && listening === mic && interrupted && allowed()) onMicLevel(rmsdB)
+                }
                 override fun onBufferReceived(buffer: ByteArray?) = Unit
                 override fun onEndOfSpeech() = Unit
                 override fun onEvent(eventType: Int, params: Bundle?) = Unit
@@ -202,10 +241,21 @@ internal class SpeakerBargeCapture(
                         standbyFeedRequiresFallback(error)) {
                         finishAttempt("")
                         onStandbyUnavailable?.invoke()
+                    } else if (!wakeOnly && !closed && listening === mic && allowed() &&
+                        !interrupted && standbyFeedRequiresFallback(error)) {
+                        finishAttempt("")
+                        close()
+                        scope.launch { awaitReleased(); if (allowed()) onUnavailable?.invoke() }
                     } else accept(null, true)
                 }
                 override fun onPartialResults(partialResults: Bundle?) = accept(words(partialResults), false)
                 override fun onResults(results: Bundle?) = accept(words(results), true)
+                override fun onSegmentResults(segmentResults: Bundle) {
+                    if (!wakeOnly) accept(words(segmentResults), final = true, terminal = false)
+                }
+                override fun onEndOfSegmentedSession() {
+                    if (!wakeOnly && !closed && listening === mic && allowed()) finishAttempt(turn.finalWords())
+                }
             })
             mic.startListening(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
                 .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
@@ -215,8 +265,11 @@ internal class SpeakerBargeCapture(
                 .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE, pipe.read)
                 .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_CHANNEL_COUNT, 1)
                 .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_ENCODING, AudioFormat.ENCODING_PCM_16BIT)
-                .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_SAMPLING_RATE, RATE))
-            watchAttempt(mic, pipe, evidence, 6_000L)
+                .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_SAMPLING_RATE, RATE)
+                .apply {
+                    if (!wakeOnly) putExtra(RecognizerIntent.EXTRA_SEGMENTED_SESSION, RecognizerIntent.EXTRA_AUDIO_SOURCE)
+                })
+            watchAttempt(mic, pipe, if (wakeOnly) 6_000L else 8_000L)
             pipe
         } catch (_: RuntimeException) {
             finishAttempt("")
@@ -225,15 +278,24 @@ internal class SpeakerBargeCapture(
         }
     }
 
-    private fun watchAttempt(mic: SpeechRecognizer, pipe: AudioFeed, evidence: SpeakerBargeEvidence, budget: Long) {
+    private fun watchAttempt(mic: SpeechRecognizer, pipe: AudioFeed, budget: Long) {
         watchdog?.cancel()
         watchdog = scope.launch {
             delay(budget)
-            if (listening === mic) {
+            if (listening === mic && feed === pipe) {
                 pipe.closeWrite()
-                delay(1_200L)
-                if (listening === mic) finishAttempt(if (interrupted) evidence.confirmed else "")
+                delay(FINAL_WAIT_MILLIS)
+                if (listening === mic) finishAttempt(transcript?.finalWords().orEmpty())
             }
+        }
+    }
+
+    private fun watchFinal(pipe: AudioFeed) {
+        if (closed || feed !== pipe) return
+        watchdog?.cancel()
+        watchdog = scope.launch {
+            delay(FINAL_WAIT_MILLIS)
+            if (!closed && feed === pipe) finishAttempt(transcript?.finalWords().orEmpty())
         }
     }
 
@@ -261,7 +323,7 @@ internal class SpeakerBargeCapture(
         runCatching { old?.cancel(); old?.destroy() }
         feed?.close()
         feed = null
-        evidence = null
+        transcript = null
     }
 
     fun close() {
@@ -281,6 +343,8 @@ internal class SpeakerBargeCapture(
         private val open = AtomicBoolean(true)
         val read = fds[0]
         private val writer = fds[1]
+        private val pending = ArrayDeque<ByteArray>(64)
+        private var sent = 0
 
         init {
             try {
@@ -291,8 +355,6 @@ internal class SpeakerBargeCapture(
             }
         }
 
-        private val pending = ArrayDeque<ByteArray>(64)
-        private var sent = 0
         fun isOpen() = open.get()
 
         @Synchronized
@@ -302,6 +364,12 @@ internal class SpeakerBargeCapture(
             // Preserve up to 1.28 seconds in memory and retry nonblocking writes.
             if (pending.size >= 64) pending.removeAt(if (sent == 0) 0 else 1).fill(0)
             pending.addLast(pcm.copyOf())
+            flushPending()
+        }
+
+        @Synchronized
+        private fun flushPending(): Boolean {
+            if (!isOpen()) return true
             while (pending.isNotEmpty()) {
                 val first = pending.first()
                 val n = runCatching { Os.write(writer.fileDescriptor, first, sent, first.size - sent) }
@@ -313,6 +381,13 @@ internal class SpeakerBargeCapture(
                     sent = 0
                 }
             }
+            return pending.isEmpty()
+        }
+
+        suspend fun finishInput() {
+            val deadline = SystemClock.elapsedRealtime() + 240L
+            while (!flushPending() && SystemClock.elapsedRealtime() < deadline) delay(12L)
+            closeWrite()
         }
 
         @Synchronized
@@ -328,7 +403,7 @@ internal class SpeakerBargeCapture(
         }
     }
 
-    private companion object { const val RATE = 16_000 }
+    private companion object { const val RATE = 16_000; const val FINAL_WAIT_MILLIS = 2_000L }
 }
 
 /** Busy/no-match/timeout can be ordinary transient candidates; permanent faults use legacy fallback. */

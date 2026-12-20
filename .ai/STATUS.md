@@ -1,5 +1,38 @@
 # สถานะล่าสุด / Current status
 
+## 1.3.4 — Explicit maximum access and direct project work (direct release APK verified)
+- Signed release and lint-vital verified; 316 filtered tests passed.
+- Global chat/call maximum access skips individual reviews for registered, validated operations with live recipient, permission and workspace checks. Global can edit/create/delete bounded individual project text files, post attributed chat updates, delegate, and coordinate sequential workspace changes. Project call gets the same scoped direct tools; project chat managed MCP honors explicit maximum and revocation.
+- Enabled compatible HTTPS MCP inventory is available under explicit project maximum; checked catalogue and exact config still required. Curated skill installs queue via the actual installer.
+- Whole-project deletion only opens the existing owner dialog (typed name + keyword); no direct deletion opcode. Active project/work must be closed/settled first.
+- Direct edits require an exact root and verified recovery for existing bytes. The workspace lock prevents colliding with active project agents/builds. Unsupported protected paths, opaque commands and Android permissions are not bypassed.
+- Physical device, actual model/provider and remote MCP behavior remain unverified.
+
+## 1.3.3 — Continuous voice interruption and local utilities (direct release APK verified)
+- Signed release and lint-vital verified; 254 filtered tests passed.
+- Global/project call on Android 13+ uses one external PCM recognition candidate through a spoken interruption; speech endpoint + EOF and a short final-callback deadline avoid waiting for the old 80-second watchdog.
+- Final-only segmented transcript aggregation, on-device echo filtering, automatic normal-mic reacquisition if a final is missing, and held project-work speech while user is listening. Legacy earpiece/manual controls remain.
+- Five read-only tools in both Global and scoped Project assistant catalogues: arithmetic, physical unit conversion (including Thai land units), dates, text statistics, strict JSON syntax. Explicit numeric Global calculation shortcut uses the same implementation without sending to model; other calls still depend on structured-tool support.
+- Handset/ASR/AEC performance, actual model-provider behavior and OEM audio routes remain open; no promise of identical proprietary live voice behavior.
+
+## 1.3.2 — IME motion and input responsiveness (direct release APK verified)
+- Signed release and lint-vital verified; 104 filtered tests passed.
+- Home/Global Chat, primary and concurrent Project Chat use a stable bottom/navigation layout with animated IME avoidance, without removing tabs on keyboard open.
+- Activity theme observes only theme/language/startup changes; Home and Global transcript observe only turn admission state. Project draft effect isolates input changes; parallel draft disk writes run off Main.
+- Pending real Android handset performance verification (keyboard open/close, long transcripts, rapid input, both navigation modes); no measured FPS/jank claim.
+
+## 1.3.1 — Companion Dashboard (direct release APK verified)
+- Signed online ARM64 release, lint-vital and 101 focused tests passed; real handset layout and provider verification remain open.
+- New Home / Chat / Projects root navigation, blue-accented dashboard, real goal counts and scoped project activity, existing settings/goal center/tools accessible from the top bar.
+- One ViewModel-owned Global Assistant turn and shared composer across Home and Chat. See [dashboard handoff](COMPANION_DASHBOARD_1_3_1.md).
+- Physical handset UI and live model testing remain open; no cloud-worker or universal tool-provider rewrite in this UI release.
+
+## 1.3.0 — Personal Companion (direct release APK verified)
+- Direct ARM64 Release APK built and signed with the pinned certificate; 27 focused Android unit tests and lint-vital passed. Physical handset/provider testing remains open.
+- Global Companion goals, persistent reminders, bounded project task scheduling and read-only project monitoring.
+- Reviewed natural-language scheduling/memory via existing Global Chat/Call; same scoped Managed queue and current provider. See [Companion handoff](COMPANION_1_3_0.md).
+- Cloud worker, account-CLI scheduled tool parity and physical handset/provider validation are still open.
+
 ## 1.2.51 — ลบหลายรายการและอัปเดตไฟล์ชื่อซ้ำ
 - เลือกหลายรายการจากแท็บไฟล์แล้วเปิดรายการยืนยันก่อนลบถาวร
 - ย้ายหรือคัดลอกเข้าสู่ root หรือโฟลเดอร์อื่นได้ หากชนชื่อจะขออนุมัติรวมโฟลเดอร์และแก้เฉพาะไฟล์ที่เปลี่ยน ไม่ลบไฟล์เดิมที่ไม่มีในชุดใหม่

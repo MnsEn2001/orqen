@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="call_barge_unavailable">เส้นทางเสียงนี้ยังไม่รองรับการพูดแทรกอัตโนมัติ กรุณากดไมค์เพื่อแทรก</string>
+</resources>
