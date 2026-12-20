@@ -125,3 +125,5 @@ apk/
 *.pfx
 orqen-main-39.password
 Orqen-Direct-Signing-Private-Backup*.zip
+.orqen/imports/
+*.pk8
