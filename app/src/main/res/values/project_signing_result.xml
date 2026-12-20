@@ -1,0 +1,4 @@
+<resources>
+    <string name="project_signing_import_unavailable">The Android project, GitHub account, or signing target is unavailable.</string>
+    <string name="project_signing_import_saved">Original key saved for this project. Certificate SHA-256: %1$s</string>
+</resources>

@@ -119,6 +119,55 @@ class ProjectPublisher(
         if (result.succeeded) result.output.trim().lineSequence().firstOrNull() else null
     }
 
+    internal suspend fun checkedAndroidBuildRoot(
+        repository: ProjectRepository, stillBound: () -> Boolean,
+    ): String {
+        val destination = ScopedFilesPush(root, guestPath, git, stillBound).preview()
+        check(destination.branch == repository.defaultBranch &&
+            destination.repository.equals(repository.fullName, true)) {
+            "The linked repository or default branch does not match this workspace."
+        }
+        check(stillBound()) { "The project changed before the Android build." }
+        return currentHead() ?: error("Could not verify the workspace commit.")
+    }
+
+    internal suspend fun publishScopedAndroid(
+        message: String, repository: ProjectRepository, stillBound: () -> Boolean,
+    ): Pair<String, Boolean> {
+        val publisher = ScopedFilesPush(root, guestPath, git, stillBound)
+        val target = publisher.preview()
+        check(target.branch == repository.defaultBranch && target.repository.equals(repository.fullName, true)) {
+            "The linked repository or default branch changed before publishing."
+        }
+        return publisher.commitAndPush(target, message)
+    }
+
+    internal suspend fun checkPendingAndroidHistory(remoteHead: String) = mutex.withLock {
+        check(CloudArtifactProof.exactCommit(remoteHead, remoteHead)) { "Invalid remote build commit." }
+        val paths = gitForce("log", "--format=", "--name-only", "--no-renames", "-z", "$remoteHead..HEAD", "--")
+        check(paths.succeeded && paths.output.split('\u0000').map { it.trimStart('\n') }
+            .none { isForbidden(it) || isPrivateFilesPushPath(it) }) {
+            "Local commit history could not be verified, or may contain protected files. No rebuild push was made."
+        }
+    }
+
+    internal suspend fun safeAndroidRepairChanges(): Boolean = mutex.withLock {
+        val status = gitForce("status", "--porcelain=v1", "-z", "--no-renames", "--untracked-files=all", "--ignore-submodules=none")
+        if (!status.succeeded) return@withLock false
+        val entries = status.output.split('\u0000').filter(String::isNotBlank)
+        entries.isNotEmpty() && entries.all { item ->
+            item.length > 3 && item[2] == ' ' && AndroidRebuildEvidence.repairMayPublish(item.substring(3))
+        }
+    }
+
+    internal suspend fun checkedAndroidBuildChanges(): Boolean = mutex.withLock {
+        val status = gitForce("status", "--porcelain=v1", "-z", "--no-renames", "--untracked-files=all", "--ignore-submodules=none")
+        check(status.succeeded) { "Could not verify workspace changes." }
+        status.output.split('\u0000').filter(String::isNotBlank).any {
+            it.length <= 3 || it[2] != ' ' || !isForbidden(it.substring(3))
+        }
+    }
+
     suspend fun hasUncommittedChanges(): Boolean = mutex.withLock {
         if (!File(root, ".git").exists()) return@withLock false
         val status = gitForce("status", "--porcelain=v1", "--untracked-files=normal", "--ignore-submodules=all")
@@ -151,7 +200,9 @@ class ProjectPublisher(
             ".gradle/",
             ".idea/",
             "local.properties",
+            ".signing/",
             "*.jks",
+            "*.bks",
             "*.keystore",
             "*.p12",
             "*.pfx",
@@ -294,9 +345,9 @@ class ProjectPublisher(
         if (normalized.startsWith(".ai/chat-attachments/")) return true
         val segments = normalized.split('/')
         if (segments.firstOrNull() == ".orqen" && segments.getOrNull(1) in setOf("artifacts", "imports")) return true
-        if ("build" in segments || ".gradle" in segments || ".idea" in segments) return true
+        if (".signing" in segments || "build" in segments || ".gradle" in segments || ".idea" in segments) return true
         if (normalized.endsWith(".apk") || normalized.endsWith(".apk.sha256") || normalized.endsWith(".aab")) return true
-        if (listOf(".jks", ".keystore", ".p12", ".pfx", ".pk8").any(normalized::endsWith)) return true
+        if (listOf(".jks", ".keystore", ".p12", ".pfx", ".pk8", ".bks").any(normalized::endsWith)) return true
         if (normalized.endsWith(".pem") || normalized.endsWith(".key")) return true
         if (segments.lastOrNull() == "local.properties") return true
         return segments.lastOrNull()?.startsWith(".env") == true

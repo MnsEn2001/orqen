@@ -1,5 +1,11 @@
 # สิ่งที่แก้ไปแล้ว / Shipped changes
 
+## 1.3.5 — Android rebuild, install-over and original signing key
+- The GitHub snapshot lacked the scoped provider key-list accessor and AndroidX Gradle flag. Restored the existing metadata-only accessor under ScopedProviderAccess and set AndroidX for clean checkouts; no credentials were migrated.
+- CloudBuildEngine, ProjectPublisher, GitHubApi, AndroidRebuildEvidence: use exact Files push or user-requested rebuild; require a new attempt for a completed clean HEAD. Automatic repair/publish rechecks live repository, root, branch and source and limits touched files.
+- MainViewModel and OrqenApp: Android-only rebuild and reinstall icon, approved use of GitHub Actions, exact verified APK handoff, Files push result notification and signing import.
+- ProjectSigningBootstrap: verify and save an owner-selected PKCS12/PFX, BKS, or supported JKS key without overwriting existing keys or Secrets. Game/Web and the Orqen release signer are unchanged.
+
 ## 1.3.4 — Explicit maximum access and direct project work
 - VoiceModelReply, AssistantCatalog, AssistantExecutionScope: explicit maximum is the single no-repeat-review gate across global text/voice and scoped assistant calls; lower modes unchanged.
 - AssistantDirectProjectTools and MainViewModel: direct file writes/exact edits/single-file deletion, attributed project chat messages, native deletion-confirmation request; reuse project binding, transfer lock and private recovery. Existing delegate/watch remain available.

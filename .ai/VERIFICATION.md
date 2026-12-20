@@ -1,5 +1,12 @@
 # หลักฐานและรายงาน / Verification
 
+## 1.3.5 — Android rebuild and signing
+- Based on MnsEn2001/orqen main 2acd410f8d49dfa9c590e04e3ac97bd0abac6c8c; no GitHub write or run was initiated for delivery.
+- Full Android online ARM64 release assembled; filtered release unit tests **31** with zero failures/errors/skips, including MainStartupRegressionTest, CloudBuildEngineTest, AutoBuildReuseTest, ProjectSigningImportTest. Host JVM independently passed 25 targeted tests with Android resource/game boundary test adapters.
+- Tests exercise the fresh Actions attempt (old success rejected), exact default-branch Files Push, a source-failure repair producing one scoped retry commit, unsafe repair paths, and certificate-preserving keystore normalization for disposable PKCS12, JKS and BKS.
+- APK com.orqen.harness 1.3.5 (2160) verified with pinned direct signing certificate, APK signature v1/v2/v3 and 16 KiB alignment. APK SHA-256: 70f0be55315f80f1bceb0e58ad3f693bca014fbfdd0d57a2cb84ec4e9ef43de8. ZIP CRC and extracted APK digest verified.
+- Not verified on a physical handset or live Actions/account; no real model call, uploaded GitHub Secrets or APK installation. Android keystore formats and OS consent depend on the device. Custom workflows must be configured separately.
+
 ## 1.3.4 — Explicit maximum access and direct project work
 - Gradle `:app:assembleOnlineRelease :app:testOnlineReleaseUnitTest` filtered voice, Companion, dashboard, startup, Project*, ImeMotion, runtime permission/recovery and source tools, and transcript persistence: BUILD SUCCESSFUL, lint-vital passed. **316 tests**, 0 failures, 0 errors, 0 skipped.
 - Maximum access tests cover scoped registry, approval skipping only on explicit full trust, direct exact file edits and verified recovery, multiple files, opaque MCP blocks, maximum access MCP catalogue/revocation. Injected model-exchange tests check direct file edit without approval in Global chat, Global call and Project call. No real model-provider or remote tool calls.

@@ -1,0 +1,6 @@
+<resources>
+    <string name="project_rebuild_reinstall">บิลด์ใหม่และติดตั้งทับ</string>
+    <string name="project_rebuild_reinstall_description">Orqen จะตรวจไฟล์ที่เปลี่ยนในโปรเจกต์นี้ จะบันทึกและพุชการเปลี่ยนแปลงไปยังสาขาที่ตั้งไว้ หรือรันเวิร์กโฟลว์ใหม่เมื่อไม่มีไฟล์เปลี่ยน จากนั้นเตรียม APK ใหม่สำหรับติดตั้งทับโดยไม่ถอนแอปเดิมหรือล้างข้อมูล</string>
+    <string name="project_files_push_ci_disclosure">ถ้าบิลด์ Android บนสาขาหลักไม่ผ่าน Orqen อาจแก้เฉพาะจุดที่ทำให้บิลด์ไม่ผ่าน แล้วบันทึกและพุชขึ้นสาขานี้โดยไม่ใช้ force push การติดตั้งบนเครื่องเป็นอีกขั้นหนึ่ง</string>
+    <string name="project_files_push_ci_disclosure_generic">ถ้าพุชโปรเจกต์ Android ที่รองรับไปยังสาขาหลักและบิลด์ไม่ผ่าน Orqen อาจแก้เฉพาะจุดแล้วพุชอีกครั้งโดยไม่ใช้ force push การติดตั้งบนเครื่องเป็นอีกขั้นหนึ่ง</string>
+</resources>

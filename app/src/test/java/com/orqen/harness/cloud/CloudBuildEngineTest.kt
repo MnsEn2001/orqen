@@ -74,7 +74,8 @@ class CloudBuildEngineTest {
                     File(root, ".git").mkdirs()
                     ok()
                 }
-                "symbolic-ref" in arguments -> ok()
+                "symbolic-ref" in arguments -> ok("main\n")
+                "config" in arguments && "--name-only" in arguments -> ok("core.repositoryformatversion\u0000remote.origin.url\u0000")
                 "remote" in arguments && "get-url" in arguments ->
                     remote?.let { GitCommandResult(0, "$it\n") }
                         ?: GitCommandResult(2, "error: no such remote")
@@ -82,6 +83,7 @@ class CloudBuildEngineTest {
                     remote = arguments.last()
                     ok()
                 }
+                "status" in arguments -> ok((files - committed).joinToString("") { "?? $it\u0000" })
                 "add" in arguments -> {
                     staged.addAll(files - committed)
                     ok()
@@ -245,7 +247,111 @@ class CloudBuildEngineTest {
         return root
     }
 
+    @Test
+    fun cleanRebuildWaitsForNewAttemptBeforeAcceptingSuccessfulArtifact() = runBlocking {
+        val root = workspace()
+        File(root, ".git").mkdir()
+        File(root, ".git/config").writeText("[core]\nrepositoryformatversion = 0\n")
+        val git = FakeGit(emptyList()).apply { remote = repo().cloneUrl }
+        val previous = run(11, git.head, conclusion = "success").copy(headBranch = "main")
+        val current = previous.copy(runAttempt = 2)
+        val apk = validApk()
+        val fixture = artifactZip(apk)
+        var retries = 0
+        var polls = 0
+        val api = object : FakeApi(mapOf(git.head to previous)) {
+            override fun branchHead(token: String, fullName: String, branch: String) = git.head
+            override fun rerunWorkflow(token: String, fullName: String, runId: Long) {
+                assertEquals(previous.id, runId)
+                retries++
+            }
+            override fun workflowRun(token: String, fullName: String, runId: Long) =
+                if (++polls == 1) previous else current
+            override fun artifacts(token: String, fullName: String, runId: Long) =
+                listOf(GitHubArtifact(7L, "orqen-apk-5", fixture.size.toLong(), "https://api.github.com/blob"))
+            override fun downloadArtifact(token: String, downloadUrl: String): ByteArray {
+                assertTrue(polls >= 2)
+                return verifiedArtifactFixture(fixture, repo().fullName, current)
+            }
+        }
+        val result = engine(api, git, CloudBuildStore(InMemoryStorage())).run(
+            "project-1", "Demo", repo(), root, "/workspace/demo", plan(), "Rebuild", rebuild = true,
+        )
+        assertTrue(result.toString(), result is CloudBuildOutcome.Success)
+        assertEquals(2, (result as CloudBuildOutcome.Success).record.apkProof?.runAttempt)
+        assertEquals(1, retries)
+        assertEquals(0, git.pushes)
+        assertEquals(0, git.commits)
+    }
+
+    @Test
+    fun observedPushDoesNotRepairWhenDefaultBranchAdvanced() = runBlocking {
+        val root = workspace()
+        File(root, ".git").mkdir()
+        File(root, ".git/config").writeText("[core]\nrepositoryformatversion = 0\n")
+        val git = FakeGit(emptyList()).apply { remote = repo().cloneUrl }
+        val api = object : FakeApi(emptyMap()) {
+            override fun branchHead(token: String, fullName: String, branch: String) = "2".repeat(40)
+        }
+        val result = engine(api, git, CloudBuildStore(InMemoryStorage())).run(
+            "project-1", "Demo", repo(), root, "/workspace/demo", plan(), "No extra push",
+            observedPushSha = git.head,
+        ) { _, _, _ -> error("Old commits must not be repaired.") }
+        assertTrue(result is CloudBuildOutcome.Failure)
+        assertEquals(0, git.pushes)
+        assertEquals(0, git.commits)
+    }
+
     // --- tests ---------------------------------------------------------------
+
+    @Test
+    fun observedFilesPushRepairsOnlyAfterVerifiedFailureAndPublishesOneNewCommit() = runBlocking {
+        val root = workspace()
+        File(root, ".git").mkdir()
+        File(root, ".git/config").writeText("[core]\nrepositoryformatversion = 0\n")
+        val firstSha = "9".repeat(40)
+        val nextSha = "0".repeat(39) + "1"
+        val git = FakeGit(listOf("app/src/main/Main.kt")).apply {
+            remote = repo().cloneUrl
+            head = firstSha
+            committed.addAll(files)
+        }
+        val failed = run(11, firstSha, conclusion = "failure").copy(headBranch = "main", event = "push")
+        val passed = run(12, nextSha, conclusion = "success").copy(headBranch = "main", event = "push")
+        val apk = validApk()
+        val api = object : FakeApi(
+            mapOf(firstSha to failed, nextSha to passed),
+            jobsByRun = mapOf(11L to listOf(GitHubWorkflowJob(51L, "Build APK", "completed", "failure"))),
+            logsByJob = mapOf(51L to "e: file:///workspace/demo/app/src/main/Main.kt:12:5 Unresolved reference: example"),
+            artifactsByRun = mapOf(12L to listOf(GitHubArtifact(7L, "orqen-apk-5", apk.size.toLong(), "https://api.github.com/blob"))),
+            artifactBytes = artifactZip(apk),
+        ) {
+            override fun branchHead(token: String, fullName: String, branch: String) = git.head
+        }
+        val result = engine(api, git, CloudBuildStore(InMemoryStorage())).run(
+            "project-1", "Demo", repo(), root, "/workspace/demo", plan(), "Do not push again", observedPushSha = firstSha,
+        ) { diagnostics, _, attempt ->
+            assertEquals(1, attempt)
+            assertEquals(0, git.pushes)
+            assertTrue(diagnostics.any { it.message.contains("Unresolved reference") })
+            git.simulateChange("app/src/main/Main.kt")
+            true
+        }
+        assertTrue(result.toString(), result is CloudBuildOutcome.Success)
+        assertEquals(1, git.pushes)
+        assertEquals(1, git.commits)
+        assertEquals(nextSha, (result as CloudBuildOutcome.Success).record.headSha)
+    }
+
+    @Test
+    fun automaticRepairRejectsWorkflowSigningAndTraversalPaths() {
+        assertTrue(AndroidRebuildEvidence.repairMayPublish("app/src/main/java/Main.kt"))
+        assertTrue(AndroidRebuildEvidence.repairMayPublish("gradle/libs.versions.toml"))
+        assertFalse(AndroidRebuildEvidence.repairMayPublish(".github/workflows/android-build.yml"))
+        assertFalse(AndroidRebuildEvidence.repairMayPublish(".signing/src/original.properties"))
+        assertFalse(AndroidRebuildEvidence.repairMayPublish("app/src/../main/secret.kt"))
+        assertFalse(AndroidRebuildEvidence.repairMayPublish("app/src/main/app.jks"))
+    }
 
     @Test
     fun firstSigningFailureRetriesOnlySignerAndKeepsTestEvidence() = verifyFirstSigningRetry(logReadable = true)

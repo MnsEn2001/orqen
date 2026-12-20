@@ -1,0 +1,6 @@
+<resources>
+    <string name="project_rebuild_reinstall">Rebuild and reinstall</string>
+    <string name="project_rebuild_reinstall_description">Orqen checks this project for changes. It commits and pushes pending project changes to the configured branch or runs the workflow again when nothing has changed. Then it prepares the new APK for installation over the existing app. It never uninstalls the app or clears its data.</string>
+    <string name="project_files_push_ci_disclosure">For an Android build on the default branch, Orqen may commit and push a limited CI fix if the build fails. It will not force-push. Installation on your device is separate.</string>
+    <string name="project_files_push_ci_disclosure_generic">For an eligible Android project pushed to its default branch, Orqen may commit and push a limited CI fix if the build fails. It will not force-push. Installation is separate.</string>
+</resources>

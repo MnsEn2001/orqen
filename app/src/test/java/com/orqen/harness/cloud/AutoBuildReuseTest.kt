@@ -73,11 +73,16 @@ class AutoBuildReuseTest {
     private fun fakeGit(shas: List<String>): GitRunner {
         var pushIndex = 0
         var staged = true
+        var origin: String? = null
         return GitRunner { _, _, args, _ ->
             when {
                 args.firstOrNull() == "init" -> GitCommandResult(0, "")
-                args.take(2) == listOf("remote", "get-url") -> GitCommandResult(1, "")
-                args.take(2) == listOf("remote", "add") -> GitCommandResult(0, "")
+                args.take(2) == listOf("remote", "get-url") ->
+                    origin?.let { GitCommandResult(0, it) } ?: GitCommandResult(1, "")
+                args.take(2) == listOf("remote", "add") -> {
+                    origin = args.last()
+                    GitCommandResult(0, "")
+                }
                 args.firstOrNull() == "add" -> GitCommandResult(0, "")
                 args.take(2) == listOf("diff", "--cached") -> {
                     if (staged) GitCommandResult(0, "app/src/Main.kt\u0000") else GitCommandResult(0, "")

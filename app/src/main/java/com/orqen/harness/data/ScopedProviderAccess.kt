@@ -10,3 +10,7 @@ import com.orqen.harness.model.credentialScope
  */
 internal fun ApiKeyVault.forProvider(profile: ProviderProfile): String? =
     profile.credentialScope()?.let { scope -> get(scope) }
+
+/** Lists only display metadata for the exact provider profile scope. */
+internal fun ApiKeyVault.keysForProvider(profile: ProviderProfile): List<ApiKeyInfo> =
+    profile.credentialScope()?.let(::list).orEmpty()

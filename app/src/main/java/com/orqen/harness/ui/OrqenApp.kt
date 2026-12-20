@@ -151,6 +151,7 @@ import androidx.compose.material.icons.filled.BatterySaver
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Preview
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Settings
@@ -728,6 +729,8 @@ fun OrqenApp(viewModel: MainViewModel = viewModel(), holdStartupBrand: Boolean =
                 onOpenAttachment = viewModel::openChatAttachment,
                 onBuildAndRunAndroid = viewModel::buildAndRunAndroidApp,
                 onAndroidAction = viewModel::performAndroidAction,
+                onRebuildAndReinstall = viewModel::rebuildAndReinstallProject,
+                onImportOriginalSigningKey = viewModel::importOriginalSigningKey,
                 onRefreshAndroidDashboard = viewModel::refreshAndroidDashboard,
                 onShareAndroidApk = viewModel::shareAndroidApk,
                 onSaveAndroidApk = viewModel::saveAndroidApk,
@@ -5665,7 +5668,10 @@ private fun ConcurrentWorkspaceFiles(
             requestKey = push.ticket,
             projectName = project.name,
             description = stringResource(R.string.files_push_confirm_destination, destination.repository, destination.branch),
-            detail = stringResource(R.string.files_push_confirm_changes),
+            detail = if (push.canAutoRepairAndroid) {
+                stringResource(R.string.files_push_confirm_changes) + "\n\n" +
+                    stringResource(R.string.project_files_push_ci_disclosure)
+            } else stringResource(R.string.files_push_confirm_changes),
             onDismiss = { onCancelPush(push.ticket) },
             onCommitAndPush = { onConfirmPush(push.ticket, it) },
         )
@@ -5779,6 +5785,8 @@ private fun WorkspaceScreen(
     onOpenAttachment: (ChatAttachment) -> Unit,
     onBuildAndRunAndroid: () -> Unit,
     onAndroidAction: (AndroidAction) -> Unit,
+    onRebuildAndReinstall: () -> Unit,
+    onImportOriginalSigningKey: (Uri, String, CharArray, CharArray?, String) -> Unit,
     onRefreshAndroidDashboard: () -> Unit,
     onShareAndroidApk: () -> Unit,
     onSaveAndroidApk: (Uri) -> Unit,
@@ -6122,6 +6130,13 @@ private fun WorkspaceScreen(
             state = state,
             onClose = { onStopAndroidLogcat(); showAndroidBuild = false },
             onAction = requestAndroidAction,
+            onRebuildAndReinstall = onRebuildAndReinstall.takeIf {
+                state.resolvedWorkspaceAction == ProjectTopBarAction.ANDROID_APK
+            },
+            onImportOriginalSigningKey = onImportOriginalSigningKey.takeIf {
+                state.resolvedWorkspaceAction == ProjectTopBarAction.ANDROID_APK &&
+                    state.activeProject != null && state.cloudRepository?.projectId == state.activeProject.id
+            },
             onCancelBuild = onCancelAndroidBuild,
             onRefresh = onRefreshAndroidDashboard,
             onInstallTools = onInstallAndroidTools,
@@ -6606,6 +6621,8 @@ private fun AndroidDashboardScreen(
     state: AppUiState,
     onClose: () -> Unit,
     onAction: (AndroidAction) -> Unit,
+    onRebuildAndReinstall: (() -> Unit)?,
+    onImportOriginalSigningKey: ((Uri, String, CharArray, CharArray?, String) -> Unit)?,
     onCancelBuild: () -> Unit,
     onRefresh: () -> Unit,
     onInstallTools: () -> Unit,
@@ -6628,6 +6645,43 @@ private fun AndroidDashboardScreen(
     val clipboard = LocalClipboardManager.current
     var section by rememberSaveable { mutableStateOf(AndroidDashboardSection.OVERVIEW) }
     var showBuildMenu by remember { mutableStateOf(false) }
+    val signingScope = state.activeProject?.let { it.id to it.rootPath }
+    var confirmReinstall by remember(signingScope) { mutableStateOf(false) }
+    var showSigningImport by remember(signingScope) { mutableStateOf(false) }
+    if (showSigningImport && onImportOriginalSigningKey != null) {
+        ProjectSigningImportDialog(
+            onDismiss = { showSigningImport = false },
+            onImport = onImportOriginalSigningKey,
+            busy = state.projectSigningImportBusy,
+            status = state.projectSigningImportStatus.takeIf { state.projectSigningImportScope == signingScope },
+        )
+    }
+    val canReinstall = state.activeProject != null && !state.androidBuildRunning &&
+        !state.cloudBuildRunning && !state.cloudPushRunning && !state.isRunning
+    if (confirmReinstall) {
+        AlertDialog(
+            onDismissRequest = { confirmReinstall = false },
+            title = { Text(stringResource(R.string.project_rebuild_reinstall)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    state.cloudRepository?.let { repository ->
+                        Text("${repository.fullName} · ${repository.defaultBranch}", fontWeight = FontWeight.SemiBold)
+                    }
+                    Text(stringResource(R.string.project_rebuild_reinstall_description))
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = canReinstall, onClick = {
+                    confirmReinstall = false
+                    onRebuildAndReinstall?.invoke()
+                }) { Text(stringResource(R.string.project_rebuild_reinstall)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmReinstall = false }) { Text(stringResource(R.string.cancel)) }
+            },
+        )
+    }
+
     var showRawLog by rememberSaveable { mutableStateOf(false) }
     val liveElapsedSeconds = state.androidBuildStartedAtMillis?.let { rememberLiveElapsedSeconds(it) }
     LaunchedEffect(Unit) { onRefresh() }
@@ -6648,6 +6702,11 @@ private fun AndroidDashboardScreen(
                 },
                 actions = {
                     IconButton(onClick = onRefresh) { Icon(Icons.Default.Refresh, stringResource(R.string.refresh)) }
+                    if (onRebuildAndReinstall != null) {
+                        IconButton(enabled = canReinstall && !state.projectSigningImportBusy, onClick = { confirmReinstall = true }) {
+                            Icon(Icons.Default.InstallMobile, stringResource(R.string.project_rebuild_reinstall))
+                        }
+                    }
                     Box {
                         IconButton(onClick = { showBuildMenu = true }) { Icon(Icons.Default.MoreVert, stringResource(R.string.more_options)) }
                         DropdownMenu(expanded = showBuildMenu, onDismissRequest = { showBuildMenu = false }) {
@@ -6663,6 +6722,14 @@ private fun AndroidDashboardScreen(
                                 enabled = !state.androidBuildRunning,
                                 onClick = { showBuildMenu = false; onAction(AndroidAction.CLEAN) },
                             )
+                            if (onImportOriginalSigningKey != null) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.signing_import_title)) },
+                                    leadingIcon = { Icon(Icons.Default.Security, null) },
+                                    enabled = canReinstall && !state.projectSigningImportBusy,
+                                    onClick = { showBuildMenu = false; showSigningImport = true },
+                                )
+                            }
                             if (state.androidApkInfo != null) {
                                 HorizontalDivider()
                                 DropdownMenuItem(
@@ -7764,6 +7831,7 @@ private fun FilesTab(
             requestKey = commitProjectId,
             projectName = commitProjectName,
             description = stringResource(R.string.git_commit_push_description),
+            detail = stringResource(R.string.project_files_push_ci_disclosure_generic),
             onDismiss = { showCommitDialog = false },
             onCommitAndPush = {
                 showCommitDialog = false

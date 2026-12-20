@@ -1,0 +1,4 @@
+<resources>
+    <string name="project_signing_import_unavailable">ยังใช้โปรเจกต์ Android บัญชี GitHub หรือปลายทางสำหรับเซ็น APK นี้ไม่ได้</string>
+    <string name="project_signing_import_saved">บันทึกคีย์เดิมสำหรับโปรเจกต์นี้แล้ว SHA-256 ของใบรับรอง: %1$s</string>
+</resources>

@@ -477,6 +477,7 @@ data class WorkspaceFilesPushState(
     val busy: Boolean = false,
     val destination: FilesPushDestination? = null,
     val message: String? = null,
+    val canAutoRepairAndroid: Boolean = false,
 )
 
 data class ResumeProviderReview(
@@ -724,6 +725,9 @@ data class AppUiState(
     val cloudRepositoryCanPush: Boolean = false,
     /** Repository detection or access verification is in flight. */
     val cloudRepositoryChecking: Boolean = false,
+    val projectSigningImportBusy: Boolean = false,
+    val projectSigningImportScope: Pair<String, String>? = null,
+    val projectSigningImportStatus: String? = null,
     val cloudPushRunning: Boolean = false,
     val cloudPushMessage: String? = null,
     val cloudAccountMessage: String? = null,
@@ -5857,7 +5861,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
                 filesPushReviews[projectId] = review
                 _state.update { it.copy(filesPushByProject = it.filesPushByProject +
-                    (projectId to WorkspaceFilesPushState(ticket, destination = review.destination))) }
+                    (projectId to WorkspaceFilesPushState(ticket, destination = review.destination,
+                        canAutoRepairAndroid = hasAndroidAppTarget(project, projectWorkspaceRoot(project))))) }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
@@ -5922,8 +5927,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         project: Project, binding: com.orqen.harness.voice.AssistantWorkspaceBinding, login: String,
     ): ScopedFilesPush {
         val guest = "/workspace/push-" + project.id.lowercase(java.util.Locale.ROOT).replace(Regex("[^a-z0-9-]"), "-").take(48).trimEnd('-')
+        return ScopedFilesPush(binding.root.toFile(), guest, scopedCloudGitRunner()) {
+            scopedPushBound(project, binding, login)
+        }
+    }
+
+    private fun scopedCloudGitRunner(): GitRunner {
         val gh = RuntimeInstaller.GITHUB_CLI_GUEST_PATH
-        val runner = ProcessGitRunner { root, guestPath, arguments, environment ->
+        return ProcessGitRunner { root, guestPath, arguments, environment ->
             val runtime = installer.installedRuntime()
             val log = File.createTempFile("workspace-push-", ".log", getApplication<Application>().cacheDir)
             var process: Process? = null
@@ -5961,7 +5972,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 log.delete()
             }
         }
-        return ScopedFilesPush(binding.root.toFile(), guest, runner) { scopedPushBound(project, binding, login) }
     }
 
     internal suspend fun parallelBrowserRoot(projectId: String): File? {
@@ -7439,6 +7449,89 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun importOriginalSigningKey(
+        uri: android.net.Uri, alias: String, storePassword: CharArray, keyPassword: CharArray?, fingerprint: String,
+    ) {
+        val initial = state.value
+        val project = initial.activeProject
+        val repository = project?.let { cloudStore.loadRepository(it.id) }
+        val application = getApplication<Application>()
+        if (project == null || repository == null || initial.projectSigningImportBusy ||
+            initial.githubAuthStatus != GitHubAuthStatus.CONNECTED || initial.githubLogin.isNullOrBlank() ||
+            githubConnectionChanging() || projectHasLiveWork(project.id, initial) ||
+            !requireProjectGitHubAccount(project.id)) {
+            storePassword.fill('\u0000')
+            keyPassword?.fill('\u0000')
+            if (!initial.projectSigningImportBusy) _state.update {
+                it.copy(projectSigningImportScope = project?.let { target -> target.id to target.rootPath },
+                    projectSigningImportStatus = str(R.string.project_signing_import_unavailable))
+            }
+            return
+        }
+        val binding = com.orqen.harness.workflow.WorkspaceWorkflowBinding(project)
+        val login = initial.githubLogin
+        fun stillBound(): Boolean = binding.matches(state.value.activeProject) &&
+            state.value.githubLogin == login && state.value.githubAuthStatus == GitHubAuthStatus.CONNECTED &&
+            !githubConnectionChanging() && projectGitHubAccountMismatch(project.id, login) == null &&
+            cloudStore.loadRepository(project.id) == repository && !projectHasLiveWork(project.id, state.value)
+        _state.update { it.copy(projectSigningImportBusy = true,
+            projectSigningImportScope = project.id to project.rootPath, projectSigningImportStatus = null) }
+        viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            try {
+                val result = withContext(Dispatchers.IO) {
+                    val root = projectWorkspaceRoot(project)
+                    val pkg = AndroidWorkflowTemplate.detect(root)?.applicationId
+                    if (!stillBound() || !hasAndroidAppTarget(project, root) || pkg.isNullOrBlank()) return@withContext null
+                    com.orqen.harness.cloud.AndroidProjectSigningBootstrap(application, cloudGitHubApi)
+                        .importOriginalKey(cloudTokenProvider.token(), repository, pkg, uri, alias,
+                            storePassword, keyPassword, fingerprint, stillBound = ::stillBound)
+                }
+                if (binding.matches(state.value.activeProject)) {
+                    val message = when (result) {
+                        is com.orqen.harness.cloud.SigningImportResult.Saved ->
+                            str(R.string.project_signing_import_saved, result.fingerprint)
+                        is com.orqen.harness.cloud.SigningImportResult.Blocked -> result.message
+                        null -> str(R.string.project_signing_import_unavailable)
+                    }
+                    _state.update { it.copy(projectSigningImportStatus = message) }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                if (binding.matches(state.value.activeProject)) _state.update {
+                    it.copy(projectSigningImportStatus = str(R.string.project_signing_import_unavailable))
+                }
+            } finally {
+                storePassword.fill('\u0000')
+                keyPassword?.fill('\u0000')
+                _state.update { it.copy(projectSigningImportBusy = false) }
+            }
+        }
+    }
+
+    fun rebuildAndReinstallProject() {
+        val now = state.value
+        val project = now.activeProject ?: return
+        val root = runCatching { projectWorkspaceRoot(project) }.getOrNull()
+        if (root == null || !hasAndroidAppTarget(project, root)) return
+        if (!requireProjectGitHubAccount(project.id)) return
+        if (now.githubAuthStatus != GitHubAuthStatus.CONNECTED || now.githubLogin.isNullOrBlank()) {
+            _state.update { it.copy(cloudBuildConnectDialogVisible = true) }
+            return
+        }
+        if (projectHasLiveWork(project.id, now) || now.projectSigningImportBusy || githubConnectionChanging()) {
+            _state.update { it.copy(toastMessage = str(R.string.cloud_build_already_running)) }
+            return
+        }
+        val repository = cloudStore.loadRepository(project.id)
+        if (repository == null) {
+            _state.update { it.copy(cloudRepositoryDialogVisible = true, projectRepositorySetup = null,
+                cloudRepositoryDialogMessage = null) }
+            return
+        }
+        startCloudBuild(project, repository, targetChatId = now.activeChatId, rebuildAndReinstall = true)
+    }
+
     /** Entry point used by the workspace and by local build actions. */
     fun startCloudBuildOrAskRepository() {
         val project = _state.value.activeProject ?: return
@@ -7488,6 +7581,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
          * refused to start because the agent appeared busy — the turn then hung forever.
          */
         allowWhileRunning: Boolean = false,
+        rebuildAndReinstall: Boolean = false,
+        observedPushSha: String? = null,
     ) {
         if (!requireProjectGitHubAccount(project.id)) return
         if (cloudBuildJob?.isCompleted == false) {
@@ -7505,6 +7600,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
         val mayRepairAndroidSource = workflow.mayAutoBuildAndroid
+        val scopedBuild = rebuildAndReinstall || observedPushSha != null
+        if (scopedBuild && (!mayRepairAndroidSource ||
+                !com.orqen.harness.workflow.WorkspaceWorkflowBinding(project).matches(state.value.activeProject))) return
+        if (scopedBuild) filesBuildWatches.remove(project.id)?.cancel()
+        val scopedLogin = state.value.githubLogin
+        val workspaceBinding = com.orqen.harness.workflow.WorkspaceWorkflowBinding(project)
+        fun scopeStillBound(): Boolean = workspaceBinding.matches(state.value.activeProject) &&
+            state.value.githubLogin == scopedLogin && state.value.githubAuthStatus == GitHubAuthStatus.CONNECTED &&
+            !githubConnectionChanging() && cloudStore.loadRepository(project.id)?.let {
+                it.fullName.equals(repository.fullName, true) && it.defaultBranch == repository.defaultBranch
+            } == true
         // A manually requested game export owns packaging status, not a pending Android app chat.
         val chatId = if (mayRepairAndroidSource) targetChatId ?: _state.value.activeChatId else null
         val activePending = chatId?.let { cloudStore.loadPendingCompletion(project.id, it) }
@@ -7553,11 +7659,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         cloudBuildJobProjectId = project.id
         cloudBuildJob = viewModelScope.launch {
             var succeeded = false
+            var reinstall: File? = null
+            var notifiedAttempt: Int? = null
             var publishedStage = RuntimeTaskStage.CLOUD_PREPARING
             var verifiedRepairCandidate: MemoryNote? = null
             try {
-                withContext(Dispatchers.IO) { ensureGitHubGitCredentials() }
-                val engine = cloudEngine(project) { progress ->
+                if (!scopedBuild) withContext(Dispatchers.IO) { ensureGitHubGitCredentials() }
+                val engine = cloudEngine(project, useScopedGit = scopedBuild) { progress ->
                     val stage = when (progress.status) {
                         CloudBuildStatus.PREPARING_REPOSITORY -> RuntimeTaskStage.CLOUD_PREPARING
                         CloudBuildStatus.PUSHING_CHANGES -> RuntimeTaskStage.CLOUD_PUSHING
@@ -7616,6 +7724,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         commitMessage = cloudCommitMessage(project),
                         taskId = effectiveTaskId,
                         chatId = chatId,
+                        rebuild = rebuildAndReinstall,
+                        observedPushSha = observedPushSha,
+                        scopeStillBound = ::scopeStillBound,
                         fixer = if (mayRepairAndroidSource) ({ diagnoses, prompt, repairAttempt ->
                             val symptoms = diagnoses.take(12).map { it.message.take(500) }
                             val hint = runCatching {
@@ -7711,6 +7822,28 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             }
                             saveAndroidBuildRecord(project.id)
                             persistMessages(includeLiveProcess = false)
+                            notifiedAttempt = saved.apkProof?.runAttempt
+                            if (rebuildAndReinstall) {
+                                val mayInstallNow = withContext(Dispatchers.IO) {
+                                    val current = cloudStore.loadRepository(project.id) ?: return@withContext false
+                                    val publisher = ProjectPublisher(root, projectGuestRoot(project), scopedCloudGitRunner())
+                                    try {
+                                        scopeStillBound() &&
+                                            com.orqen.harness.cloud.CloudArtifactProof.exactCommit(saved.headSha,
+                                                publisher.checkedAndroidBuildRoot(current, ::scopeStillBound)) &&
+                                            !publisher.checkedAndroidBuildChanges() &&
+                                            com.orqen.harness.cloud.CloudArtifactProof.exactCommit(saved.headSha,
+                                                cloudGitHubApi.branchHead(cloudTokenProvider.token(), current.fullName, current.defaultBranch)) &&
+                                            com.orqen.harness.cloud.CloudCompletionPolicy.hasIntactArtifact(saved)
+                                    } catch (cancelled: CancellationException) {
+                                        throw cancelled
+                                    } catch (_: Exception) {
+                                        false
+                                    }
+                                }
+                                if (mayInstallNow) reinstall = verifiedApk
+                                else _state.update { it.copy(toastMessage = str(R.string.cloud_apk_unverified_workspace)) }
+                            }
                             succeeded = true
                         }
                     }
@@ -7791,14 +7924,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 cloudBuildJob = null
                 cloudBuildJobProjectId = null
                 val runId = _state.value.cloudBuild?.runId
-                val alreadyNotified = succeeded && runId != null && cloudStore.hasNotified(project.id, runId)
+                val alreadyNotified = succeeded && !rebuildAndReinstall && runId != null && cloudStore.hasNotified(project.id, runId)
                 if (succeeded && runId != null && !alreadyNotified) {
                     cloudStore.markNotified(project.id, runId)
                 }
                 // The summary is already written & persisted above (success: APK downloaded,
                 // version synced, card attached; failure: summary published with the failure
                 // note). Only now may Android be told the task finished — exactly once.
-                val token = "${if (succeeded) "run" else "failed"}:${runId ?: 0}:${chatId.orEmpty()}"
+                val token = "${if (succeeded) "run" else "failed"}:${runId ?: 0}:${chatId.orEmpty()}" +
+                    if (rebuildAndReinstall || observedPushSha != null) ":${notifiedAttempt ?: effectiveTaskId}" else ""
                 val claimChat = chatId ?: _state.value.activeChatId
                 val claimed = claimChat == null ||
                     cloudStore.claimCompletionNotification(project.id, claimChat, token)
@@ -7811,6 +7945,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 } else {
                     // Deduplication suppresses the result, not cleanup of the foreground slot.
                     finishAndroidBuildForegroundService(project, "", failed = false, cancelled = true)
+                }
+                val apkToInstall = reinstall
+                if (succeeded && apkToInstall != null && scopeStillBound()) {
+                    beginAndroidInstall(apkToInstall, launch = false, action = AndroidAction.INSTALL)
                 }
                 scheduleFollowUpDrain()
             }
@@ -7933,8 +8071,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val previous = cloudStore.loadRecord(project.id)
             val current = com.orqen.harness.cloud.FilesPushBuildTracking.begin(tracked, previous)
             cloudStore.saveRepository(tracked)
-            showFilesPushBuild(project, tracked, current)
-            watchFilesPushBuild(project, tracked, login)
+            val latest = state.value
+            if (previous != null && previous.status.isTerminal &&
+                previous.repositoryFullName.equals(tracked.fullName, true) && previous.branch == tracked.defaultBranch &&
+                com.orqen.harness.cloud.CloudArtifactProof.exactCommit(previous.headSha, tracked.lastPushedSha)) {
+                return@launch // Explicit rebuild is the retry control for an already settled commit.
+            }
+            if (tracked.lastPushedSha != null &&
+                com.orqen.harness.workflow.WorkspaceWorkflowBinding(project).matches(latest.activeProject) &&
+                !projectHasLiveWork(project.id, latest) && !latest.projectSigningImportBusy &&
+                VoiceCallState.view.value?.owner?.projectId != project.id) {
+                startCloudBuild(project, tracked, targetChatId = latest.activeChatId, observedPushSha = tracked.lastPushedSha)
+            } else {
+                showFilesPushBuild(project, tracked, current)
+                watchFilesPushBuild(project, tracked, login)
+            }
         }
     }
 
@@ -8002,6 +8153,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 ) else record
                 showFilesPushBuild(project, repository, visible)
                 if (!visible.status.isActive) {
+                    notifyObservedFilesBuild(project, visible)
                     if (visible.status == CloudBuildStatus.SUCCEEDED && state.value.activeProject?.id == project.id) {
                         refreshAndroidApkInfoSuspending(project)
                     }
@@ -8014,6 +8166,30 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         watch.start()
     }
 
+    private fun notifyObservedFilesBuild(project: Project, record: CloudBuildRecord) {
+        val sha = record.headSha ?: return
+        val token = "files-observed:$sha:${record.runId ?: 0}:${record.status.name}"
+        if (!cloudStore.claimCompletionNotification(project.id, "files-push", token)) return
+        val app = getApplication<Application>()
+        runCatching {
+            val manager = app.getSystemService(android.app.NotificationManager::class.java)
+            if (!manager.areNotificationsEnabled()) return@runCatching
+            RuntimeExecutionService.ensureNotificationChannels(app)
+            val notification = androidx.core.app.NotificationCompat.Builder(app, "task-results")
+                .setSmallIcon(R.drawable.ic_notification)
+                .setContentTitle(project.name)
+                .setContentText(str(if (record.status == CloudBuildStatus.SUCCEEDED) R.string.cloud_build_succeeded
+                    else R.string.cloud_build_failed_title))
+                .setVisibility(androidx.core.app.NotificationCompat.VISIBILITY_PRIVATE)
+                .setAutoCancel(true)
+            app.packageManager.getLaunchIntentForPackage(app.packageName)?.let { intent ->
+                notification.setContentIntent(android.app.PendingIntent.getActivity(app, 0, intent,
+                    android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT))
+            }
+            manager.notify("files-build:${project.id}", 1, notification.build())
+        }
+    }
+
     fun syncLatestCloudBuild() {
         val project = _state.value.activeProject ?: return
         val observed = cloudStore.loadRecord(project.id)?.takeIf { it.filesPushObserved }
@@ -8022,6 +8198,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (observed != null && tracked != null && login != null &&
             observed.headSha == tracked.lastPushedSha && observed.repositoryFullName.equals(tracked.fullName, true) &&
             filesPushWatchAllowed(project, login)) {
+            val now = state.value
+            val observedSha = tracked.lastPushedSha
+            if (observed.status == CloudBuildStatus.FAILED && observedSha != null &&
+                !projectHasLiveWork(project.id, now) && !now.projectSigningImportBusy &&
+                VoiceCallState.view.value?.owner?.projectId != project.id) {
+                val root = runCatching { projectWorkspaceRoot(project) }.getOrNull()
+                if (root != null && hasAndroidAppTarget(project, root)) {
+                    startCloudBuild(project, tracked, targetChatId = now.activeChatId, observedPushSha = observedSha)
+                    return
+                }
+            }
             if (filesBuildWatches[project.id]?.isActive != true) watchFilesPushBuild(project, tracked, login)
             return
         }
@@ -8959,6 +9146,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun cloudEngine(
         project: Project,
+        useScopedGit: Boolean = false,
         onProgress: (CloudBuildProgress) -> Unit = {},
     ): CloudBuildEngine = CloudBuildEngine(
         api = cloudGitHubApi,
@@ -8974,7 +9162,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
         },
         store = cloudStore,
-        publisherFactory = { root, guestPath -> ProjectPublisher(root, guestPath, cloudGitRunner()) },
+        publisherFactory = { root, guestPath ->
+            ProjectPublisher(root, guestPath, if (useScopedGit) scopedCloudGitRunner() else cloudGitRunner())
+        },
         config = com.orqen.harness.cloud.CloudBuildConfig(maxRepairAttempts = cloudStore.retryBudget),
         onProgress = onProgress,
         apkIdentityVerifier = com.orqen.harness.cloud.AndroidCloudApkVerifier(getApplication<Application>()),

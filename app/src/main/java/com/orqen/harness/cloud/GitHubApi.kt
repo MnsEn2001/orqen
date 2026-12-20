@@ -64,6 +64,10 @@ interface GitHubApi {
      * on paths, or because only `workflow_dispatch` is enabled — so "Build APK" still
      * starts a build instead of waiting for a run that never appears.
      */
+    fun rerunWorkflow(token: String, fullName: String, runId: Long) {
+        throw GitHubApiException(0, "GitHub Actions retry is unavailable")
+    }
+
     fun rerunSigningJob(token: String, fullName: String, jobId: Long) {
         throw GitHubApiException(0, "GitHub Actions retry is unavailable")
     }
@@ -352,6 +356,11 @@ class GitHubRestApi(
         } finally {
             connection.disconnect()
         }
+    }
+
+    override fun rerunWorkflow(token: String, fullName: String, runId: Long) {
+        require(runId > 0)
+        request("$apiBase/repos/${encodePath(fullName)}/actions/runs/$runId/rerun", token, "POST", "{}".encodeToByteArray())
     }
 
     override fun rerunSigningJob(token: String, fullName: String, jobId: Long) {

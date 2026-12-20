@@ -1,5 +1,10 @@
 # ปัญหาที่พบ / Known issues
 
+## 1.3.5
+- Files push previously watched without entering the repair loop, and build could reuse the prior completed run. The active scoped route now follows actual Actions evidence.
+- Busy/offscreen projects are watched without starting a repair agent. Missing or custom workflows and GitHub signing permissions are not silently reconfigured. JKS depends on the runtime provider. A new certificate cannot replace a different installed signing identity.
+- Live GitHub Actions and real handset format support/install-over still require testing.
+
 ## 1.3.4 — Repeated maximum-access approvals and delegated-only Global work
 - Cause: REVIEW/private read policies and managed MCP always asked independently of explicit highest access; Global offered read/dispatch but no direct bounded editable file route. Per-project change deduplication prevented more than one direct mutation in a turn.
 - Implemented explicit maximum gate, checked MCP automation, direct file/chats, curated install, per-action deduplication, typed project delete confirmation. Root binding, permission revocation, active work lock, recovery and receipt verification remain.

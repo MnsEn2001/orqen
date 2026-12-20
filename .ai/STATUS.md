@@ -1,5 +1,9 @@
 # สถานะล่าสุด / Current status
 
+## 1.3.5 — Android rebuild, install-over and original signing key
+- Based on MnsEn2001/orqen main 2acd410f8d49dfa9c590e04e3ac97bd0abac6c8c. Eligible active Android projects can monitor and repair the exact Files push.
+- A separate Android icon requests a genuine rebuild and verified install-over. A scoped original signing key can be imported; see the [Android guide](../docs/architecture/ANDROID_REBUILD_SIGNING.md).
+
 ## 1.3.4 — Explicit maximum access and direct project work (direct release APK verified)
 - Signed release and lint-vital verified; 316 filtered tests passed.
 - Global chat/call maximum access skips individual reviews for registered, validated operations with live recipient, permission and workspace checks. Global can edit/create/delete bounded individual project text files, post attributed chat updates, delegate, and coordinate sequential workspace changes. Project call gets the same scoped direct tools; project chat managed MCP honors explicit maximum and revocation.

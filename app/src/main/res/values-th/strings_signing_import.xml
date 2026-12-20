@@ -1,0 +1,11 @@
+<resources>
+    <string name="signing_import_title">นำเข้าคีย์ APK เดิม</string>
+    <string name="signing_import_help">เลือกคีย์เดิมแบบ PKCS12 (แนะนำ), BKS หรือ JKS หากเครื่องรองรับ แล้วกรอก SHA-256 ของใบรับรองจาก APK ที่ติดตั้งอยู่ Orqen จะเก็บคีย์เป็นส่วนตัวสำหรับโปรเจกต์นี้ ไม่เก็บใน Git การบิลด์บน GitHub ที่ตรวจสอบแล้วในอนาคตอาจอัปโหลดคีย์นี้เข้า GitHub Actions Secrets ของรีโปที่เลือก โดยไม่เขียนทับ Secrets เดิม คีย์คนละตัวใช้ติดตั้งทับแอปเดิมไม่ได้</string>
+    <string name="signing_import_choose">เลือกไฟล์คีย์</string>
+    <string name="signing_import_selected">เลือกไฟล์คีย์แล้ว</string>
+    <string name="signing_import_alias">ชื่อคีย์ (alias)</string>
+    <string name="signing_import_store_password">รหัสผ่านไฟล์คีย์</string>
+    <string name="signing_import_key_password">รหัสผ่านคีย์ (ถ้าต่างกัน)</string>
+    <string name="signing_import_sha">SHA-256 ของใบรับรอง APK ที่ติดตั้ง</string>
+    <string name="signing_import_save">ตรวจและบันทึก</string>
+</resources>

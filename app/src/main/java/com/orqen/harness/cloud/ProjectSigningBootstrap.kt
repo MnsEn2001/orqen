@@ -187,6 +187,52 @@ class AndroidProjectSigningBootstrap(private val context: Context, private val a
         }
     }
 
+    fun importOriginalKey(
+        token: String, repository: ProjectRepository, packageName: String, uri: android.net.Uri,
+        selectedAlias: String, storePassword: CharArray, keyPassword: CharArray?, expectedFingerprint: String,
+        stillBound: () -> Boolean = { true },
+    ): SigningImportResult = synchronized(lock) {
+        try {
+            require(uri.scheme == "content" && packageName.matches(Regex("[A-Za-z][A-Za-z0-9_]*(?:[.][A-Za-z][A-Za-z0-9_]*)+")))
+            val expected = expectedFingerprint.replace(":", "").filterNot(Char::isWhitespace).lowercase()
+            require(expected.matches(digestPattern))
+            val repo = api.repository(token, repository.fullName)
+            require(repo != null && repo.id > 0L && repo.canAdmin &&
+                repo.fullName.equals(repository.fullName, true) && repo.defaultBranch == repository.defaultBranch)
+            val installedSigners = installedFingerprints(packageName)
+            if (installedSigners != null && installedSigners != setOf(expected)) {
+                return@synchronized SigningImportResult.Blocked("The fingerprint does not match the installed application on this device.")
+            }
+            val state = api.readSigningState(token, repo.fullName)
+            if ((state.pkg != null && state.pkg != packageName) ||
+                (state.signer != null && !state.signer.equals(expected, true)) || state.secrets.isNotEmpty()) {
+                return@synchronized SigningImportResult.Blocked("Existing GitHub signing settings were not changed.")
+            }
+            val vault = SigningKeyVault(context, "${repo.id}:$packageName")
+            if (vault.exists) return@synchronized SigningImportResult.Blocked("This project already has a saved signing key. It was not replaced.")
+            val source = context.contentResolver.openInputStream(uri)?.use { it.readBytesBoundedForSigning() }
+                ?: return@synchronized SigningImportResult.Blocked("Could not open the selected keystore.")
+            try {
+                val imported = normalizeImportedSigningKey(source, selectedAlias, storePassword, keyPassword, expected)
+                try {
+                    require(stillBound())
+                    vault.saveNew(imported)
+                    SigningImportResult.Saved(imported.fingerprint)
+                } finally {
+                    imported.password.fill(0)
+                    imported.store.fill(0)
+                }
+            } finally { source.fill(0) }
+        } catch (cancel: CancellationException) {
+            throw cancel
+        } catch (_: Exception) {
+            SigningImportResult.Blocked("Could not verify the original key. Check the file format, alias, passwords, certificate SHA-256, and repository access.")
+        } finally {
+            storePassword.fill('\u0000')
+            keyPassword?.fill('\u0000')
+        }
+    }
+
     @Suppress("DEPRECATION")
     private fun candidatePackage(token: String, repo: String, run: GitHubWorkflowRun): String? {
         val cap = 512L * 1024L * 1024L
@@ -224,6 +270,14 @@ class AndroidProjectSigningBootstrap(private val context: Context, private val a
     }
 
     @Suppress("DEPRECATION")
+    private fun installedFingerprints(pkg: String): Set<String>? = try {
+        val info = context.packageManager.getPackageInfo(pkg, android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES)
+        info.signingInfo?.apkContentsSigners.orEmpty().map { sha256(it.toByteArray()) }.toSet()
+    } catch (_: android.content.pm.PackageManager.NameNotFoundException) {
+        null
+    }
+
+    @Suppress("DEPRECATION")
     private fun installedHere(pkg: String): Boolean = try {
         context.packageManager.getPackageInfo(pkg, 0)
         true
@@ -235,7 +289,60 @@ class AndroidProjectSigningBootstrap(private val context: Context, private val a
     private companion object { val lock = Any() }
 }
 
-private data class ProjectKey(val fingerprint: String, val password: ByteArray, val store: ByteArray)
+internal data class ProjectKey(val fingerprint: String, val password: ByteArray, val store: ByteArray)
+
+sealed interface SigningImportResult {
+    data class Saved(val fingerprint: String) : SigningImportResult
+    data class Blocked(val message: String) : SigningImportResult
+}
+
+internal fun normalizeImportedSigningKey(
+    source: ByteArray, selectedAlias: String, storePassword: CharArray, keyPassword: CharArray?, fingerprint: String,
+): ProjectKey {
+    require(source.size in 100..32_000 && selectedAlias.isNotBlank())
+    val header = java.nio.ByteBuffer.wrap(source).int
+    val input = when {
+        header == 0xfeedfeed.toInt() -> KeyStore.getInstance("JKS")
+        header == 1 || header == 2 -> KeyStore.getInstance(
+            "BKS", org.bouncycastle.jce.provider.BouncyCastleProvider(),
+        )
+        source[0] == 0x30.toByte() -> KeyStore.getInstance("PKCS12")
+        else -> error("Unsupported keystore format")
+    }.apply { load(source.inputStream(), storePassword) }
+    val privateKey = input.getKey(selectedAlias, keyPassword ?: storePassword) as? java.security.PrivateKey
+        ?: error("Not a private-key entry")
+    val chain = requireNotNull(input.getCertificateChain(selectedAlias))
+    val certificate = chain.first() as java.security.cert.X509Certificate
+    val actual = sha256(certificate.encoded)
+    require(actual.equals(fingerprint, true))
+    val sig = java.security.Signature.getInstance(when (privateKey.algorithm.uppercase()) {
+        "RSA" -> "SHA256withRSA"
+        "EC" -> "SHA256withECDSA"
+        else -> error("Unsupported signing key type")
+    })
+    val random = SecureRandom()
+    val challenge = ByteArray(32).also(random::nextBytes)
+    sig.initSign(privateKey)
+    sig.update(challenge)
+    val proof = sig.sign()
+    sig.initVerify(certificate.publicKey)
+    sig.update(challenge)
+    require(sig.verify(proof))
+    val password = Base64.getUrlEncoder().withoutPadding().encode(ByteArray(24).also(random::nextBytes))
+    val chars = password.decodeToString().toCharArray()
+    try {
+        val normalized = KeyStore.getInstance("PKCS12").apply {
+            load(null, null)
+            setKeyEntry(alias, privateKey, chars, chain)
+        }
+        val bytes = ByteArrayOutputStream().apply { normalized.store(this, chars) }.toByteArray()
+        require(bytes.size <= 30_000)
+        return ProjectKey(actual, password, bytes)
+    } catch (failure: Exception) {
+        password.fill(0)
+        throw failure
+    } finally { chars.fill('\u0000') }
+}
 
 private class SigningKeyVault(context: Context, private val scope: String) {
     private val random = SecureRandom()
@@ -281,7 +388,12 @@ private class SigningKeyVault(context: Context, private val scope: String) {
             }
             ByteArrayOutputStream().apply { ks.store(this, chars) }.toByteArray()
         } finally { chars.fill('\u0000') }
-        val payload = password + store
+        return ProjectKey(sha256(certificate.encoded), password, store).also(::saveNew)
+    }
+
+    fun saveNew(material: ProjectKey) {
+        check(!exists)
+        val payload = material.password + material.store
         try {
             val encoded = Cipher.getInstance("AES/GCM/NoPadding").run {
                 init(Cipher.ENCRYPT_MODE, androidKey(true))
@@ -297,7 +409,6 @@ private class SigningKeyVault(context: Context, private val scope: String) {
                 file.failWrite(output)
                 throw error
             }
-            return ProjectKey(sha256(certificate.encoded), password, store)
         } finally { payload.fill(0) }
     }
 
@@ -313,6 +424,20 @@ private class SigningKeyVault(context: Context, private val scope: String) {
             generateKey()
         }
     }
+}
+
+private fun java.io.InputStream.readBytesBoundedForSigning(): ByteArray {
+    val buffer = ByteArray(32_001)
+    try {
+        var offset = 0
+        while (offset < buffer.size) {
+            val read = read(buffer, offset, buffer.size - offset)
+            if (read <= 0) break
+            offset += read
+        }
+        require(offset <= 32_000)
+        return buffer.copyOf(offset)
+    } finally { buffer.fill(0) }
 }
 
 private fun sha256(value: ByteArray) = MessageDigest.getInstance("SHA-256").digest(value).joinToString("") { "%02x".format(it) }

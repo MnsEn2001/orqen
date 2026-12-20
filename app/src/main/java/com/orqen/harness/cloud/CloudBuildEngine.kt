@@ -387,6 +387,9 @@ class CloudBuildEngine(
         commitMessage: String,
         taskId: String? = null,
         chatId: String? = null,
+        rebuild: Boolean = false,
+        observedPushSha: String? = null,
+        scopeStillBound: () -> Boolean = { true },
         fixer: (suspend (diagnostics: List<BuildDiagnostic>, prompt: String, attempt: Int) -> Boolean)? = null,
     ): CloudBuildOutcome {
         val startedAt = clock()
@@ -430,20 +433,47 @@ class CloudBuildEngine(
                 )
             }
             val publisher = publisherFactory(root, guestPath)
-            publisher.prepareRepository(repository.cloneUrl, repository.defaultBranch, workflow)
+            val scopedBuild = rebuild || observedPushSha != null
+            val token = tokenProvider.token()
+            val localHead = if (scopedBuild) publisher.checkedAndroidBuildRoot(repository, scopeStillBound) else null
+            val remoteHead = if (scopedBuild) api.branchHead(token, repository.fullName, repository.defaultBranch) else null
+            if (scopedBuild) {
+                check(!remoteHead.isNullOrBlank()) { "Could not verify the default branch on GitHub." }
+            }
+            if (observedPushSha != null) {
+                check(CloudArtifactProof.exactCommit(observedPushSha, localHead) &&
+                    CloudArtifactProof.exactCommit(observedPushSha, remoteHead)) {
+                    "The pushed commit no longer matches this project. No repair was started."
+                }
+            }
+            val cleanRebuild = rebuild && !publisher.checkedAndroidBuildChanges() &&
+                CloudArtifactProof.exactCommit(localHead.orEmpty(), remoteHead)
+            if (!scopedBuild || rebuild && !cleanRebuild) {
+                if (!scopedBuild) publisher.prepareRepository(repository.cloneUrl, repository.defaultBranch, workflow)
+                record = record.copy(
+                    status = CloudBuildStatus.PUSHING_CHANGES,
+                    message = "Pushing the project to ${repository.fullName}",
+                    messageKey = CloudMessageKey.PUSHING_TO_REPOSITORY,
+                    messageArgs = listOf(repository.fullName),
+                    branch = repository.defaultBranch,
+                    updatedAtMillis = clock(),
+                ).also(::publishRecord)
+            }
             val triggerInfo = WorkflowTriggerInspector.inspect(root, repository.workflowFile)
-
-            record = record.copy(
-                status = CloudBuildStatus.PUSHING_CHANGES,
-                message = "Pushing the project to ${repository.fullName}",
-                messageKey = CloudMessageKey.PUSHING_TO_REPOSITORY,
-                messageArgs = listOf(repository.fullName),
-                branch = repository.defaultBranch,
-                updatedAtMillis = clock(),
-            ).also(::publishRecord)
-
             var repositoryState = repository.copy(workflowFile = triggerInfo.workflowPath)
-            var (sha, pushed) = publisher.publish(commitMessage, repository.defaultBranch)
+            var (sha, pushed) = when {
+                observedPushSha != null -> observedPushSha to true
+                cleanRebuild -> requireNotNull(localHead) to false
+                rebuild -> {
+                    publisher.checkPendingAndroidHistory(requireNotNull(remoteHead))
+                    publisher.publishScopedAndroid(commitMessage, repository, scopeStillBound)
+                }
+                else -> publisher.publish(commitMessage, repository.defaultBranch)
+            }
+            if (scopedBuild) check(CloudArtifactProof.exactCommit(sha,
+                    api.branchHead(token, repository.fullName, repository.defaultBranch))) {
+                "The GitHub default branch could not be verified after publishing."
+            }
             repositoryState = repositoryState.copy(lastPushedSha = sha)
             store.saveRepository(repositoryState)
             record = record.copy(
@@ -455,7 +485,6 @@ class CloudBuildEngine(
                 updatedAtMillis = clock(),
             ).also(::publishRecord)
 
-            val token = tokenProvider.token()
             val workflowId = discoverWorkflowId(token, repositoryState)?.takeIf { it > 0 }
                 ?: return fail(record, UnrecoverableBuildReason.NON_ACTIONABLE_FAILURE,
                     "Unverified: the configured Actions workflow could not be identified.")
@@ -466,7 +495,10 @@ class CloudBuildEngine(
             var signingRetryRequested = false
 
             while (true) {
-                val run = startOrFindRun(
+                val run = (if (rebuild && attempt == 0 && !pushed) {
+                    check(scopeStillBound()) { "The project changed before the Android build." }
+                    rerunCurrentCommit(token, repositoryState, workflowId, sha, triggerInfo)
+                } else startOrFindRun(
                     token = token,
                     repository = repositoryState,
                     workflowId = workflowId,
@@ -474,7 +506,7 @@ class CloudBuildEngine(
                     projectId = projectId,
                     pushed = pushed,
                     triggerInfo = triggerInfo,
-                )
+                ))
                     ?: return fail(
                         record,
                         UnrecoverableBuildReason.BUILD_TIMEOUT,
@@ -518,6 +550,7 @@ class CloudBuildEngine(
                     )
 
                 if (!CloudArtifactProof.exactCommit(completed.headSha, sha) || completed.id != run.id ||
+                    scopedBuild && completed.headBranch != repositoryState.defaultBranch ||
                     completed.runAttempt < run.runAttempt || completed.workflowId <= 0 ||
                     completed.workflowId != run.workflowId || completed.workflowId != workflowId
                 ) {
@@ -532,8 +565,9 @@ class CloudBuildEngine(
                     val log = requireNotNull(failureLog)
                     val diagnosis = log.signingDiagnosis
                     val signingStepFailed = log.signingJobFailed
-                    if (diagnosis == SigningFailureDiagnosis.IDENTITY_VARIABLES || diagnosis == SigningFailureDiagnosis.KEY_SECRETS ||
-                        diagnosis == null && signingStepFailed) {
+                    if ((!scopedBuild || scopeStillBound()) &&
+                        (diagnosis == SigningFailureDiagnosis.IDENTITY_VARIABLES || diagnosis == SigningFailureDiagnosis.KEY_SECRETS ||
+                            diagnosis == null && signingStepFailed)) {
                         when (val provision = signingBootstrap.prepare(token, repositoryState, plan, completed, workflow)) {
                             SigningBootstrapResult.NotApplicable -> Unit
                             is SigningBootstrapResult.Blocked -> return fail(record,
@@ -694,9 +728,12 @@ class CloudBuildEngine(
                 suspend fun stillOwnsRepairTarget(): Boolean =
                     tokenProvider.token() == token &&
                         CloudArtifactProof.exactCommit(publisher.currentHead().orEmpty(), completed.headSha) &&
-                        GitHubRemote.fullName(publisher.remoteUrl()).equals(repositoryState.fullName, ignoreCase = true)
+                        GitHubRemote.fullName(publisher.remoteUrl()).equals(repositoryState.fullName, ignoreCase = true) &&
+                        (!scopedBuild || CloudArtifactProof.exactCommit(publisher.checkedAndroidBuildRoot(repositoryState, scopeStillBound), completed.headSha) &&
+                            CloudArtifactProof.exactCommit(completed.headSha,
+                                api.branchHead(token, repositoryState.fullName, repositoryState.defaultBranch)))
 
-                if (!stillOwnsRepairTarget()) {
+                if (!stillOwnsRepairTarget() || scopedBuild && publisher.checkedAndroidBuildChanges()) {
                     return fail(record, UnrecoverableBuildReason.NON_ACTIONABLE_FAILURE,
                         "The source commit or GitHub destination changed during the build. No automatic patch was started.")
                 }
@@ -708,7 +745,8 @@ class CloudBuildEngine(
                     commitSha = completed.headSha,
                     diagnostics = diagnostics,
                     attempt = attempt,
-                )
+                ) + if (scopedBuild) "\nRepair Android source/tests/resources or Gradle configuration only. " +
+                    "Do not modify signing, CI workflows, Git settings, secrets, or publish changes yourself." else ""
                 record = record.copy(
                     status = CloudBuildStatus.AI_FIXING,
                     message = "AI is fixing the build error (attempt $attempt)",
@@ -765,7 +803,9 @@ class CloudBuildEngine(
                 val fixMessage = "fix(android): repair GitHub Actions build failure\n\n" +
                     "Repair attempt $attempt for commit ${completed.headSha.take(12)}"
                 sha = try {
-                    val (resultSha, didPush) = publisher.publish(fixMessage, repositoryState.defaultBranch)
+                    val (resultSha, didPush) = if (scopedBuild)
+                        publisher.publishScopedAndroid(fixMessage, repositoryState, scopeStillBound)
+                    else publisher.publish(fixMessage, repositoryState.defaultBranch)
                     pushed = didPush || resultSha != completed.headSha
                     resultSha
                 } catch (error: Throwable) {
@@ -944,6 +984,41 @@ class CloudBuildEngine(
     }
 
     /** Turns a dispatch failure into something the user can act on. */
+    private suspend fun rerunCurrentCommit(
+        token: String,
+        repository: ProjectRepository,
+        workflowId: Long,
+        sha: String,
+        triggerInfo: WorkflowTriggerInfo,
+    ): GitHubWorkflowRun? {
+        val branch = repository.defaultBranch
+        check(CloudArtifactProof.exactCommit(sha, api.branchHead(token, repository.fullName, branch))) {
+            "The GitHub branch changed before the rebuild."
+        }
+        fun matches(run: GitHubWorkflowRun, exactId: Long? = null): Boolean =
+            AndroidRebuildEvidence.matches(run, workflowId, branch, sha, exactId)
+        val previous = api.workflowRuns(token, repository.fullName, workflowId, sha)
+            .filter { matches(it) }.maxByOrNull { it.id }
+        if (previous != null && !previous.completed) return previous
+        val acknowledgedId = if (previous != null) {
+            api.rerunWorkflow(token, repository.fullName, previous.id)
+            previous.id
+        } else {
+            // No run exists for this HEAD. The usual dispatch guard prevents duplicate requests.
+            return startOrFindRun(token, repository, workflowId, sha, repository.projectId,
+                pushed = false, triggerInfo = triggerInfo)?.takeIf { matches(it) }
+        }
+        val deadline = clock() + config.workflowDiscoveryTimeoutMs
+        var wait = config.initialPollMs
+        while (clock() < deadline) {
+            val fresh = api.workflowRun(token, repository.fullName, acknowledgedId)
+            if (matches(fresh, acknowledgedId) && AndroidRebuildEvidence.isNewAttempt(previous, fresh)) return fresh
+            sleeper(wait)
+            wait = nextDelay(wait)
+        }
+        return null
+    }
+
     private fun dispatchFailureReason(error: Throwable): String = when {
         RemoteExecutionBlocker.actionsDisabled(error) -> RemoteExecutionBlocker.ACTIONS_DISABLED.guidance
         error is GitHubApiException && (error.rateLimited || error.statusCode == 429) -> RemoteExecutionBlocker.RATE_LIMITED.guidance
