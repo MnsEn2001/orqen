@@ -241,7 +241,7 @@
     <string name="provider_subtitle_opencode_go">โมเดลผ่านแพ็กเกจสมาชิก OpenCode Go</string>
     <string name="provider_subtitle_nvidia">โมเดลที่เข้ากันได้กับ OpenAI ซึ่งโฮสต์โดย NVIDIA</string>
     <string name="provider_gateway_protocol">โปรโตคอลเกตเวย์</string>
-    <string name="provider_gateway_protocol_help">เลือกโปรโตคอลที่เกตเวย์ของคุณรองรับ แล้ว DeepSeek Harness จะส่งต่อไปยังผู้ให้บริการโดยตรง</string>
+    <string name="provider_gateway_protocol_help">เลือกโปรโตคอลที่เกตเวย์ของคุณรองรับ แล้ว %1$s จะส่งต่อไปยังผู้ให้บริการโดยตรง</string>
     <string name="provider_models_found">พบโมเดลที่ใช้งานได้ %1$d รายการ</string>
     <string name="provider_available_models">โมเดลที่ใช้งานได้</string>
     <string name="provider_models_count">%1$d จาก %2$d โมเดล</string>
@@ -250,7 +250,7 @@
     <string name="provider_no_matching_models">ไม่พบโมเดลที่ตรงกัน</string>
     <string name="provider_free"> ฟรี</string>
     <string name="provider_encrypted_locally">เข้ารหัสไว้ในเครื่อง</string>
-    <string name="provider_endpoint_deepseek">DeepSeek Harness จะเชื่อมต่อผ่านเอนด์พอยต์ API นี้</string>
+    <string name="provider_endpoint_deepseek">%1$s จะเชื่อมต่อผ่านเอนด์พอยต์ API นี้</string>
     <string name="provider_endpoint_translate">Orqen จะแปลงคำขอของ Claude Code ให้เข้ากับผู้ให้บริการรายนี้</string>
     <string name="provider_endpoint_claude">Claude Code จะเชื่อมต่อผ่านเอนด์พอยต์ API นี้</string>
     <string name="provider_fixed_by">กำหนดโดย %1$s</string>
@@ -472,7 +472,7 @@
     <string name="providers_protocol_openai_responses">OpenAI Responses</string>
     <string name="providers_protocol_anthropic">Anthropic Messages</string>
     <string name="providers_claude_anthropic_note">Claude Code ใช้รูปแบบ Anthropic Messages และรองรับ Custom HTTP Headers</string>
-    <string name="providers_dsh_protocol_note">DeepSeek Harness รองรับทั้ง OpenAI Chat, OpenAI Responses และ Anthropic Messages</string>
+    <string name="providers_dsh_protocol_note">%1$s รองรับทั้ง OpenAI Chat, OpenAI Responses และ Anthropic Messages</string>
     <string name="providers_custom_key_optional">ไม่บังคับสำหรับเซิร์ฟเวอร์ในเครื่อง (เช่น Ollama / LM Studio)</string>
     <string name="providers_via_engine">รันผ่าน %1$s</string>
     <string name="providers_quick_key_placeholder">วางคีย์ API ที่นี่…</string>
@@ -680,4 +680,13 @@
     <string name="project_resume_route_cannot_transfer">งานค้างนี้ยังย้ายข้ามรันไทม์ไม่ได้ แต่บันทึกผู้ให้บริการใหม่ไว้สำหรับงานใหม่แล้ว</string>
     <string name="project_resume_use_selected">ทำต่อด้วยผู้ให้บริการที่เลือกไหม?</string>
     <string name="project_resume_transfer_detail">ทำงานเดิมต่อด้วย %1$s (%2$s) แอปจะส่งบริบทของแชทและงานที่เกี่ยวข้องไปยังผู้ให้บริการนี้ โดยเก็บไฟล์ที่แก้ไว้แล้ว</string>
+    <string name="files_push_mode_only">ส่งขึ้น GitHub เท่านั้น</string>
+    <string name="files_push_mode_build">ส่งขึ้น GitHub + สร้าง APK</string>
+    <string name="files_push_mode_disclosure">การส่งอย่างเดียวจะไม่เริ่มบิลด์ใน Orqen แต่เวิร์กโฟลว์ GitHub ที่ตั้งให้ทำงานเมื่อมีการส่งโค้ดยังรันได้</string>
+    <string name="files_push_build_unavailable">การติดตามบิลด์ต้องมีเวิร์กโฟลว์สร้าง APK ที่รองรับและตั้งให้ทำงานเมื่อส่งโค้ดมายังสาขาหลักของรีโพซิทอรี หากไม่มี ให้เลือกส่งขึ้น GitHub เท่านั้น</string>
+    <string name="files_push_build_unverified">ส่งขึ้น GitHub แล้ว แต่ Orqen ยังยืนยันเวิร์กโฟลว์บิลด์และคอมมิตบนสาขานี้ไม่ได้</string>
+    <string name="managed_deferred_remaining">ขั้นที่พร้อมทำเสร็จแล้ว ยังมีขั้นที่พักไว้หรือรอขั้นก่อนหน้า เมื่อแก้จุดติดแล้ว ให้ส่ง “กลับไปทำขั้นตอนที่ N” ในแชทเดิม</string>
+    <string name="managed_plan_defer_tip">ถ้าขั้นอื่นทำต่อได้ ให้ส่ง “พักขั้นตอนที่ N” ในแชทเดิม โดยแทน N ด้วยเลขขั้นที่ติด</string>
+    <string name="managed_plan_step_deferred">พักไว้ · ยังไม่เสร็จ</string>
+    <string name="managed_plan_control_unavailable">เปิดแชทเดิมที่มีแผนงานค้าง และหยุดงานที่กำลังรันก่อนเปลี่ยนขั้นตอน</string>
 </resources>

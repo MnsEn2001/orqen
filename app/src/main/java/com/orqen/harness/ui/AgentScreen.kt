@@ -1023,7 +1023,7 @@ internal fun AgentScreen(
                             Text(
                                 when (state.agentKind) {
                                     AgentKind.ANTIGRAVITY -> "Antigravity · ${formatAntigravityModelName(state.antigravityModel)}"
-                                    else -> "${state.provider.kind.localizedTitle()} · ${state.provider.model.ifBlank { state.agentKind.localizedTitle() }}"
+                                    else -> "${state.provider.kind.localizedTitle()} · ${state.provider.model.ifBlank { state.agentKind.localizedRuntimeTitle() }}"
                                 },
                                 fontSize = 11.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -2241,7 +2241,8 @@ private fun CodingEngineSelectorBlock(
         ) {
             allowedEngines.forEach { engine ->
                 val isSelected = selectedEngine == engine
-                val isInstalled = state.installedAgentVersions.containsKey(engine)
+                val isInstalled = com.orqen.harness.runtime.RuntimeEngineIdentity.isBuiltIn(engine) ||
+                    state.installedAgentVersions.containsKey(engine)
                 Surface(
                     shape = RoundedCornerShape(11.dp),
                     color = if (isSelected) OrqenEmerald.copy(alpha = 0.13f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.30f),
@@ -2258,7 +2259,7 @@ private fun CodingEngineSelectorBlock(
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                engine.localizedTitle(),
+                                engine.localizedRuntimeTitle(),
                                 fontSize = 12.sp,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                 color = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -2281,7 +2282,8 @@ private fun CodingEngineSelectorBlock(
                 }
             }
         }
-        if (!state.installedAgentVersions.containsKey(selectedEngine)) {
+        if (!com.orqen.harness.runtime.RuntimeEngineIdentity.isBuiltIn(selectedEngine) &&
+            !state.installedAgentVersions.containsKey(selectedEngine)) {
             AgentInstallInlineBlock(
                 agent = selectedEngine,
                 state = state,
@@ -2840,10 +2842,9 @@ private fun CustomProviderHubCard(
             )
 
             Text(
-                stringResource(
-                    if (targetEngine == AgentKind.DEEPSEEK_HARNESS) R.string.providers_dsh_protocol_note
-                    else R.string.providers_claude_anthropic_note,
-                ),
+                if (targetEngine == AgentKind.DEEPSEEK_HARNESS)
+                    stringResource(R.string.providers_dsh_protocol_note, targetEngine.localizedRuntimeTitle())
+                else stringResource(R.string.providers_claude_anthropic_note),
                 fontSize = 11.sp,
                 lineHeight = 15.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

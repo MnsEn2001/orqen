@@ -1,7 +1,6 @@
 package com.orqen.harness.runtime
 
 import android.content.Context
-import com.orqen.harness.model.connectionLabel
 import android.util.Log
 import androidx.core.content.ContextCompat
 import com.orqen.harness.R
@@ -53,6 +52,7 @@ class DshRuntimeBridge(
     private val context: Context,
     private val secretFor: (ProviderProfile) -> String?,
 ) : RuntimeBridge {
+    private val runtimeEngineName get() = RuntimeEngineIdentity.label(com.orqen.harness.model.AgentKind.DEEPSEEK_HARNESS)
     private val installer = RuntimeInstaller(context)
     private val checkpoints = WorkspaceCheckpoints(context.filesDir, context)
     private val agentSettings = com.orqen.harness.data.AgentSettingsStore(com.orqen.harness.data.AppPreferences(context))
@@ -117,7 +117,7 @@ class DshRuntimeBridge(
         providerAnswered = false
         eventBus.emit(RuntimeEvent.SessionStarted(sessionId))
         emitPhase(sessionId, RunPhase.PREPARING_RUNTIME, R.string.rt_bridge_starting)
-        pushForegroundProgress(R.string.rt_bridge_starting, provider.connectionLabel)
+        pushForegroundProgress(R.string.rt_bridge_starting, runtimeEngineName)
         if (!ExternalRuntimeApproval.canExecuteTools(com.orqen.harness.model.AgentKind.DEEPSEEK_HARNESS)) {
             val route = ManagedDshRoute.from(provider)
             if (route != null) {
@@ -215,7 +215,7 @@ class DshRuntimeBridge(
             val request = skillSession?.prompt(prompt, selectedSkill) ?: prompt
             RunDiagnostics.stageStarted(RunStage.BUILDING_CONTEXT)
             val lane = CloudBuildPolicy.lane(context, projectId, workspace)
-            val rawContextPrompt = buildContextPrompt(request, conversationHistory, guestWorkspacePath, projectKind, lane = lane)
+            val rawContextPrompt = buildContextPrompt(request, conversationHistory, guestWorkspacePath, projectKind, lane = lane, projectId = projectId)
             val boundedPrompt = AiReplyLanguage.boundProviderPrompt(rawContextPrompt, AiReplyLanguage.selected(context))
             val contextPrompt = boundedPrompt.text
             RunDiagnostics.noteContext(rawContextPrompt.length, PromptBudget.estimateTokens(rawContextPrompt))
@@ -289,6 +289,7 @@ class DshRuntimeBridge(
                         guestWorkspacePath,
                         projectKind,
                         lane = lane,
+                        projectId = projectId,
                     ),
                     AiReplyLanguage.selected(context),
                 ).text
@@ -598,6 +599,7 @@ class DshRuntimeBridge(
             val journal = if (task != null && chatId != null)
                 ManagedWorkJournal(context.filesDir, projectId, chatId, task.taskId, task.originalPrompt)
             else null
+            if (task != null && task.attempts > 0) journal?.applyOwnerPlanAddendum(task.resumeAddenda)
             val mutationLedger = task?.let {
                 ManagedMutationLedger(
                     com.orqen.harness.data.ResumeCheckpointStore(com.orqen.harness.data.AppPreferences(context)),
@@ -640,11 +642,13 @@ class DshRuntimeBridge(
                 )
                 val projectedPrompt = buildContextPrompt(prompt, history, "/workspace/$projectSlug", projectKind,
                     managedTools = true, browserQa = localBrowser != null, lane = lane,
-                    activeConversation = projection)
+                    activeConversation = projection, projectId = projectId)
                 // Managed requests have their own wire budget. Do not truncate instructions in
                 // a generic character window before checking the real request payload.
                 val language = AiReplyLanguage.directiveFor(AiReplyLanguage.selected(context))
-                val providerPrompt = if (language == null) projectedPrompt else "$language\n\n$projectedPrompt"
+                val handoff = WorkspaceBlockerReport.hint(workspace.toPath()).orEmpty()
+                val providerPrompt = listOfNotNull(language, handoff.takeIf(String::isNotBlank), projectedPrompt)
+                    .joinToString("\n\n")
                 val configuredRoute = route.copy(contextLimits = limits, telemetrySessionKey = chatKey)
                 managed.run(projectId, sessionId, workspace.toPath(), provider, configuredRoute, mode, key, providerPrompt,
                     { userStopRequested || stopEpoch != epoch },
@@ -661,6 +665,24 @@ class DshRuntimeBridge(
                         }
                         check(installedPython == true)
                         "Orqen’s Python runtime is installed and verified."
+                    } else null,
+                    additionalRuntimeTools = installer.managedToolCallbacks(sessionId) {
+                        check(!userStopRequested && stopEpoch == epoch)
+                    },
+                    nodeCheck = if (localBrowser == null && project != null && chatId != null) {
+                        val preferences = com.orqen.harness.data.AppPreferences(context)
+                        fun capturedRoot() = runCatching {
+                            com.orqen.harness.voice.AssistantWorkspaceBinding.capture(
+                                File(context.filesDir.canonicalFile, "workspaces"), projectId, project.rootPath)
+                        }.getOrNull()
+                        val captured = capturedRoot()
+                        if (captured?.root == workspace.toPath()) managedNodeCheckRunner(context, installer) {
+                            !userStopRequested && stopEpoch == epoch &&
+                                AgentRunHost.currentRun()?.let { it.projectId == projectId && it.chatId == chatId } == true &&
+                                preferences.loadProjects().any { it.id == projectId && it.rootPath == project.rootPath &&
+                                    it.type == project.type && it.typeExplicitlySelected == project.typeExplicitlySelected } &&
+                                capturedRoot() == captured
+                        } else null
                     } else null,
                     takeSteering = { AgentRunHost.takeManagedSteering(projectId, sessionId) },
                     onSteeringRead = { AgentRunHost.confirmManagedSteering(projectId, sessionId, it) },
@@ -683,8 +705,7 @@ class DshRuntimeBridge(
                     projectMcp = com.orqen.harness.voice.ProjectMcpSession.open(context, projectId, workspace.toPath(),
                         if (route.accountTransport) com.orqen.harness.model.AgentKind.ANTIGRAVITY
                         else com.orqen.harness.model.AgentKind.DEEPSEEK_HARNESS),
-                    recovery = if (agentSettings.allowsRecoverableWorkspaceEdits(projectId))
-                        ProjectFileRecovery.forProject(context.noBackupFilesDir, projectId, workspace.toPath()) else null,
+                    recovery = ProjectFileRecovery.forProject(context.noBackupFilesDir, projectId, workspace.toPath()),
                     verifyGodot = if (localBrowser == null) {
                         { root -> ManagedGodotVerification.android(context, root, projectSlug) }
                     } else null,
@@ -730,7 +751,13 @@ class DshRuntimeBridge(
                 detail == ManagedWorkPlan.ANDROID_BUILD_HANDOFF ->
                     AppStrings.get(context, R.string.cloud_saved_plan_waiting_build) + " (ORQEN_MANAGED_PLAN_INCOMPLETE)"
                 detail.startsWith("ORQEN_MANAGED_PLAN_INCOMPLETE:") ->
-                    AppStrings.get(context, R.string.managed_plan_incomplete) + managedRecoveryDetail(detail) + " (ORQEN_MANAGED_PLAN_INCOMPLETE)"
+                    (if (detail.startsWith("ORQEN_MANAGED_PLAN_INCOMPLETE: Deferred steps"))
+                        AppStrings.get(context, R.string.managed_deferred_remaining)
+                    else AppStrings.get(context, R.string.managed_plan_incomplete)) +
+                        managedRecoveryDetail(detail) +
+                        (if (detail.startsWith("ORQEN_MANAGED_PLAN_INCOMPLETE: The active step is blocked."))
+                            "\n" + AppStrings.get(context, R.string.managed_plan_defer_tip) else "") +
+                        " (ORQEN_MANAGED_PLAN_INCOMPLETE)"
                 detail.startsWith("ORQEN_MANAGED_BUDGET:") -> {
                     val budgetReason = when (detail.substringAfter(": ").substringBefore("; latest ")) {
                         "repeated_reads" -> R.string.managed_budget_repeated_reads
@@ -927,7 +954,7 @@ class DshRuntimeBridge(
             finishForegroundRuntime(
                 completed = true,
                 projectName = activeProjectSlug ?: AppStrings.get(context, R.string.rt_exec_default_project),
-                detail = AppStrings.get(context, R.string.rt_bridge_finished, "DeepSeek Harness"),
+                detail = AppStrings.get(context, R.string.rt_bridge_finished, runtimeEngineName),
             )
         }
     }
@@ -948,7 +975,7 @@ class DshRuntimeBridge(
             RuntimeEvent.RunStatus(
                 sessionId = sessionId,
                 phase = phase,
-                title = AppStrings.get(context, titleRes, "DeepSeek Harness"),
+                title = AppStrings.get(context, titleRes, runtimeEngineName),
                 detail = detail,
             ),
         )
@@ -1006,6 +1033,7 @@ class DshRuntimeBridge(
         projectKind: ProjectKind, managedTools: Boolean = false, browserQa: Boolean = false,
         activeConversation: com.orqen.harness.intelligence.ActiveConversation? = null,
         lane: WorkspaceBuildLane = WorkspaceBuildLane.GENERAL,
+        projectId: String? = null,
     ): String {
         val priorMessages = activeConversation?.retained ?: history
             .filter { msg ->
@@ -1037,7 +1065,7 @@ class DshRuntimeBridge(
             sb.appendLine(ManagedWebsiteBrief.instructions)
         } else if (managedTools) {
             sb.appendLine("Use only tools actually offered in this turn. The app may handle Android builds after coding; do not run or claim a build through these file tools.")
-        } else if (lane == WorkspaceBuildLane.ANDROID && CloudBuildPolicy.isBuildOnlyEnabled(context)) {
+        } else if (lane == WorkspaceBuildLane.ANDROID && CloudBuildPolicy.isBuildOnlyEnabled(context, projectId)) {
             sb.appendLine(CloudBuildPolicy.MANDATORY_DIRECTIVE.trimIndent())
         } else if (lane == WorkspaceBuildLane.ANDROID && installer.isStackInstalled(DevStack.ANDROID)) {
             sb.appendLine("If this is an Android project, the phone already provides JDK 17, Android SDK 36, ARM64 Build Tools 35.0.0, Gradle 8.14.3, and an offline Maven repository.")

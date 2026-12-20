@@ -11,6 +11,7 @@ import com.orqen.harness.data.ApiKeyVault
 import com.orqen.harness.data.forProvider
 import com.orqen.harness.data.AppPreferences
 import com.orqen.harness.data.ResumePromptDefaults
+import com.orqen.harness.model.connectionLabel
 import com.orqen.harness.model.AgentKind
 import com.orqen.harness.model.ChatMessage
 import com.orqen.harness.model.ProjectKind
@@ -137,6 +138,7 @@ object AgentRunHost {
         val conversationHistory: List<ChatMessage>,
         val provider: ProviderProfile,
         val selectedSkill: String?,
+        val blockerWorkspace: com.orqen.harness.voice.AssistantWorkspaceBinding?,
     )
 
     @Volatile private var lastRequest: RunRequest? = null
@@ -591,6 +593,10 @@ object AgentRunHost {
                                     "Agent result could not be saved. Existing project files were kept. (ORQEN_EVENT_STORE_UNAVAILABLE)")
                             }
                             val terminalEpoch = runNoticeEpoch
+                            if (delivered is RuntimeEvent.SessionFailed) {
+                                saveTerminalBlocker(delivered.reason, ownerGeneration)
+                                if (generation != ownerGeneration) return@collect
+                            }
                             record(delivered)
                             if (delivered is RuntimeEvent.SessionCompleted || delivered is RuntimeEvent.SessionFailed) {
                                 settleRunNotice(terminalEpoch)
@@ -1755,6 +1761,26 @@ object AgentRunHost {
         emitFailure(appContext.getString(R.string.run_side_effect_review_required) + " (ORQEN_SIDE_EFFECT_REVIEW_REQUIRED)")
     }
 
+    private fun blockerWorkspace(projectId: String): com.orqen.harness.voice.AssistantWorkspaceBinding? =
+        runCatching {
+            val project = preferences.loadProjects().singleOrNull { it.id == projectId } ?: return null
+            com.orqen.harness.voice.AssistantWorkspaceBinding.capture(
+                java.io.File(appContext.filesDir.canonicalFile, "workspaces"), project.id, project.rootPath,
+            )
+        }.getOrNull()
+
+    private suspend fun saveTerminalBlocker(reason: String, ownerGeneration: Int) {
+        if (userStopped) return
+        val request = lastRequest ?: return
+        val binding = request.blockerWorkspace ?: return
+        val kind = WorkspaceBlockerReport.kind(reason) ?: return
+        withContext(Dispatchers.IO) {
+            if (generation == ownerGeneration && blockerWorkspace(request.projectId) == binding) {
+                WorkspaceBlockerReport.save(binding.root, kind)
+            }
+        }
+    }
+
     private suspend fun emitFailure(reason: String) {
         val recorder = eventRecorder
         val ownerGeneration = generation
@@ -1782,6 +1808,8 @@ object AgentRunHost {
         sessionGuard.endRun()
         val event = RuntimeEvent.SessionFailed(failedSessionId, reason)
         recorder?.let { persistEvent(it, event, failureAnswer) }
+        if (eventRecorder !== recorder || generation != ownerGeneration) return
+        saveTerminalBlocker(reason, ownerGeneration)
         if (eventRecorder !== recorder || generation != ownerGeneration) return
         settleRunNotice(terminalEpoch)
         eventBus.emit(event)
@@ -1853,7 +1881,7 @@ object AgentRunHost {
         lastFailureReason = ""
         lastFailureClass = ""
         resetRecovery()
-        RunDiagnostics.beginRun(kind.title, provider.kind.title, provider.model)
+        RunDiagnostics.beginRun(RuntimeEngineIdentity.label(kind), provider.connectionLabel, provider.model)
         RunDiagnostics.stageStarted(RunStage.REQUEST_RECEIVED)
         RunDiagnostics.stageFinished(RunStage.REQUEST_RECEIVED)
         RunDiagnostics.enterPhase(RunPhase.PREPARING_RUNTIME)
@@ -1878,6 +1906,7 @@ object AgentRunHost {
             conversationHistory = conversationHistory,
             provider = provider,
             selectedSkill = selectedSkill,
+            blockerWorkspace = blockerWorkspace(projectId),
         )
         synchronized(textLock) { liveText = "" }
         pendingOutcome = null

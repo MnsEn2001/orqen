@@ -333,9 +333,9 @@ private fun CustomProfileEditor(
                     }
                     Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainer) {
                         Column(Modifier.fillMaxWidth().padding(9.dp)) {
-                            Text(stringResource(R.string.custom_setup_engine_line, entry.engine.title),
+                            Text(stringResource(R.string.custom_setup_engine_line, entry.engine.localizedRuntimeTitle()),
                                 style = MaterialTheme.typography.labelLarge)
-                            Text(stringResource(R.string.custom_setup_engine_hint), style = MaterialTheme.typography.bodySmall)
+                            Text(stringResource(R.string.custom_setup_engine_hint, AgentKind.DEEPSEEK_HARNESS.localizedRuntimeTitle()), style = MaterialTheme.typography.bodySmall)
                             TextButton(onClick = { advanced = !advanced }) {
                                 Text(stringResource(if (advanced) R.string.custom_setup_hide_advanced else R.string.custom_setup_advanced))
                             }
@@ -349,7 +349,7 @@ private fun CustomProfileEditor(
                                                     if (engine == AgentKind.CLAUDE_CODE) "anthropic-messages"
                                                     else endpoint?.suggestedProtocol ?: "openai-completions")
                                             }
-                                        }, label = { Text(engine.title, maxLines = 1) })
+                                        }, label = { Text(engine.localizedRuntimeTitle(), maxLines = 1) })
                                     }
                                 }
                                 if (entry.engine == AgentKind.CLAUDE_CODE) {

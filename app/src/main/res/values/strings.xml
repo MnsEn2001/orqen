@@ -241,7 +241,7 @@
     <string name="provider_subtitle_opencode_go">Models through the OpenCode Go subscription</string>
     <string name="provider_subtitle_nvidia">OpenAI-compatible models hosted by NVIDIA</string>
     <string name="provider_gateway_protocol">Gateway protocol</string>
-    <string name="provider_gateway_protocol_help">Pick the protocol your gateway speaks; DeepSeek Harness routes it directly.</string>
+    <string name="provider_gateway_protocol_help">Pick the protocol your gateway speaks; %1$s routes it directly.</string>
     <string name="provider_models_found">Found %1$d available models.</string>
     <string name="provider_available_models">Available models</string>
     <string name="provider_models_count">%1$d of %2$d models</string>
@@ -250,7 +250,7 @@
     <string name="provider_no_matching_models">No matching models</string>
     <string name="provider_free"> FREE</string>
     <string name="provider_encrypted_locally">Encrypted locally</string>
-    <string name="provider_endpoint_deepseek">DeepSeek Harness will connect through this API endpoint.</string>
+    <string name="provider_endpoint_deepseek">%1$s will connect through this API endpoint.</string>
     <string name="provider_endpoint_translate">Orqen will translate Claude Code requests for this provider.</string>
     <string name="provider_endpoint_claude">Claude Code will connect through this API endpoint.</string>
     <string name="provider_fixed_by">Fixed by %1$s</string>
@@ -472,7 +472,7 @@
     <string name="providers_protocol_openai_responses">OpenAI Responses</string>
     <string name="providers_protocol_anthropic">Anthropic Messages</string>
     <string name="providers_claude_anthropic_note">Claude Code uses Anthropic Messages format and supports custom HTTP headers.</string>
-    <string name="providers_dsh_protocol_note">DeepSeek Harness supports OpenAI Chat, OpenAI Responses, and Anthropic Messages endpoints.</string>
+    <string name="providers_dsh_protocol_note">%1$s supports OpenAI Chat, OpenAI Responses, and Anthropic Messages endpoints.</string>
     <string name="providers_custom_key_optional">Optional for local servers (e.g. Ollama / LM Studio)</string>
     <string name="providers_via_engine">via %1$s</string>
     <string name="providers_quick_key_placeholder">Paste API key…</string>
@@ -680,4 +680,13 @@
     <string name="project_resume_route_cannot_transfer">This saved session cannot be transferred between runtimes. The new provider is saved for new work.</string>
     <string name="project_resume_use_selected">Resume with the selected provider?</string>
     <string name="project_resume_transfer_detail">Continue the same task with %1$s (%2$s). The relevant chat and task context will be sent to that provider. Already applied changes will be kept.</string>
+    <string name="files_push_mode_only">Push to GitHub only</string>
+    <string name="files_push_mode_build">Push + Build</string>
+    <string name="files_push_mode_disclosure">Push only does not start a build in Orqen. GitHub workflows configured to run on push can still run.</string>
+    <string name="files_push_build_unavailable">Build tracking requires a supported Android APK workflow configured to run on a push to the repository default branch. Otherwise use Push only.</string>
+    <string name="files_push_build_unverified">Pushed to GitHub, but Orqen could not verify the build workflow and commit on this branch.</string>
+    <string name="managed_deferred_remaining">The remaining checks or changes need a deferred step. When the blocker is resolved, send “retry step N” in this chat.</string>
+    <string name="managed_plan_defer_tip">To continue independent work in this saved task, send “defer step N” with the blocked step number.</string>
+    <string name="managed_plan_step_deferred">Deferred · not done</string>
+    <string name="managed_plan_control_unavailable">Open the original project chat and stop the active run before changing a saved step.</string>
 </resources>

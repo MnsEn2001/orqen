@@ -88,7 +88,7 @@ internal object CompanionGoalPolicy {
     fun monitor(goal: CompanionGoal, state: String?, now: Long): CompanionGoal? {
         if (goal.mode != GoalMode.PROJECT_MONITOR || !goal.due(now)) return null
         if (state !in setOf("running", "building", "waiting_for_approval", "failed", "finished",
-                "finished_unverified", "interrupted", "no_current_run"))
+                "finished_unverified", "blocked", "interrupted", "no_current_run"))
             return goal.copy(phase = GoalPhase.REVIEW, detail = "monitor:unavailable")
         return next(goal, now, "monitor:$state")
     }

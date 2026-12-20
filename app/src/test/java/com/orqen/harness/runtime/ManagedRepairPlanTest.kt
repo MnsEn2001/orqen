@@ -62,6 +62,29 @@ class ManagedRepairPlanTest {
         assertFalse(ManagedRepairPlan(false).failed("write_file", "test", "No access"))
     }
 
+    @Test fun legacySqlRecoveryRechecksOnlyOnceAndKeepsItsEvidenceGate() {
+        var saved = ""
+        val old = ManagedRepairPlan(true) { saved = it; true }
+        val path = "packages/database/migrations/0002_catalog.sql"
+        val formerMessage = "No verified recovery copy for this workspace file. The original is unchanged."
+        assertTrue(old.failed("edit_file", path, formerMessage))
+        val nonSqlSaved = JSONObject(saved).put("target", "docs/README.md").toString()
+        assertFalse(ManagedRepairPlan(true, nonSqlSaved).reopenLegacySqlRecovery())
+        val restored = ManagedRepairPlan(true, saved) { saved = it; true }
+        assertTrue(restored.reopenLegacySqlRecovery())
+        assertTrue(restored.unresolved)
+        assertNull(restored.beforeTool("edit_file", path))
+        assertFalse(restored.success("edit_file", "other.sql", false))
+        assertTrue(restored.unresolved)
+        assertTrue(restored.block())
+        val retry = ManagedRepairPlan(true, saved)
+        assertFalse(retry.reopenLegacySqlRecovery())
+        assertTrue(retry.unresolved)
+        assertTrue(restored.propose(proposal()) == null)
+        assertTrue(restored.success("edit_file", path, true))
+        assertFalse(restored.unresolved)
+    }
+
     @Test fun blocksUnverifiedFinishAndAllowsResumingAfterARunStops() {
         var checkpoint = ""
         val repair = ManagedRepairPlan(true, persist = { checkpoint = it; true })

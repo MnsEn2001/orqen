@@ -10,7 +10,7 @@ set(PROOT_ROOT "${PROJECT_ROOT}/third_party/proot/src")
 set(SHM_ROOT "${PROJECT_ROOT}/third_party/libandroid-shmem")
 set(TALLOC_ROOT "${PROJECT_ROOT}/third_party/talloc")
 
-add_library(orqenspawn SHARED orqen_spawn.c)
+add_library(orqenspawn SHARED orqen_spawn.c orqen_workspace_paths.c)
 
 add_library(talloc SHARED "${TALLOC_ROOT}/talloc.c")
 target_include_directories(talloc PUBLIC "${TALLOC_ROOT}")

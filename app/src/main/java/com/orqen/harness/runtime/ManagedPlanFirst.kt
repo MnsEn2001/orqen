@@ -28,6 +28,6 @@ internal class ManagedPlanFirst(private val enabled: Boolean) {
     }
 
     companion object {
-        private val MUTATIONS = setOf("write_file", "edit_file", "copy_file", "delete_file", "extract_zip")
+        private val MUTATIONS = MANAGED_LAYOUT_TOOLS + setOf("write_file", "edit_file", "copy_file", "delete_file", "extract_zip")
     }
 }

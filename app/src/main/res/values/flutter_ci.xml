@@ -1,0 +1,8 @@
+<resources>
+    <string name="flutter_ci_title">Flutter CI: Android and iOS</string>
+    <string name="flutter_ci_description">Create a build-only GitHub workflow. No production deployment.</string>
+    <string name="flutter_ci_link_first">Link the GitHub repository before setting up the Flutter workflow.</string>
+    <string name="flutter_ci_unsupported">No compatible Flutter app found at the repository root or apps/mobile. Both Android and iOS folders are required.</string>
+    <string name="flutter_ci_not_written">Workflow not written. Check the linked repository, branch, permissions and existing workflow file.</string>
+    <string name="flutter_ci_ready">Workflow ready in .github/workflows/orqen-flutter-verify.yml. Commit &amp; Push to the default branch to start checks, or choose Run workflow manually. This does not deploy.</string>
+</resources>

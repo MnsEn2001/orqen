@@ -22,4 +22,16 @@ class ImeMotionTest {
         val closing = (420 downTo 0).map { imeBottomExtent(104, it) }
         assertEquals(opening.reversed(), closing)
     }
+
+    @Test fun chatUsesTheFullKeyboardHeightFromTheFirstOpeningFrame() {
+        val opening = (0..420).map { actual -> imeBottomExtent(104, imeOpeningExtent(actual, 420)) }
+        assertEquals(setOf(420), opening.toSet())
+    }
+
+    @Test fun keyboardHidingAndMissingTargetUseActualInsets() {
+        val frames = (420 downTo 0).map { actual -> imeOpeningExtent(actual, 0) }
+        assertEquals((420 downTo 0).toList(), frames)
+        assertEquals(104, imeBottomExtent(104, imeOpeningExtent(0, 0)))
+        assertEquals(350, imeOpeningExtent(350, 270))
+    }
 }

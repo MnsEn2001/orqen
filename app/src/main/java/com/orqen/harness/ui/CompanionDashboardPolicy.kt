@@ -42,3 +42,18 @@ internal fun dashboardProjects(projects: List<Project>, badges: Map<String, Proj
             it.badge != null && it.badge != ProjectWorkBadge.COMPLETED
         }.thenByDescending { it.project.updatedAtMillis }.thenBy { it.project.id }
     )
+
+internal data class DashboardProjectSections(
+    val tracked: List<DashboardProject>,
+    val recent: List<DashboardProject>,
+)
+
+/** Surface a bounded set of real work signals without duplicating those cards in recent activity. */
+internal fun dashboardProjectSections(projects: List<DashboardProject>): DashboardProjectSections {
+    val tracked = projects.filter { it.badge != null && it.badge != ProjectWorkBadge.COMPLETED }.take(3)
+    val trackedIds = tracked.mapTo(mutableSetOf()) { it.project.id }
+    val recent = projects.filterNot { it.project.id in trackedIds }.sortedWith(
+        compareByDescending<DashboardProject> { it.project.updatedAtMillis }.thenBy { it.project.id }
+    ).take(4)
+    return DashboardProjectSections(tracked, recent)
+}

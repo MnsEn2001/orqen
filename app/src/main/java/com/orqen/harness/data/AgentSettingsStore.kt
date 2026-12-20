@@ -30,7 +30,7 @@ class AgentSettingsStore(private val preferences: AppPreferences) {
         preferences.projectPermissionModeId(projectId) ?: preferences.defaultProjectPermissionModeId()
 
     fun projectPermissionMode(projectId: String): com.orqen.harness.runtime.PermissionMode =
-        com.orqen.harness.runtime.RuntimePermissionMode.projectMode(selectedProjectPermissionMode(projectId))
+        explicitlySelectedProjectPermission(projectId) ?: com.orqen.harness.runtime.PermissionMode.FULL_AUTO
 
     internal fun explicitlySelectedProjectPermission(projectId: String): com.orqen.harness.runtime.PermissionMode? =
         com.orqen.harness.runtime.PermissionMode.entries.firstOrNull { it.id == selectedProjectPermissionMode(projectId) }

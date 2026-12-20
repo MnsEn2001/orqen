@@ -1,5 +1,61 @@
 # ปัญหาที่พบ / Known issues
 
+## 1.3.16
+- Installing pnpm from the managed file chat did not grant an execution lane. A new constrained verification tool addresses local TypeScript/Vitest only. Arbitrary pnpm commands, dependency installation, untrusted test code, production credentials, Neon integration tests, Android/iOS builds, CI and deployment still require their appropriate tooling.
+- A missing Node runtime or local dependency, changed manifest/config/test/binary, refusal, timeout, output limit, stale scope, or exit without evidence must not be reported as a passing check. Existing open plans may need a manual resume; general functional/deployment steps do not close on a TypeScript or single-file Vitest result.
+
+## 1.3.15
+- GIT-LINK was reported from an app-private checkout. The previous validator could not pass a recognized PRoot pair whose original absolute paths were stale, and its repair ran only after push review. The report did not identify the actual paths on-device.
+- The local Files action supports verified same-project PRoot loose objects only. Linked Git directories, external buckets, shared object stores, missing backing files, invalid content, and unrelated links are intentionally not rewritten. No re-clone/reset fallback and no auto-publish.
+- If a repair cannot be verified, retain the original checkout and its unpushed commits. Distinguish local recovery from later remote/authentication/branch outcomes.
+
+## 1.3.14
+- A Velnox trace showed a real code-writing lane that could not dispatch Git; Full Access cannot add a missing tool. Direct, standalone owner Push messages now reach the built-in review. Explanations, quoted/replayed/model text and compound instructions do not publish. Force pushes are not supported.
+- YAML and CSV lookups were reported unavailable because they were missing from the text search allowlist. YAML syntax parsing is separate from schema validation, TypeScript typechecking, database migrations, CI runs and live deployments.
+- The exact writable progress note was not eligible for recovery, producing an unchanged-file failure at maximum permission. The exception is exact and case-sensitive and does not permit editing all dot paths.
+- Live provider/MCP, Android UI and the owner's production workspace are not established by these changes. No Velnox files, GitHub repo or workflow were changed on the owner's behalf.
+
+## 1.3.13
+- Project Chat could hit the 16-call threshold after earlier operations had already succeeded, then appear to need another resume. For 17–64 calls it now dispatches at most 16 and returns explicit not-executed outcomes for the rest. A still larger repeated envelope or repeated no-progress is not an unbounded retry.
+- Ordinary `.sql` files were absent from the verified recovery allowlist. Updated the existing private-copy rules for ordinary SQL only; protected dot paths, secret paths, cross-project moves and unverified overwrites remain blocked. The exact file blamed by the handset report was not recorded there.
+- Protected paths may still require an owner-controlled workflow. Saved plans with undeclared prerequisites stay in order unless the owner explicitly defers the current blocked step. On new plans, downstream work requiring that step cannot silently advance. Velnox’s actual checkout and Git metadata were not opened or changed.
+- A connected GitHub account does not establish local Git metadata integrity. The new code tells the owner which validation rejected the checkout. No live GitHub account, physical device, production deployment or guarantee that all external dependencies work.
+
+## 1.3.12
+- Velnox's reported run lacked a workspace move/Git execution capability; the exact provider/session trace and actual handset checkout were unavailable. This release does not move Velnox or run its script.
+- The scoped move refuses pre-existing destinations, protected children, unexpected filesystem identities, and unsupported no-overwrite primitives. Move individual allowed groups, or hand off remaining protected paths/manual Git checks without reporting them as verified.
+- No arbitrary shell, raw Git status tool for Project Chat, or generic modification of hidden workflow paths. An external provider that omits all evidence cannot be verified from its prose.
+- The Global write-input limit of 5,500 characters was not the Project Chat exact-edit file-size limit. Search now distinguishes complete scans from partial or unavailable coverage; it does not claim earlier provider/index logs were recovered.
+
+## 1.3.11
+- The actual Central Chat tab still followed animated IME pixels in 1.3.10. Use the Android-reported animation target on keyboard open without changing the OS keyboard animation or other tabs. Time-to-focus on the reported Xiaomi handset remains unmeasured.
+- GitHub workflows with an existing push trigger run on GitHub, even if Orqen does not start or watch a build. The Files options do not rewrite workflows, skip repository-wide checks, force a branch, or blindly dispatch manual pipelines.
+- Previous app Git operations used PRoot link emulation, which can leave Git loose-object links rejected by Files Push. Repair the exact known same-bucket shape after binding and destination review; retain unknown Git layouts and remote/authentication errors as separate blockers. Physical handset metadata has not been inspected.
+
+## 1.3.10
+- Central AI Chat still had its own keyboard inset and a forward transcript with forced scroll on new rows/busy transitions even after Home's keyboard work. One root inset plus a bottom-anchored transcript replaces that arrangement. Hardware keyboard animation/smoothness still needs testing on the reported Xiaomi device.
+- Orqen's standard clone writes `remote.origin.tagOpt = --no-tags` and the fork clone route can add a fetch-only upstream. The 1.3.9 Files Push allowlist rejected these as unsupported. Preserve `origin` destination review and reject unsafe settings; do not remove or rewrite the user's Git config.
+- Runtime diagnostics displayed the legacy DeepSeek Harness selection as the runtime name even when the built-in engine handled the probe. Provider/model naming and real external package names are intentionally unchanged.
+
+## 1.3.9
+- Previously the legacy main Files path generated a fixed temporary Git script and the Terminal process was globally held. Removed that production push path and made terminal ownership project-scoped.
+- CI runs triggered by Files Push in separate repositories can be watched independently; a second watcher never hijacks a first project's repair. Fresh explicit Android Build and automatic source repair retain one foreground admission slot. If the second project already has an exact active run, explicit Build can observe it, but does not guess a run or dispatch again.
+- No real handset process, GitHub account, or GitHub-hosted parallel pipeline was used for verification.
+
+## 1.3.8
+- Previous failures could be lost to other agents. Primary and parallel terminal failures now save a bounded immutable report, scoped to the exact workspace, separate from auto-push. Reports only classify known conditions and suggest the next check; they do not replace the task journal, raw diagnostics, or live verification.
+- Provider management required an extra settings summary step; the Dashboard and Settings now use direct entry points. Hardware behavior is not yet verified.
+
+## 1.3.7
+- An unset permission appeared as maximum, and an older explicit maximum setting could lack a separate recovery bit. Use the actual saved grant for supported file changes, with verified copies, scope checks, and live revocation; lower levels keep review for risky edits.
+- Missing on-device Node.js or pnpm can be handled through registered private installers. PostgreSQL server and Xcode are not provided by this installer; Xcode needs macOS. Installing a tool does not verify the app or run its tests.
+- Ordinary project tools still cannot change .github/workflows or credentials. Flutter setup writes one fixed no-deploy workflow only; conflicting/custom files are not overwritten. GitHub provenance and actual runner behavior still need live verification.
+
+## 1.3.6 — Android icon menu missing / outcome flicker
+- In 1.3.5 the usual Android workspace icon opened a status popup with no path to the signing dialog or rebuild shortcut. The Android app icon now opens the full-screen build console; **Signing key** is a visible tab.
+- Build state could change as the UI asynchronously compared installed APK metadata and rebuilt its record. The Android badge no longer performs that comparison. The record selector compares scoped build start times, not polling/inspection times; status freshness still matters for active runs.
+- Local signing requires installed Android build tools and an existing key whose certificate matches. Custom GitHub workflows manage their own secrets. Physical handset and live GitHub Actions remain unverified.
+
 ## 1.3.5
 - Files push previously watched without entering the repair loop, and build could reuse the prior completed run. The active scoped route now follows actual Actions evidence.
 - Busy/offscreen projects are watched without starting a repair agent. Missing or custom workflows and GitHub signing permissions are not silently reconfigured. JKS depends on the runtime provider. A new certificate cannot replace a different installed signing identity.

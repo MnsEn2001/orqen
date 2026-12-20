@@ -1,6 +1,6 @@
 <resources>
     <string name="signing_import_title">Import original APK key</string>
-    <string name="signing_import_help">Choose your original PKCS12 (recommended), BKS, or JKS if supported by the device and enter the SHA-256 of the APK certificate currently installed. Orqen saves the key privately for this project, never in Git. A future verified GitHub build may upload this key to the selected repository’s GitHub Actions Secrets without replacing existing secrets. A different key cannot update the currently installed app.</string>
+    <string name="signing_import_help">Choose the keystore that signed the APK, its alias and password, and the certificate SHA-256. Supports PKCS#12 (recommended), BKS, and JKS where available. The key is stored privately for this project, not in Git. Importing does not change GitHub Secrets.</string>
     <string name="signing_import_choose">Choose keystore</string>
     <string name="signing_import_selected">Keystore selected</string>
     <string name="signing_import_alias">Key alias</string>

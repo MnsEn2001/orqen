@@ -13,8 +13,8 @@ import com.orqen.harness.cloud.SharedPreferencesCloudBuildStorage
  * Only the Android app lane inherits this setting. Other workspace types use their own tools.
  */
 object CloudBuildPolicy {
-    fun isBuildOnlyEnabled(context: Context): Boolean =
-        runCatching { CloudBuildStore(SharedPreferencesCloudBuildStorage(context)).buildOnlyEnabled }.getOrDefault(false)
+    fun isBuildOnlyEnabled(context: Context, projectId: String? = null): Boolean =
+        runCatching { CloudBuildStore(SharedPreferencesCloudBuildStorage(context)).buildOnlyEnabledFor(projectId) }.getOrDefault(false)
 
     internal fun lane(context: Context, projectId: String, root: File): WorkspaceBuildLane {
         val project = AppPreferences(context).loadProjects().firstOrNull { it.id == projectId }

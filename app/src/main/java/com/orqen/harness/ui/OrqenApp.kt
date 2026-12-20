@@ -152,6 +152,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Preview
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Settings
@@ -349,8 +350,12 @@ internal enum class RootScreen(@StringRes val labelRes: Int, val icon: ImageVect
     COMPANION(R.string.dashboard_goals, Icons.AutoMirrored.Filled.Assignment),
 }
 internal val rootTabs = listOf(RootScreen.HOME, RootScreen.CHAT, RootScreen.PROJECTS)
-internal fun rootBack(screen: RootScreen, lastTab: RootScreen): RootScreen = when (screen) {
-    RootScreen.AGENT -> RootScreen.SETTINGS
+internal fun rootBack(
+    screen: RootScreen,
+    lastTab: RootScreen,
+    providersOrigin: RootScreen = RootScreen.SETTINGS,
+): RootScreen = when (screen) {
+    RootScreen.AGENT -> providersOrigin
     RootScreen.SETTINGS, RootScreen.COMPANION -> lastTab.takeIf { it in rootTabs } ?: RootScreen.HOME
     else -> RootScreen.HOME
 }
@@ -624,7 +629,14 @@ fun OrqenApp(viewModel: MainViewModel = viewModel(), holdStartupBrand: Boolean =
             onRemoveDraftAttachment = viewModel::removeParallelAttachment,
             onOpenProjectFile = viewModel::openParallelFile,
             onOpenFilesPush = viewModel::openParallelFilesPush,
+            onRepairLocalGit = viewModel::repairLocalWorkspaceGit,
             onManageRepository = viewModel::showCloudRepositoryForProject,
+            onOpenTerminal = viewModel::openProjectTerminal,
+            onTerminalRun = viewModel::requestProjectTerminalCommand,
+            onTerminalInput = viewModel::sendProjectTerminalInput,
+            onTerminalInterrupt = viewModel::interruptProjectTerminalCommand,
+            onTerminalStop = viewModel::stopProjectTerminalCommand,
+            onTerminalClear = viewModel::clearProjectTerminal,
             onUploadSelectionToWorkspace = viewModel::uploadSelectionToWorkspace,
             listTransferFolders = viewModel::workspaceTransferFolders,
             onTransferFiles = viewModel::transferWorkspaceWithReview,
@@ -680,7 +692,10 @@ fun OrqenApp(viewModel: MainViewModel = viewModel(), holdStartupBrand: Boolean =
                 onRefreshFiles = viewModel::refreshProjectFiles,
                 onLoadProjectDirectory = viewModel::loadProjectDirectory,
                 onCreateWorkspaceEntry = viewModel::createWorkspaceEntry,
-                onCommitAndPush = viewModel::commitAndPushProject,
+                onReviewFilesPush = viewModel::openParallelFilesPush,
+                onRepairLocalGit = viewModel::repairLocalWorkspaceGit,
+                onCancelFilesPush = viewModel::cancelParallelFilesPush,
+                onConfirmFilesPush = viewModel::confirmParallelFilesPush,
                 onLinkGitHubRepository = viewModel::showCloudRepositoryDialog,
                 onRenameWorkspaceEntry = viewModel::renameWorkspaceEntry,
                 onDeleteWorkspaceEntry = viewModel::deleteWorkspaceEntry,
@@ -719,8 +734,6 @@ fun OrqenApp(viewModel: MainViewModel = viewModel(), holdStartupBrand: Boolean =
                 onTerminalOpened = viewModel::openProjectTerminal,
                 onTerminalStop = viewModel::stopProjectTerminalCommand,
                 onTerminalClear = viewModel::clearProjectTerminal,
-                onTerminalConfirm = viewModel::confirmProjectTerminalCommand,
-                onTerminalCancel = viewModel::cancelProjectTerminalCommand,
                 onUseSuggestedProjectRoot = viewModel::useSuggestedProjectRoot,
                 onExportProject = viewModel::exportActiveProject,
                 onReaTarget = viewModel::reaTarget,
@@ -729,8 +742,12 @@ fun OrqenApp(viewModel: MainViewModel = viewModel(), holdStartupBrand: Boolean =
                 onOpenAttachment = viewModel::openChatAttachment,
                 onBuildAndRunAndroid = viewModel::buildAndRunAndroidApp,
                 onAndroidAction = viewModel::performAndroidAction,
+                onProjectGitHubActionsOnly = viewModel::setProjectGitHubActionsOnly,
                 onRebuildAndReinstall = viewModel::rebuildAndReinstallProject,
-                onImportOriginalSigningKey = viewModel::importOriginalSigningKey,
+                onImportOriginalSigningKey = viewModel::importAndroidSigningKeyForBuilds,
+                onExplicitLocalAndroidBuild = viewModel::buildAndroidLocallyWithSelectedKey,
+                onExplicitCloudAndroidBuild = viewModel::buildAndroidOnGitHub,
+                onPrepareFlutterCi = viewModel::prepareFlutterCiWorkflow,
                 onRefreshAndroidDashboard = viewModel::refreshAndroidDashboard,
                 onShareAndroidApk = viewModel::shareAndroidApk,
                 onSaveAndroidApk = viewModel::saveAndroidApk,
@@ -2854,12 +2871,14 @@ private fun RootScreenHost(
 ) {
     var screen by rememberSaveable { mutableStateOf(RootScreen.HOME) }
     var lastTab by rememberSaveable { mutableStateOf(RootScreen.HOME) }
+    var providersOrigin by rememberSaveable { mutableStateOf(RootScreen.SETTINGS) }
     fun navigate(destination: RootScreen) {
+        if (destination == RootScreen.AGENT && screen != destination) providersOrigin = screen
         if (destination in rootTabs) lastTab = destination
         else if (screen in rootTabs) lastTab = screen
         screen = destination
     }
-    fun back() { navigate(rootBack(screen, lastTab)) }
+    fun back() { navigate(rootBack(screen, lastTab, providersOrigin)) }
     BackHandler(enabled = screen != RootScreen.HOME, onBack = ::back)
     var showQuickTerminal by rememberSaveable { mutableStateOf(false) }
     var showMainBrowser by rememberSaveable { mutableStateOf(false) }
@@ -2921,7 +2940,7 @@ private fun RootScreenHost(
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
-            ImeOccludedBottomBar {
+            ImeOccludedBottomBar(snapOnKeyboardOpen = screen == RootScreen.CHAT) {
                 NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
                     rootTabs.forEach { tab ->
                         NavigationBarItem(
@@ -2946,6 +2965,7 @@ private fun RootScreenHost(
             when (screen) {
                 RootScreen.HOME -> CompanionDashboard(
                     state, viewModel,
+                    onProviders = { navigate(RootScreen.AGENT) },
                     onCompanion = { navigate(RootScreen.COMPANION) },
                     onSettings = { navigate(RootScreen.SETTINGS) },
                     onChat = { navigate(RootScreen.CHAT) },
@@ -3394,7 +3414,7 @@ private fun DshApiProtocolPicker(selected: String, onSelected: (String) -> Unit)
             }
         }
         Text(
-            stringResource(R.string.provider_gateway_protocol_help),
+            stringResource(R.string.provider_gateway_protocol_help, AgentKind.DEEPSEEK_HARNESS.localizedRuntimeTitle()),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 11.sp,
         )
@@ -3885,7 +3905,7 @@ private fun ProviderCredentialsStep(
             Spacer(Modifier.height(5.dp))
             Text(
                 when {
-                    agentKind == AgentKind.DEEPSEEK_HARNESS -> stringResource(R.string.provider_endpoint_deepseek)
+                    agentKind == AgentKind.DEEPSEEK_HARNESS -> stringResource(R.string.provider_endpoint_deepseek, agentKind.localizedRuntimeTitle())
                     provider.protocol.name.startsWith("OPENAI") -> stringResource(R.string.provider_endpoint_translate)
                     else -> stringResource(R.string.provider_endpoint_claude)
                 },
@@ -5259,13 +5279,20 @@ private fun ConcurrentProjectChatScreen(
     onRemoveDraftAttachment: (String, String, String) -> Unit,
     onOpenProjectFile: (String, String) -> Unit,
     onOpenFilesPush: (String) -> Unit,
+    onRepairLocalGit: (String) -> Unit,
     onManageRepository: (String) -> Unit,
+    onOpenTerminal: () -> Unit,
+    onTerminalRun: (String) -> Unit,
+    onTerminalInput: (String) -> Unit,
+    onTerminalInterrupt: () -> Unit,
+    onTerminalStop: () -> Unit,
+    onTerminalClear: () -> Unit,
     onUploadSelectionToWorkspace: WorkspaceUploadHandler,
     listTransferFolders: WorkspaceFolderLoader,
     onTransferFiles: WorkspaceTransferHandler,
     onDeleteSelectedFiles: WorkspaceDeleteHandler,
     onCancelFilesPush: (String, String) -> Unit,
-    onConfirmFilesPush: (String, String, String) -> Unit,
+    onConfirmFilesPush: (String, String, String, com.orqen.harness.cloud.FilesPushMode) -> Unit,
     listDirectory: suspend (String, String) -> List<WorkspaceEntry>,
     previewProjectFile: suspend (String, String) -> OpenedFileState,
     browserRoot: suspend (String) -> java.io.File?,
@@ -5281,6 +5308,11 @@ private fun ConcurrentProjectChatScreen(
     val project = state.readOnlyProject ?: return
     val activeChat = state.readOnlyProjectChats.firstOrNull { it.id == state.readOnlyChatId }
     var tab by rememberSaveable(project.id) { mutableStateOf(WorkspaceTab.CHAT) }
+    val parallelChatPush = state.filesPushByProject[project.id]
+    LaunchedEffect(parallelChatPush?.ticket) {
+        if (parallelChatPush?.requestedFromChat != null &&
+            parallelChatPush.requestedFromChat == activeChat?.id) tab = WorkspaceTab.FILES
+    }
     var changedList by rememberSaveable(project.id, activeChat?.id) { mutableStateOf(false) }
     var previewFromChanges by remember(project.id) { mutableStateOf<String?>(null) }
     val back: () -> Unit = {
@@ -5420,7 +5452,9 @@ private fun ConcurrentProjectChatScreen(
                             WebWorkspaceToolIcon(project.id, topAction == ProjectTopBarAction.WEB_GAME) {
                                 tab = WorkspaceTab.PREVIEW
                             }
-                        ProjectTopBarAction.ANDROID_APK, ProjectTopBarAction.APK_GAME ->
+                        ProjectTopBarAction.ANDROID_APK ->
+                            AndroidBuildStatusIcon(state, project.id) { requestTool(WorkspaceEntryTool.APK) }
+                        ProjectTopBarAction.APK_GAME ->
                             ConcurrentApkToolIcon(state, project.id, topAction == ProjectTopBarAction.APK_GAME) {
                                 requestTool(WorkspaceEntryTool.APK)
                             }
@@ -5433,11 +5467,6 @@ private fun ConcurrentProjectChatScreen(
                         }) { Icon(Icons.Default.SportsEsports, stringResource(R.string.project_type_game)) }
                         null -> Unit
                     }
-                    if (tab == WorkspaceTab.CHAT && activeChat != null) key(project.id, activeChat.id) {
-                        ComposerPermissionsButton(ComposerPermissionSettings(permissionMode) {
-                            onSavePermissions(project.id, activeChat.id, it)
-                        }, modifier = Modifier.size(40.dp))
-                    }
                     ProjectToolsMenu(projectName = project.name, workTools = buildList {
                         add(WorkspaceTool(R.string.cloud_existing_title, R.string.cloud_existing_menu_desc, Icons.Default.Code) {
                             onManageRepository(project.id)
@@ -5446,7 +5475,8 @@ private fun ConcurrentProjectChatScreen(
                             startOnProviders = false; projectAiOpen = true
                         })
                         add(WorkspaceTool(R.string.tab_terminal, R.string.workspace_tools_terminal_desc, WorkspaceTab.TERMINAL.icon) {
-                            requestTool(WorkspaceEntryTool.TERMINAL)
+                            onOpenTerminal()
+                            tab = WorkspaceTab.TERMINAL
                         })
                         if (!browserInTopBar) add(WorkspaceTool(R.string.workspace_more_browser, R.string.workspace_tools_browser_desc, Icons.Default.Language) {
                             tab = WorkspaceTab.PREVIEW
@@ -5477,7 +5507,22 @@ private fun ConcurrentProjectChatScreen(
         },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
-            if (tab == WorkspaceTab.FILES) {
+            if (tab == WorkspaceTab.TERMINAL) {
+                LaunchedEffect(project.id, project.rootPath) { onOpenTerminal() }
+                val terminal = state.scopedTerminals[project.id]?.takeIf { it.rootPath == project.rootPath }
+                val path = terminal?.cwd ?: "/workspace/${project.slug}"
+                key(project.id, project.rootPath) {
+                    TerminalScreen(
+                        lines = terminal?.lines.orEmpty(), isRunning = terminal?.command != null,
+                        onRun = onTerminalRun, onInput = onTerminalInput, onInterrupt = onTerminalInterrupt,
+                        onClear = onTerminalClear, onToggleTheme = {}, themeMode = state.themeMode,
+                        title = stringResource(R.string.workspace_project_terminal), subtitle = "$path · Ubuntu PRoot",
+                        liveOutput = terminal?.liveOutput.orEmpty(), currentCommand = terminal?.command,
+                        promptPath = path, onStop = onTerminalStop, showThemeAction = false,
+                        showQuickCommands = false, compactHeader = true,
+                    )
+                }
+            } else if (tab == WorkspaceTab.FILES) {
                 key(project.id) {
                     ConcurrentWorkspaceFiles(
                         project = project,
@@ -5489,10 +5534,13 @@ private fun ConcurrentProjectChatScreen(
                             listTransferFolders, onTransferFiles, onDeleteSelectedFiles,
                         ),
                         transferRevision = state.workspaceTransferRevisions[project.id] ?: 0,
-                        push = state.filesPushByProject[project.id],
+                        push = state.filesPushByProject[project.id]?.takeIf {
+                            it.requestedFromChat == null || it.requestedFromChat == activeChat?.id
+                        },
                         onOpenPush = { onOpenFilesPush(project.id) },
+                        onRepairGit = { onRepairLocalGit(project.id) },
                         onCancelPush = { onCancelFilesPush(project.id, it) },
-                        onConfirmPush = { ticket, message -> onConfirmFilesPush(project.id, ticket, message) },
+                        onConfirmPush = { ticket, message, mode -> onConfirmFilesPush(project.id, ticket, message, mode) },
                         load = { listDirectory(project.id, it) },
                         preview = { previewProjectFile(project.id, it) },
                         openExternal = { onOpenProjectFile(project.id, it) },
@@ -5606,6 +5654,9 @@ private fun ConcurrentProjectChatScreen(
                 onResumeInterruptedTask = onResumeSavedWork.takeIf { hasSavedWork(state) },
                 composerSendEnabled = parallel?.running != true && !full && !importing,
                 projectProviderPicker = projectProviderPicker,
+                projectCallPermissions = activeChat?.let { chat ->
+                    ComposerPermissionSettings(permissionMode) { mode -> onSavePermissions(project.id, chat.id, mode) }
+                },
                 composerModels = projectModels,
                 draft = remember(project.id, activeChat?.id) { activeChat?.let { loadDraft(project.id, it.id) }.orEmpty() },
                 draftKey = "${project.id}/${activeChat?.id.orEmpty()}",
@@ -5630,8 +5681,9 @@ private fun ConcurrentWorkspaceFiles(
     transferRevision: Int,
     push: WorkspaceFilesPushState?,
     onOpenPush: () -> Unit,
+    onRepairGit: () -> Unit,
     onCancelPush: (String) -> Unit,
-    onConfirmPush: (String, String) -> Unit,
+    onConfirmPush: (String, String, com.orqen.harness.cloud.FilesPushMode) -> Unit,
     load: suspend (String) -> List<WorkspaceEntry>,
     preview: suspend (String) -> OpenedFileState,
     openExternal: (String) -> Unit,
@@ -5668,12 +5720,12 @@ private fun ConcurrentWorkspaceFiles(
             requestKey = push.ticket,
             projectName = project.name,
             description = stringResource(R.string.files_push_confirm_destination, destination.repository, destination.branch),
-            detail = if (push.canAutoRepairAndroid) {
-                stringResource(R.string.files_push_confirm_changes) + "\n\n" +
-                    stringResource(R.string.project_files_push_ci_disclosure)
-            } else stringResource(R.string.files_push_confirm_changes),
+            detail = stringResource(R.string.files_push_confirm_changes) + "\n\n" +
+                stringResource(R.string.files_push_mode_disclosure),
             onDismiss = { onCancelPush(push.ticket) },
-            onCommitAndPush = { onConfirmPush(push.ticket, it) },
+            onCommitAndPush = {},
+            buildAvailable = push.canTrackAndroidBuild,
+            onScopedPush = { message, mode -> onConfirmPush(push.ticket, message, mode) },
         )
     }
     val path = openPath
@@ -5700,6 +5752,7 @@ private fun ConcurrentWorkspaceFiles(
             folderUploadBusy = folderUpload.busy,
             gitRepository = true, gitEnabled = push?.busy != true,
             onReviewScopedPush = onOpenPush, gitPushStatus = push?.message,
+            onRepairLocalGit = onRepairGit,
         )
     }
 }
@@ -5736,7 +5789,10 @@ private fun WorkspaceScreen(
     onRefreshFiles: () -> Unit,
     onLoadProjectDirectory: (String) -> Unit,
     onCreateWorkspaceEntry: (String, String, Boolean) -> Unit,
-    onCommitAndPush: (String) -> Unit,
+    onReviewFilesPush: (String) -> Unit,
+    onRepairLocalGit: (String) -> Unit,
+    onCancelFilesPush: (String, String) -> Unit,
+    onConfirmFilesPush: (String, String, String, com.orqen.harness.cloud.FilesPushMode) -> Unit,
     onLinkGitHubRepository: () -> Unit,
     onRenameWorkspaceEntry: (String, String) -> Unit,
     onDeleteWorkspaceEntry: (String) -> Unit,
@@ -5775,8 +5831,6 @@ private fun WorkspaceScreen(
     onTerminalOpened: () -> Unit,
     onTerminalStop: () -> Unit,
     onTerminalClear: () -> Unit,
-    onTerminalConfirm: () -> Unit,
-    onTerminalCancel: () -> Unit,
     onUseSuggestedProjectRoot: () -> Unit,
     onExportProject: (Uri, ExportSelection) -> Unit,
     onReaTarget: (String) -> ReaTarget?,
@@ -5785,8 +5839,12 @@ private fun WorkspaceScreen(
     onOpenAttachment: (ChatAttachment) -> Unit,
     onBuildAndRunAndroid: () -> Unit,
     onAndroidAction: (AndroidAction) -> Unit,
+    onProjectGitHubActionsOnly: (Boolean?) -> Unit,
     onRebuildAndReinstall: () -> Unit,
     onImportOriginalSigningKey: (Uri, String, CharArray, CharArray?, String) -> Unit,
+    onExplicitLocalAndroidBuild: () -> Unit,
+    onExplicitCloudAndroidBuild: () -> Unit,
+    onPrepareFlutterCi: () -> Unit,
     onRefreshAndroidDashboard: () -> Unit,
     onShareAndroidApk: () -> Unit,
     onSaveAndroidApk: (Uri) -> Unit,
@@ -6088,7 +6146,7 @@ private fun WorkspaceScreen(
         )
     }
     var showChats by rememberSaveable { mutableStateOf(false) }
-    var showAndroidBuild by rememberSaveable { mutableStateOf(false) }
+    var showAndroidBuild by rememberSaveable(state.activeProject?.id, state.activeProject?.rootPath) { mutableStateOf(false) }
     var openGodotTools by remember(state.activeProject?.id) { mutableStateOf(false) }
     LaunchedEffect(toolHandoff, state.activeProject?.id, state.activeChatId) {
         val request = toolHandoff ?: return@LaunchedEffect
@@ -6103,6 +6161,27 @@ private fun WorkspaceScreen(
             }
         }
         onToolHandoffConsumed()
+    }
+
+    val pushProject = state.activeProject
+    val scopedPush = pushProject?.id?.let(state.filesPushByProject::get)?.takeIf {
+        it.requestedFromChat == null || it.requestedFromChat == state.activeChatId
+    }
+    LaunchedEffect(scopedPush?.ticket) {
+        if (scopedPush?.requestedFromChat != null) selectedTab = WorkspaceTab.FILES
+    }
+    if (pushProject != null && selectedTab == WorkspaceTab.FILES) scopedPush?.destination?.let { destination ->
+        GitCommitMessageDialog(
+            requestKey = scopedPush.ticket,
+            projectName = pushProject.name,
+            description = stringResource(R.string.files_push_confirm_destination, destination.repository, destination.branch),
+            detail = stringResource(R.string.files_push_confirm_changes) + "\n\n" +
+                stringResource(R.string.files_push_mode_disclosure),
+            onDismiss = { onCancelFilesPush(pushProject.id, scopedPush.ticket) },
+            onCommitAndPush = {},
+            buildAvailable = scopedPush.canTrackAndroidBuild,
+            onScopedPush = { message, mode -> onConfirmFilesPush(pushProject.id, scopedPush.ticket, message, mode) },
+        )
     }
 
     val activeChat = state.projectChats.firstOrNull { it.id == state.activeChatId }
@@ -6125,18 +6204,45 @@ private fun WorkspaceScreen(
         }
     }
 
+    val projectAction = if (state.workspaceActionResolved) state.resolvedWorkspaceAction
+        else projectTopBarAction(state.activeProject, androidDetected = false, godotDetected = false, webDetected = false)
     if (showAndroidBuild) {
         AndroidDashboardScreen(
             state = state,
+            onProjectGitHubActionsOnly = onProjectGitHubActionsOnly,
             onClose = { onStopAndroidLogcat(); showAndroidBuild = false },
             onAction = requestAndroidAction,
             onRebuildAndReinstall = onRebuildAndReinstall.takeIf {
-                state.resolvedWorkspaceAction == ProjectTopBarAction.ANDROID_APK
+                projectAction == ProjectTopBarAction.ANDROID_APK
             },
             onImportOriginalSigningKey = onImportOriginalSigningKey.takeIf {
-                state.resolvedWorkspaceAction == ProjectTopBarAction.ANDROID_APK &&
-                    state.activeProject != null && state.cloudRepository?.projectId == state.activeProject.id
+                projectAction == ProjectTopBarAction.ANDROID_APK
             },
+            onBuildLocally = onExplicitLocalAndroidBuild.takeIf {
+                projectAction == ProjectTopBarAction.ANDROID_APK
+            },
+            onBuildOnGitHub = onExplicitCloudAndroidBuild.takeIf {
+                projectAction == ProjectTopBarAction.ANDROID_APK
+            },
+            buildDetails = if (projectAction == ProjectTopBarAction.ANDROID_APK) ({
+                TopBarApkBuildManager(
+                    state = state,
+                    fullPage = true,
+                    onConfirmFirstRelease = onConfirmFirstApkRelease,
+                    onReconnectGitHub = onReconnectGitHubForWorkflows,
+                    onCancelBuild = onCancelAndroidBuild.takeUnless {
+                        state.cloudBuild?.filesPushObserved == true && !state.androidBuildRunning
+                    },
+                    onLoadRunTimeline = onLoadCloudRunTimeline,
+                    onLoadStepLog = onLoadCloudStepLog,
+                    onSyncLatest = { onRefreshAndroidDashboard(); onSyncLatestCloudBuild() },
+                    onInstallApkPath = onInstallCloudApkPath,
+                    onDownloadApkPath = onDownloadCloudApkPath,
+                    onInstallLocalApk = { requestAndroidAction(AndroidAction.INSTALL) },
+                    onSaveLocalApk = { state.androidApkInfo?.let { saveApkLauncher.launch(it.fileName) } },
+                    onOpenRun = onOpenCloudRun,
+                )
+            }) else null,
             onCancelBuild = onCancelAndroidBuild,
             onRefresh = onRefreshAndroidDashboard,
             onInstallTools = onInstallAndroidTools,
@@ -6198,30 +6304,6 @@ private fun WorkspaceScreen(
             onDeleteMany = onDeleteChats,
         )
     }
-    state.pendingTerminalCommand?.let { command ->
-        AlertDialog(
-            onDismissRequest = onTerminalCancel,
-            icon = { Icon(Icons.Default.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
-            title = { Text(stringResource(R.string.ws_destructive_title)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(stringResource(R.string.ws_destructive_desc))
-                    Surface(color = Color(0xFF14171E), shape = RoundedCornerShape(8.dp)) {
-                        Text(
-                            command,
-                            Modifier.fillMaxWidth().padding(10.dp),
-                            fontFamily = FontFamily.Monospace,
-                            color = Color(0xFFE2E8F0),
-                        )
-                    }
-                }
-            },
-            confirmButton = { Button(onClick = onTerminalConfirm) { Text(stringResource(R.string.ws_run_anyway)) } },
-            dismissButton = { TextButton(onClick = onTerminalCancel) { Text(stringResource(R.string.action_cancel)) } },
-        )
-    }
-    val projectAction = if (state.workspaceActionResolved) state.resolvedWorkspaceAction
-        else projectTopBarAction(state.activeProject, androidDetected = false, godotDetected = false, webDetected = false)
     val previewInTopBar = projectAction == ProjectTopBarAction.WEBSITE || projectAction == ProjectTopBarAction.WEB_GAME
     var projectAiOpen by rememberSaveable(state.activeProject?.id) { mutableStateOf(false) }
     if (projectAiOpen) ComposerModelSheet(projectDefaultModels, projectProviderPicker, onDismiss = { projectAiOpen = false })
@@ -6252,18 +6334,21 @@ private fun WorkspaceScreen(
                             GodotLocalGameButton(project = project, editing = state.isRunning || state.projectTerminalRunning,
                                 openRequested = openGodotTools, onOpenConsumed = { openGodotTools = false })
                         }
-                        ProjectTopBarAction.ANDROID_APK, ProjectTopBarAction.APK_GAME -> TopBarApkBuildManager(
+                        ProjectTopBarAction.ANDROID_APK -> state.activeProject?.let { project ->
+                            AndroidBuildStatusIcon(state, project.id) { showAndroidBuild = true }
+                        }
+                        ProjectTopBarAction.APK_GAME -> TopBarApkBuildManager(
                             state = state,
-                            gameIcon = projectAction == ProjectTopBarAction.APK_GAME,
+                            gameIcon = true,
                             onConfirmFirstRelease = onConfirmFirstApkRelease,
-                            onBuildNow = if (state.githubActionsBuildOnly) onRetryPendingCloudBuild else { { onAndroidAction(AndroidAction.FORCE_BUILD) } },
+                            onBuildNow = if (state.effectiveProjectGitHubActionsOnly) onRetryPendingCloudBuild else { { onAndroidAction(AndroidAction.FORCE_BUILD) } },
                             onReconnectGitHub = onReconnectGitHubForWorkflows,
                             onCancelBuild = onCancelAndroidBuild.takeUnless {
                                 state.cloudBuild?.filesPushObserved == true && !state.androidBuildRunning
                             },
                             onLoadRunTimeline = onLoadCloudRunTimeline,
                             onLoadStepLog = onLoadCloudStepLog,
-                            onSyncLatest = if (state.githubActionsBuildOnly || state.cloudBuild?.filesPushObserved == true)
+                            onSyncLatest = if (state.effectiveProjectGitHubActionsOnly || state.cloudBuild?.filesPushObserved == true)
                                 onSyncLatestCloudBuild else onRefreshAndroidDashboard,
                             onInstallApkPath = onInstallCloudApkPath,
                             onDownloadApkPath = onDownloadCloudApkPath,
@@ -6276,13 +6361,6 @@ private fun WorkspaceScreen(
                         }
                         null -> Unit
                     }
-                    if (selectedTab == WorkspaceTab.CHAT) {
-                        val projectId = state.activeProject?.id
-                        val chatId = state.activeChatId
-                        if (projectPermissionControls != null) androidx.compose.runtime.key(projectId, chatId) {
-                            ComposerPermissionsButton(projectPermissionControls, modifier = Modifier.size(40.dp))
-                        }
-                    }
                     ProjectToolsMenu(
                         projectName = projectName,
                         workTools = buildList {
@@ -6290,6 +6368,9 @@ private fun WorkspaceScreen(
                                 add(WorkspaceTool(R.string.cloud_existing_title, R.string.cloud_existing_menu_desc, Icons.Default.Code) {
                                     onLinkGitHubRepository()
                                 })
+                            add(WorkspaceTool(R.string.flutter_ci_title, R.string.flutter_ci_description, Icons.Default.Cloud) {
+                                onPrepareFlutterCi()
+                            })
                             add(WorkspaceTool(R.string.project_ai_configuration, R.string.project_ai_configuration_desc, Icons.Default.Settings) {
                                 projectAiOpen = true
                             })
@@ -6517,12 +6598,10 @@ private fun WorkspaceScreen(
                     gitRepository = state.activeProjectIsGitRepo,
                     gitStatus = state.workspaceGitStatus,
                     onReviewGitDiff = onReviewGitDiff,
-                    gitEnabled = !state.isRunning && !state.projectTerminalRunning && !state.androidBuildRunning,
-                    onCommitAndPush = { message ->
-                        selectedTab = WorkspaceTab.TERMINAL
-                        onTerminalOpened()
-                        onCommitAndPush(message)
-                    },
+                    gitEnabled = !state.isRunning && !state.projectTerminalRunning && !state.androidBuildRunning && scopedPush?.busy != true,
+                    onReviewScopedPush = { pushProject?.let { onReviewFilesPush(it.id) } },
+                    gitPushStatus = scopedPush?.message,
+                    onRepairLocalGit = pushProject?.let { project -> { onRepairLocalGit(project.id) } },
                 )
                 WorkspaceTab.SWARMS -> SwarmInspectorTab(
                     config = state.swarmConfig,
@@ -6594,7 +6673,7 @@ private fun WorkspaceScreen(
     }
 }
 
-private enum class AndroidDashboardSection { OVERVIEW, BUILD, LOGCAT, HEALTH }
+private enum class AndroidDashboardSection { OVERVIEW, SIGNING, BUILD, LOGCAT, HEALTH }
 
 @Composable
 private fun androidStageLabel(stage: AndroidBuildStage): String = stringResource(
@@ -6619,10 +6698,14 @@ private fun androidStageLabel(stage: AndroidBuildStage): String = stringResource
 @Composable
 private fun AndroidDashboardScreen(
     state: AppUiState,
+    onProjectGitHubActionsOnly: (Boolean?) -> Unit,
     onClose: () -> Unit,
     onAction: (AndroidAction) -> Unit,
     onRebuildAndReinstall: (() -> Unit)?,
     onImportOriginalSigningKey: ((Uri, String, CharArray, CharArray?, String) -> Unit)?,
+    onBuildLocally: (() -> Unit)?,
+    onBuildOnGitHub: (() -> Unit)?,
+    buildDetails: (@Composable () -> Unit)?,
     onCancelBuild: () -> Unit,
     onRefresh: () -> Unit,
     onInstallTools: () -> Unit,
@@ -6658,6 +6741,7 @@ private fun AndroidDashboardScreen(
     }
     val canReinstall = state.activeProject != null && !state.androidBuildRunning &&
         !state.cloudBuildRunning && !state.cloudPushRunning && !state.isRunning
+    val cloudOnly = state.effectiveProjectGitHubActionsOnly
     if (confirmReinstall) {
         AlertDialog(
             onDismissRequest = { confirmReinstall = false },
@@ -6693,8 +6777,13 @@ private fun AndroidDashboardScreen(
             TopAppBar(
                 title = {
                     Column {
-                        Text(stringResource(R.string.android_screen_title), fontWeight = FontWeight.Bold)
-                        CloudBuildMethodBadge(state)
+                        Text(stringResource(if (buildDetails != null) R.string.cloud_build_manager_title else R.string.android_screen_title),
+                            maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Bold)
+                        if (buildDetails == null) CloudBuildMethodBadge(state)
+                        else state.cloudRepository?.takeIf { it.projectId == state.activeProject?.id }?.let {
+                            Text("${it.fullName} · ${it.defaultBranch}", maxLines = 1,
+                                overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelSmall)
+                        }
                     }
                 },
                 navigationIcon = {
@@ -6713,7 +6802,7 @@ private fun AndroidDashboardScreen(
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.force_rebuild)) },
                                 leadingIcon = { Icon(Icons.Default.Build, null) },
-                                enabled = !state.androidBuildRunning,
+                                enabled = !cloudOnly && !state.androidBuildRunning,
                                 onClick = { showBuildMenu = false; onAction(AndroidAction.FORCE_BUILD) },
                             )
                             DropdownMenuItem(
@@ -6722,14 +6811,6 @@ private fun AndroidDashboardScreen(
                                 enabled = !state.androidBuildRunning,
                                 onClick = { showBuildMenu = false; onAction(AndroidAction.CLEAN) },
                             )
-                            if (onImportOriginalSigningKey != null) {
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.signing_import_title)) },
-                                    leadingIcon = { Icon(Icons.Default.Security, null) },
-                                    enabled = canReinstall && !state.projectSigningImportBusy,
-                                    onClick = { showBuildMenu = false; showSigningImport = true },
-                                )
-                            }
                             if (state.androidApkInfo != null) {
                                 HorizontalDivider()
                                 DropdownMenuItem(
@@ -6776,30 +6857,82 @@ private fun AndroidDashboardScreen(
         },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            TabRow(selectedTabIndex = if (section == AndroidDashboardSection.HEALTH) 1 else 0) {
-                Tab(
-                    selected = section != AndroidDashboardSection.HEALTH,
-                    onClick = { section = AndroidDashboardSection.OVERVIEW },
-                    text = { Text(stringResource(R.string.android_build_tab)) },
-                )
-                Tab(
-                    selected = section == AndroidDashboardSection.HEALTH,
-                    onClick = { section = AndroidDashboardSection.HEALTH },
-                    text = { Text(stringResource(R.string.android_health_tab)) },
-                )
+            val tabs = buildList {
+                add(AndroidDashboardSection.OVERVIEW to R.string.android_build_tab)
+                if (onImportOriginalSigningKey != null) add(AndroidDashboardSection.SIGNING to R.string.android_dashboard_signing_tab)
+                add(AndroidDashboardSection.HEALTH to R.string.android_health_tab)
+            }
+            TabRow(selectedTabIndex = tabs.indexOfFirst { it.first == section }.coerceAtLeast(0)) {
+                tabs.forEach { (value, label) ->
+                    Tab(selected = section == value, onClick = { section = value },
+                        text = { Text(stringResource(label)) })
+                }
             }
 
             when (section) {
-                AndroidDashboardSection.OVERVIEW -> ProfessionalAndroidOverview(
-                    state = state,
-                    liveElapsedSeconds = liveElapsedSeconds,
-                    showRawLog = showRawLog,
-                    onToggleRawLog = { showRawLog = !showRawLog },
-                    onAction = onAction,
-                    onCancelBuild = onCancelBuild,
-                    onInstallTools = onInstallTools,
-                    onOpenIssue = onOpenIssue,
-                )
+                AndroidDashboardSection.OVERVIEW -> {
+                    if (buildDetails != null) {
+                        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 20.dp)) {
+                            item { ProjectCloudOnlyControls(state, canReinstall, onProjectGitHubActionsOnly) }
+                            if (onBuildOnGitHub != null) item {
+                                Button(onClick = onBuildOnGitHub, enabled = canReinstall && !state.projectSigningImportBusy,
+                                    modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 10.dp)) {
+                                    Icon(Icons.Default.Cloud, null, Modifier.size(18.dp))
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(stringResource(R.string.android_dashboard_build_github))
+                                }
+                            }
+                            item { buildDetails() }
+                            item {
+                                Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    HorizontalDivider()
+                                    if (onBuildLocally != null) {
+                                        OutlinedButton(enabled = !cloudOnly && canReinstall && !state.projectSigningImportBusy,
+                                            onClick = onBuildLocally) {
+                                            Icon(Icons.Default.Build, null, Modifier.size(16.dp))
+                                            Spacer(Modifier.width(8.dp))
+                                            Text(stringResource(R.string.android_dashboard_build_local))
+                                        }
+                                        Text(stringResource(if (cloudOnly) R.string.project_ci_local_disabled else R.string.android_dashboard_build_local_hint),
+                                            style = MaterialTheme.typography.bodySmall)
+                                    }
+                                    if (DevStack.ANDROID !in state.installedDevStacks) {
+                                        TextButton(onClick = onInstallTools) {
+                                            Text(stringResource(R.string.android_dashboard_install_tools))
+                                        }
+                                    }
+                                    TextButton(onClick = { section = AndroidDashboardSection.SIGNING }) {
+                                        Text(stringResource(R.string.signing_import_choose))
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        ProjectCloudOnlyControls(state, canReinstall, onProjectGitHubActionsOnly)
+                        ProfessionalAndroidOverview(
+                        state = state, liveElapsedSeconds = liveElapsedSeconds, showRawLog = showRawLog,
+                        onToggleRawLog = { showRawLog = !showRawLog }, onAction = onAction,
+                        onCancelBuild = onCancelBuild, onInstallTools = onInstallTools, onOpenIssue = onOpenIssue,
+                        )
+                    }
+                }
+                AndroidDashboardSection.SIGNING -> {
+                    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(stringResource(R.string.signing_import_title), style = MaterialTheme.typography.titleLarge)
+                        Text(stringResource(R.string.signing_import_help), style = MaterialTheme.typography.bodyMedium)
+                        Button(enabled = onImportOriginalSigningKey != null && canReinstall && !state.projectSigningImportBusy,
+                            onClick = { showSigningImport = true }) {
+                            Icon(Icons.Default.Security, null, Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(R.string.signing_import_choose))
+                        }
+                        state.projectSigningImportStatus.takeIf { state.projectSigningImportScope == signingScope }?.let {
+                            Text(it, style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
+                }
                 AndroidDashboardSection.BUILD -> {
                     LazyColumn(
                         Modifier.fillMaxSize(),
@@ -6857,7 +6990,7 @@ private fun AndroidDashboardScreen(
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     OutlinedButton(
                                         onClick = { onAction(AndroidAction.BUILD) },
-                                        enabled = !state.androidBuildRunning && DevStack.ANDROID in state.installedDevStacks,
+                                        enabled = !cloudOnly && !state.androidBuildRunning && DevStack.ANDROID in state.installedDevStacks,
                                         modifier = Modifier.weight(1f),
                                     ) { Icon(Icons.Default.Build, null); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.build)) }
                                     OutlinedButton(
@@ -6872,7 +7005,7 @@ private fun AndroidDashboardScreen(
                                     ) { Icon(Icons.Default.PlayArrow, null); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.run)) }
                                     Button(
                                         onClick = { onAction(AndroidAction.BUILD_AND_RUN) },
-                                        enabled = !state.androidBuildRunning && DevStack.ANDROID in state.installedDevStacks,
+                                        enabled = !cloudOnly && !state.androidBuildRunning && DevStack.ANDROID in state.installedDevStacks,
                                         modifier = Modifier.weight(1f),
                                     ) { Icon(Icons.Default.Launch, null); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.build_and_run)) }
                                 }
@@ -7037,6 +7170,26 @@ private fun AndroidDashboardScreen(
 }
 
 @Composable
+private fun ProjectCloudOnlyControls(state: AppUiState, enabled: Boolean, onChange: (Boolean?) -> Unit) {
+    if (state.activeProject == null) return
+    val override = state.projectGitHubActionsOnlyOverride
+    Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp)) {
+        Text(stringResource(R.string.project_ci_title), fontWeight = FontWeight.SemiBold)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FilterChip(selected = override == null, onClick = { onChange(null) },
+                enabled = enabled, label = { Text(stringResource(R.string.project_ci_inherit)) })
+            FilterChip(selected = override == true, onClick = { onChange(true) },
+                enabled = enabled, label = { Text(stringResource(R.string.project_ci_on)) })
+            FilterChip(selected = override == false, onClick = { onChange(false) },
+                enabled = enabled, label = { Text(stringResource(R.string.project_ci_off)) })
+        }
+        if (state.effectiveProjectGitHubActionsOnly) {
+            Text(stringResource(R.string.project_ci_local_disabled), style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+@Composable
 private fun ProfessionalAndroidOverview(
     state: AppUiState,
     liveElapsedSeconds: Int?,
@@ -7169,6 +7322,7 @@ private fun ProfessionalAndroidOverview(
                     } else {
                         Button(
                             onClick = { onAction(primaryAction) },
+                            enabled = !state.effectiveProjectGitHubActionsOnly || primaryAction == AndroidAction.INSTALL || primaryAction == AndroidAction.RUN,
                             modifier = Modifier.fillMaxWidth().height(56.dp),
                         ) {
                             Icon(Icons.Default.PlayArrow, null)
@@ -7176,7 +7330,7 @@ private fun ProfessionalAndroidOverview(
                             Text(stringResource(primaryLabel), fontWeight = FontWeight.SemiBold)
                         }
                         if (apk != null) {
-                            TextButton(onClick = { onAction(AndroidAction.FORCE_BUILD) }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                            TextButton(onClick = { onAction(AndroidAction.FORCE_BUILD) }, enabled = !state.effectiveProjectGitHubActionsOnly, modifier = Modifier.align(Alignment.CenterHorizontally)) {
                                 Text(stringResource(R.string.android_build_again))
                             }
                         }
@@ -7780,10 +7934,28 @@ private fun FilesTab(
     gitEnabled: Boolean = false,
     onReviewScopedPush: (() -> Unit)? = null,
     gitPushStatus: String? = null,
+    onRepairLocalGit: (() -> Unit)? = null,
     onCommitAndPush: (message: String) -> Unit = {},
     onReaTarget: (String) -> ReaTarget?,
 ) {
     val transferKey = transferAccess?.let { it.projectId to it.rootPath }
+    var reviewLocalGitRepair by remember(transferKey) { mutableStateOf(false) }
+    if (reviewLocalGitRepair && onRepairLocalGit != null) {
+        AlertDialog(
+            onDismissRequest = { reviewLocalGitRepair = false },
+            title = { Text(stringResource(R.string.files_git_local_repair)) },
+            text = { Text(stringResource(R.string.files_git_local_repair_scope)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    reviewLocalGitRepair = false
+                    onRepairLocalGit()
+                }, enabled = gitEnabled) { Text(stringResource(R.string.files_git_local_repair)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { reviewLocalGitRepair = false }) { Text(stringResource(android.R.string.cancel)) }
+            },
+        )
+    }
     var transferSelectionMode by remember(transferKey) { mutableStateOf(false) }
     var transferPaths by remember(transferKey) { mutableStateOf(emptySet<String>()) }
     var transferMode by remember(transferKey) { mutableStateOf<WorkspaceTransfer.Mode?>(null) }
@@ -7969,6 +8141,12 @@ private fun FilesTab(
                             CircularProgressIndicator(Modifier.padding(12.dp).size(20.dp), strokeWidth = 2.dp)
                         } else {
                             IconButton(onClick = onRefresh) { Icon(Icons.Default.Refresh, stringResource(R.string.ws_refresh_files)) }
+                        }
+                    }
+                    if (!selecting && onRepairLocalGit != null && (gitRepository || gitPushStatus != null)) {
+                        TextButton(onClick = { reviewLocalGitRepair = true }, enabled = gitEnabled,
+                            modifier = Modifier.padding(start = 8.dp)) {
+                            Text(stringResource(R.string.files_git_local_repair))
                         }
                     }
                     if (!selecting && gitPushStatus != null) {
@@ -9218,6 +9396,9 @@ private fun ChatTab(
                                 onTakePhoto = onTakePhoto,
                                 onOpenSwarms = onOpenSwarms,
                             ) }
+                            if (!revising) key(draftKey) {
+                                projectCallPermissions?.let { ComposerPermissionsButton(it, compact = true) }
+                            }
                             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                                 if (!revising) {
                                     if (onOpenComposerModels != null) ComposerProviderLabel(

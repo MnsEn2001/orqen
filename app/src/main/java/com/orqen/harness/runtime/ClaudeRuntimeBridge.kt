@@ -289,7 +289,7 @@ class ClaudeRuntimeBridge(
                     "\nExplain that this model route does not provide screenshot pixels. Use DOM, computed styles, bounding rectangles and observed click outcomes instead."
                 else ""
             RunDiagnostics.stageStarted(RunStage.BUILDING_CONTEXT)
-            val rawContextPrompt = buildContextPrompt(request, conversationHistory, guestWorkspacePath, projectKind, CloudBuildPolicy.lane(context, projectId, workspace))
+            val rawContextPrompt = buildContextPrompt(request, conversationHistory, guestWorkspacePath, projectKind, CloudBuildPolicy.lane(context, projectId, workspace), projectId)
             // The prompt is bounded *before* the runtime is launched: an oversized prompt used to
             // be handed straight to the CLI, which then failed to start or was rejected by the
             // provider — indistinguishable from "the agent never answered".
@@ -1070,7 +1070,7 @@ class ClaudeRuntimeBridge(
             .take(600)
     }
 
-    private fun buildContextPrompt(currentPrompt: String, history: List<ChatMessage>, guestWorkspacePath: String, projectKind: ProjectKind, lane: WorkspaceBuildLane): String {
+    private fun buildContextPrompt(currentPrompt: String, history: List<ChatMessage>, guestWorkspacePath: String, projectKind: ProjectKind, lane: WorkspaceBuildLane, projectId: String): String {
         // Filter out the current prompt (last user message), system greeting, and any error messages
         val priorMessages = history
             .filter { msg ->
@@ -1095,7 +1095,7 @@ class ClaudeRuntimeBridge(
         }
         if (lane.workflowGuidance != null) {
             sb.appendLine(lane.workflowGuidance)
-        } else if (lane == WorkspaceBuildLane.ANDROID && CloudBuildPolicy.isBuildOnlyEnabled(context)) {
+        } else if (lane == WorkspaceBuildLane.ANDROID && CloudBuildPolicy.isBuildOnlyEnabled(context, projectId)) {
             sb.appendLine(CloudBuildPolicy.MANDATORY_DIRECTIVE.trimIndent())
         } else if (lane == WorkspaceBuildLane.ANDROID) {
             sb.appendLine("If this is an Android project, the phone already provides JDK 17, Android SDK 36, ARM64 Build Tools 35.0.0, Gradle 8.14.3, and an offline Maven repository.")

@@ -79,6 +79,7 @@ internal data class ParallelProjectSnapshot(
     val changedPaths: List<String> = emptyList(),
     val finishedAtMillis: Long? = null,
     val outstandingPlan: Boolean = false,
+    val completion: ParallelCompletion? = null,
     val phase: RunPhase = RunPhase.PREPARING_RUNTIME,
     val deferredApkTaskId: String? = null,
 )
@@ -113,13 +114,12 @@ internal object ParallelProjectWork {
         val route: ManagedDshRoute,
         val key: String,
         val mode: PermissionMode,
-        val recoverableEdits: Boolean,
         val workspaceStillBound: (() -> Boolean)?,
         val restrictedVoice: Boolean,
         val continuation: GlobalVoiceJournalRun?,
         val currentChatRows: List<ChatMessage>?,
         val attachments: List<ChatAttachment>,
-        val resumableAgent: AgentKind?,
+        val projectAgent: AgentKind?,
     )
 
     fun owns(projectId: String): Boolean = forProject(projectId)?.running == true
@@ -140,7 +140,7 @@ internal object ParallelProjectWork {
         currentChatRows: List<ChatMessage>? = null,
         confirmedParallelRuns: Set<String> = emptySet(),
         attachments: List<ChatAttachment> = emptyList(),
-        resumableAgent: AgentKind? = null,
+        projectAgent: AgentKind? = null,
     ): Boolean {
         if (workspaceStillBound?.invoke() == false || (continuation != null && !restrictedVoice)) return false
         val route = ManagedDshRoute.from(profile) ?: return false
@@ -162,7 +162,6 @@ internal object ParallelProjectWork {
             providerSelection = profile.selectionId,
             userMessageId = continuation?.let { "assistant-task:${it.taskId}" } ?: "assistant-task:$id")
         val settings = AgentSettingsStore(AppPreferences(app))
-        val recoverableEdits = settings.allowsRecoverableWorkspaceEdits(project.id)
         val mode = settings.projectPermissionMode(project.id).let {
             if (it == PermissionMode.FULL_ACCESS && !settings.explicitlyAllowsMaximumProjectAutomation(project.id))
                 PermissionMode.FULL_AUTO else it
@@ -171,7 +170,7 @@ internal object ParallelProjectWork {
             if (full() || owns(project.id) ||
                 matchingProviders(profile).any { it.id !in confirmedParallelRuns } ||
                 !ParallelProjectPolicy.canReserve(base.toPath(), requests.values.map { it.base.toPath() })) return false
-            requests[id] = Request(view, root, base, prompt, profile, route, secret, mode, recoverableEdits, workspaceStillBound, restrictedVoice, continuation, currentChatRows, attachments.toList(), resumableAgent)
+            requests[id] = Request(view, root, base, prompt, profile, route, secret, mode, workspaceStillBound, restrictedVoice, continuation, currentChatRows, attachments.toList(), projectAgent)
             val retained = state.value.values.filterNot { it.projectId == project.id || it.running }
                 .sortedByDescending { it.startedAtMillis }.take(16).associateBy { it.projectId }
             state.value = retained + state.value.filterValues { it.running } + (view.projectId to view)
@@ -249,7 +248,7 @@ internal object ParallelProjectWork {
         var resumableJournal = false
         var interrupted = false
         val started = view.startedAtMillis
-        val job = currentCoroutineContext()[Job]
+        val job = kotlin.coroutines.coroutineContext[kotlinx.coroutines.Job]
         val chatKey = "${view.projectId}/${view.chatId}"
         val telemetry = com.orqen.harness.intelligence.OrqenIntelligence.telemetry
         var telemetryStarted = false
@@ -297,12 +296,13 @@ internal object ParallelProjectWork {
             laneAtStart = lane
             val workflowGuide = com.orqen.harness.workflow.WorkspaceWorkflow.forLane(lane, work.root).guidance(work.root)
             val actionsGuide = CloudBuildPolicy.MANDATORY_DIRECTIVE.takeIf {
-                !view.fileOnly && lane == WorkspaceBuildLane.ANDROID && CloudBuildPolicy.isBuildOnlyEnabled(app)
+                !view.fileOnly && lane == WorkspaceBuildLane.ANDROID && CloudBuildPolicy.isBuildOnlyEnabled(app, view.projectId)
             }.orEmpty()
-            val prompt = "$language\n${workflowGuide.orEmpty()}\n$actionsGuide\n\nPrior messages from this project chat, for context only:\n$previous" +
+            val priorBlocker = WorkspaceBlockerReport.hint(work.root.toPath()).orEmpty()
+            val prompt = "$language\n$priorBlocker\n${workflowGuide.orEmpty()}\n$actionsGuide\n\nPrior messages from this project chat, for context only:\n$previous" +
                 (if (continuation?.resume == true) "\n\nContinue the existing task using its saved journal. Preserve already applied changes; do not restart or replay completed operations.\n"
                 else "\n\nLatest user task:\n") + work.prompt + ProjectLocalFiles.attachmentInstructions(work.attachments)
-            if (continuation == null && work.resumableAgent == AgentKind.DEEPSEEK_HARNESS && !view.fileOnly) {
+            if (continuation == null && work.projectAgent == AgentKind.DEEPSEEK_HARNESS && !view.fileOnly) {
                 val agent = AgentKind.DEEPSEEK_HARNESS
                 val pin = ProjectProviderBinding.capture(work.profile, agent)
                 task = com.orqen.harness.data.TaskCheckpoint(
@@ -325,15 +325,33 @@ internal object ParallelProjectWork {
                 { plan, source -> syntax.runManagedSyntaxCheck(plan, source) { job?.isActive != true } },
                 journal = journal,
                 workflowLane = lane,
-                projectMcp = work.resumableAgent?.let {
+                additionalRuntimeTools = RuntimeInstaller(app).managedToolCallbacks(view.id) {
+                    check(job?.isActive == true)
+                    ensureRoot(work)
+                },
+                nodeCheck = if (!view.fileOnly && !work.restrictedVoice && binding != null) {
+                    val selected = prefs.loadProjects().firstOrNull { it.id == view.projectId }
+                    fun capturedRoot() = runCatching {
+                        selected?.let {
+                            com.orqen.harness.voice.AssistantWorkspaceBinding.capture(
+                                File(app.filesDir.canonicalFile, "workspaces"), view.projectId, it.rootPath)
+                        }
+                    }.getOrNull()
+                    val captured = capturedRoot()
+                    if (captured?.root == work.root.toPath()) managedNodeCheckRunner(app, RuntimeInstaller(app)) {
+                        job?.isActive == true && prefs.loadProjects().any {
+                            it.id == view.projectId && com.orqen.harness.workflow.WorkspaceWorkflowBinding(it) == binding
+                        } && capturedRoot() == captured
+                    } else null
+                } else null,
+                projectMcp = work.projectAgent?.takeUnless { view.fileOnly }?.let {
                     com.orqen.harness.voice.ProjectMcpSession.open(app, view.projectId, work.root.toPath(), it)
                 },
                 mutationLedger = if (continuation != null || task != null)
                     ManagedMutationLedger(ledgerStore, ledgerKey, view.id) else null,
                 projectBase = if (work.workspaceStillBound != null || work.restrictedVoice) work.root.toPath() else work.base.toPath(),
                 allowBackedUpExactEdits = AgentSettingsStore(prefs).explicitlyAllowsMaximumProjectAutomation(view.projectId),
-                recovery = if (work.recoverableEdits)
-                    ProjectFileRecovery.forProject(app.noBackupFilesDir, view.projectId, work.root.toPath()) else null,
+                recovery = ProjectFileRecovery.forProject(app.noBackupFilesDir, view.projectId, work.root.toPath()),
                 verifyGodot = if (work.workspaceStillBound == null && !work.restrictedVoice)
                     ({ root -> ManagedGodotVerification.android(app, root, "godot-" + view.projectId.take(24)) }) else null,
                 scopedWorkspaceValid = work.workspaceStillBound ?: if (work.restrictedVoice) ({
@@ -390,9 +408,24 @@ internal object ParallelProjectWork {
                 journal.hasOutstandingSteps && journal.waitingExternal == null && settledGlobalVoiceLedger(
                     com.orqen.harness.data.ResumeCheckpointStore(prefs).load("${view.projectId}/${view.chatId}/${binding.taskId}"))
             }.getOrDefault(false) } == true
-            problem = if (awaitsAndroidBuild) AppStrings.get(app, R.string.cloud_saved_plan_waiting_build)
-                else AppStrings.get(app, R.string.parallel_work_incomplete) +
+            if (!awaitsAndroidBuild && rows != null && kotlin.coroutines.coroutineContext[kotlinx.coroutines.Job]?.isActive == true) {
+                runCatching { ensureRoot(work) }.getOrNull()?.let {
+                    WorkspaceBlockerReport.kind(failure.message.orEmpty())?.let { kind ->
+                        WorkspaceBlockerReport.save(work.root.toPath(), kind)
+                    }
+                }
+            }
+            val details = failure.message.orEmpty()
+            problem = when {
+                awaitsAndroidBuild -> AppStrings.get(app, R.string.cloud_saved_plan_waiting_build)
+                details.startsWith("ORQEN_MANAGED_PLAN_INCOMPLETE: Deferred steps") ->
+                    AppStrings.get(app, R.string.managed_deferred_remaining)
+                details.startsWith("ORQEN_MANAGED_PLAN_INCOMPLETE: The active step is blocked.") ->
+                    AppStrings.get(app, R.string.parallel_work_incomplete) + "\n" +
+                        AppStrings.get(app, R.string.managed_plan_defer_tip)
+                else -> AppStrings.get(app, R.string.parallel_work_incomplete) +
                     (diagnostic?.let { " ($it)" } ?: "")
+            }
         } finally {
             managed.stop(view.id)
             val turnTelemetry = if (telemetryStarted) telemetry.completeTurn(chatKey, "", answer, 0L,
@@ -422,6 +455,18 @@ internal object ParallelProjectWork {
                     checkpoint to store
                 }.getOrNull()
             }
+            val hasOpenRequirements =
+                journalEvidence?.let { it.hasPlan && it.hasOutstandingSteps } == true
+            val verificationRejected = setOf("verify_godot", "run_tests", "build_apk", "check_syntax").any { tool ->
+                receipts.lastOrNull { it.title == "$tool completed" && it.toolFinishedAtMillis != null }
+                    ?.executionSucceeded == false
+            }
+            var completion = parallelCompletion(view.fileOnly,
+                forRun(view.id)?.changedPaths?.isNotEmpty() == true, hasOpenRequirements,
+                verificationRejected, problem != null, interrupted)
+            if (completion == ParallelCompletion.BLOCKED && problem == null) {
+                problem = AppStrings.get(app, R.string.parallel_work_incomplete)
+            }
             var transcriptSaved = false
             // Files are applied by ManagedProjectTools per tool call; failure/cancel never rolls them back.
             val originalRows = rows
@@ -429,11 +474,13 @@ internal object ParallelProjectWork {
                 val status = if (awaitsAndroidBuild && buildCandidate != null)
                     AppStrings.get(app, R.string.cloud_saved_plan_auto_build) else problem
                 val message = listOfNotNull(answer.takeIf(String::isNotBlank), status,
-                    AppStrings.get(app, R.string.parallel_voice_not_verified).takeIf { view.fileOnly }).joinToString("\n\n")
+                    AppStrings.get(app, R.string.parallel_voice_not_verified).takeIf {
+                        view.fileOnly && completion in setOf(ParallelCompletion.UNVERIFIED, ParallelCompletion.BLOCKED)
+                    }).joinToString("\n\n")
                 if (message.isNotBlank()) {
                     val observed = (listOfNotNull(plan) + recoveryPlans + receipts).takeIf { it.isNotEmpty() }?.let {
                         ChatMessage(id = "work:${view.id}:$started:0", fromUser = false, text = "",
-                            workItems = it.map { receipt -> receipt.copy(isComplete = true) })
+                            workItems = it)
                     }
                     val finalRows = originalRows + listOfNotNull(observed) + ChatMessage(id = "assistant-result:${view.id}", fromUser = false, text = message,
                         workedMillis = (System.currentTimeMillis() - started).coerceAtLeast(0),
@@ -446,6 +493,7 @@ internal object ParallelProjectWork {
                         resumableJournal = false
                         awaitsAndroidBuild = false
                         problem = AppStrings.get(app, R.string.parallel_work_incomplete)
+                        completion = ParallelCompletion.FAILED
                     }
                 }
             }
@@ -471,7 +519,10 @@ internal object ParallelProjectWork {
                             else -> saved.copy(
                                 phase = when {
                                     deferredApk != null && !awaitsAndroidBuild -> com.orqen.harness.data.TaskPhase.VERIFICATION_PENDING
-                                    problem == null -> com.orqen.harness.data.TaskPhase.DONE
+                                    completion in setOf(ParallelCompletion.BLOCKED, ParallelCompletion.UNVERIFIED) ->
+                                        com.orqen.harness.data.TaskPhase.BLOCKED
+                                    transcriptSaved && completion == ParallelCompletion.REPLIED ->
+                                        com.orqen.harness.data.TaskPhase.DONE
                                     else -> com.orqen.harness.data.TaskPhase.FAILED
                                 },
                                 partialAssistantResponse = redactSecrets(answer).takeLast(12_000),
@@ -484,6 +535,7 @@ internal object ParallelProjectWork {
             val hasOpenPlan = deferredApk == null && problem != null && journalEvidence?.let { it.hasPlan && it.hasOutstandingSteps } == true
             update(view.id) { it.copy(approval = null, liveFile = null, messages = rows, problem = problem.takeIf { deferredApk == null },
                 resumableJournal = resumableJournal, outstandingPlan = hasOpenPlan, interrupted = interrupted,
+                completion = completion.takeIf { deferredApk == null },
                 resultText = answer, liveAnswer = "", deferredApkTaskId = deferredApk) }
         }
     }

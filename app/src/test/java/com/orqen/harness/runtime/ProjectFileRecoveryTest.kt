@@ -67,6 +67,39 @@ class ProjectFileRecoveryTest {
         assertEquals("previous source", workspace.resolve(restored).readText())
     }
 
+    @Test fun sqlEditAfterLayoutMoveCapturesCurrentBytesAtNewPath() = runBlocking {
+        val workspace = temp.newFolder()
+        val source = workspace.resolve("blueprint").apply { mkdir() }.resolve("0002_catalog.sql")
+        val old = "CREATE TABLE catalog (price INT NOT NULL);"
+        source.writeText(old)
+        val destination = workspace.resolve("packages/database/migrations").apply { mkdirs() }.resolve(source.name)
+        Files.move(source.toPath(), destination.toPath())
+        val profile = ProviderProfile(ProviderKind.DEEPSEEK, model = "fixture")
+        val recovery = requireNotNull(ProjectFileRecovery.forProject(temp.newFolder(), "shop", workspace.toPath()))
+        var requests = 0
+        val path = "packages/database/migrations/0002_catalog.sql"
+        val session = ManagedDshSession({ _, _, _, _, _, _ ->
+            val body = if (requests++ == 0) JSONObject().put("tool_calls", JSONArray().put(
+                JSONObject().put("id", "edit-sql").put("function", JSONObject().put("name", "edit_file")
+                    .put("arguments", JSONObject().put("path", path).put("old_text", "price INT")
+                        .put("new_text", "price BIGINT").put("reason", "Widen product price without rewriting other columns").toString()))))
+            else JSONObject().put("content", "Observed the file edit.")
+            JSONObject().put("choices", JSONArray().put(JSONObject().put("message", body)))
+        }, { mode, _ -> PermissionPolicy(mode) }, { _, _, _ -> })
+        session.run("shop", "session", workspace.toPath(), profile, ManagedDshRoute.from(profile)!!,
+            PermissionMode.FULL_ACCESS, "fixture", "Update the migration", { false }, { _, _ -> "" },
+            allowBackedUpExactEdits = true, recovery = recovery) {
+            if (it is RuntimeEvent.ToolRequested) fail("Verified ordinary SQL edits should be recoverable")
+        }
+        assertFalse(source.exists())
+        assertEquals(old.replace("price INT", "price BIGINT"), destination.readText())
+        val saved = recovery.entries().single()
+        assertEquals(path, saved.path)
+        val restored = requireNotNull(recovery.restore(saved.id))
+        assertNotEquals(path, restored)
+        assertEquals(old, workspace.resolve(restored).readText())
+    }
+
     @Test fun unknownBackupProtectedFilesAndLinksDoNotUnlockAnAutomaticMutation() {
         val root = temp.newFolder().toPath()
         val outside = temp.newFile().apply { writeText("private") }

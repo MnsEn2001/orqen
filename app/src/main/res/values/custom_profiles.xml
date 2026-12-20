@@ -36,7 +36,7 @@
     <string name="custom_setup_format">API format</string>
     <string name="custom_setup_format_hint">Use the format specified by your service: Chat Completions, Responses, or Anthropic Messages. This is not the model name.</string>
     <string name="custom_setup_engine_line">Orqen engine: %1$s</string>
-    <string name="custom_setup_engine_hint">DeepSeek Harness is the connection engine. It can use other brands of models. In this app Claude Code uses the Anthropic Messages format.</string>
+    <string name="custom_setup_engine_hint">%1$s is the connection engine. It can use other brands of models. In this app Claude Code uses the Anthropic Messages format.</string>
     <string name="custom_setup_advanced">Engine settings</string>
     <string name="custom_setup_hide_advanced">Hide engine settings</string>
     <string name="custom_setup_use_suggestion">Use the suggested API format</string>

@@ -14,14 +14,15 @@ internal object ManagedEditRisk {
         "md", "txt", "json", "xml", "yml", "yaml", "toml", "gd", "tscn", "tres",
     )
 
-    /** Recover ordinary source and text configuration; never protected paths or credentials. */
+    /** Recover ordinary text and the one explicitly writable progress note, not other hidden paths. */
     fun canUseWorkspaceRecovery(path: String): Boolean {
+        if (path == MANAGED_PROGRESS_NOTE) return true
         if (path.isBlank() || path.length > 350 || path.split('/').any { part ->
                 part.isBlank() || part.startsWith('.') || part.any { it.isISOControl() || it == ':' || it == '\\' } ||
                     part.lowercase() in setOf("node_modules", "build", "dist") || ProtectedProjectPath.isProtected(part)
             }) return false
         val name = path.substringAfterLast('/').lowercase()
-        return name in projectFiles || name.substringAfterLast('.', "") in editable + setOf("gradle", "cfg", "sh", "godot", "ini", "properties")
+        return name in projectFiles || name.substringAfterLast('.', "") in editable + setOf("gradle", "cfg", "sh", "godot", "ini", "properties", "csv", "tsv", "sql")
     }
 
     /** Explicit owner consent for exact source edits only, never blanking/replacing an entire file,

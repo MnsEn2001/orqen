@@ -156,6 +156,55 @@ class MainStartupRegressionTest {
         }
     }
 
+    @Test fun localGitRepairUsesTheVisibleWorkspaceWithoutGitHub(): Unit = runBlocking {
+        val app: Application = RuntimeEnvironment.getApplication()
+        val active = Project(name = "Other workspace", description = "", language = "HTML")
+        val selected = Project(name = "Git repair fixture", description = "", language = "Kotlin", rootPath = "site")
+        val raw = "blob 4\u0000work".toByteArray(Charsets.UTF_8)
+        val id = java.security.MessageDigest.getInstance("SHA-1").digest(raw).joinToString("") { "%02x".format(it) }
+        fun linkedObject(project: Project): java.nio.file.Path {
+            val root = File(app.filesDir, "workspaces/${project.id}/${project.rootPath}")
+            val git = File(root, ".git").apply { mkdirs() }
+            File(git, "config").writeText("[core]\nrepositoryformatversion = 0\n")
+            val bucket = File(git, "objects/${id.take(2)}").apply { mkdirs() }
+            val old = File(app.filesDir, "previous/${project.id}/.git/objects/${id.take(2)}").toPath()
+            val marker = ".l2s.tmp_obj_TeSt010001"
+            val backing = "$marker.0001"
+            java.util.zip.DeflaterOutputStream(File(bucket, backing).outputStream()).use { it.write(raw) }
+            java.nio.file.Files.createSymbolicLink(File(bucket, marker).toPath(), old.resolve(backing))
+            return java.nio.file.Files.createSymbolicLink(File(bucket, id.drop(2)).toPath(), old.resolve(marker))
+        }
+        val activeObject = linkedObject(active)
+        val selectedObject = linkedObject(selected)
+        val store = ViewModelStore()
+        try {
+            val vm = ViewModelProvider(store, ViewModelProvider.AndroidViewModelFactory(app))[MainViewModel::class.java]
+            @Suppress("UNCHECKED_CAST")
+            val ui = MainViewModel::class.java.getDeclaredField("_state").apply { isAccessible = true }
+                .get(vm) as kotlinx.coroutines.flow.MutableStateFlow<AppUiState>
+            ui.value = ui.value.copy(projects = listOf(active, selected), activeProject = active,
+                readOnlyProject = selected, isRunning = true, workspaceVisible = true, githubLogin = null)
+            vm.repairLocalWorkspaceGit(active.id)
+            assertNull(vm.state.value.filesPushByProject[active.id])
+            vm.repairLocalWorkspaceGit(selected.id)
+            assertTrue(vm.state.value.filesPushByProject[selected.id]?.busy == true)
+            withTimeout(10_000) {
+                while (vm.state.value.filesPushByProject[selected.id]?.busy == true) {
+                    shadowOf(Looper.getMainLooper()).idle()
+                    kotlinx.coroutines.delay(10)
+                }
+            }
+            val result = vm.state.value.filesPushByProject.getValue(selected.id)
+            assertEquals(app.getString(com.orqen.harness.R.string.files_git_local_repair_done, 1), result.message)
+            assertNull(result.destination)
+            assertTrue(java.nio.file.Files.isSymbolicLink(activeObject))
+            assertFalse(java.nio.file.Files.isSymbolicLink(selectedObject))
+            assertTrue(File(app.filesDir, "git-link-recovery").walkTopDown().any { it.name == id })
+        } finally {
+            store.clear()
+        }
+    }
+
     @Test fun filePickerAndTransferTargetOnlyTheVisibleProjectEvenWhileAnotherIsBusy(): Unit = runBlocking {
         val app: Application = RuntimeEnvironment.getApplication()
         val active = Project(name = "Running project", description = "", language = "HTML")

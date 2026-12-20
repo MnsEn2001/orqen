@@ -4,6 +4,7 @@ import com.orqen.harness.model.AgentKind
 import com.orqen.harness.model.ProviderProfile
 import com.orqen.harness.model.ProjectKind
 import com.orqen.harness.model.RuntimeEvent
+import com.orqen.harness.model.connectionLabel
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -51,13 +52,14 @@ object RuntimeSelfTest {
         provider: ProviderProfile,
         timeoutMillis: Long = PROBE_TIMEOUT_MS,
     ): Result {
+        val engineName = RuntimeEngineIdentity.label(kind)
         if (AgentRunHost.isRunning) {
             return Result(
                 ok = false,
                 latencyMillis = 0L,
                 error = "Stop the running task first: the test needs the runtime to itself.",
-                agent = kind.title,
-                provider = provider.kind.title,
+                agent = engineName,
+                provider = provider.connectionLabel,
                 model = provider.model,
             )
         }
@@ -67,17 +69,17 @@ object RuntimeSelfTest {
                 // A one-turn probe already exists for these two: use it, it is the same path.
                 AgentKind.CLAUDE_CODE -> AgentRunHost.claude.hello(provider, timeoutMillis)
                 AgentKind.ANTIGRAVITY -> AgentRunHost.antigravity.hello(timeoutMillis)
-                // DeepSeek Harness has no one-turn entry point, so a real session is used.
+                // Orqen’s managed route is exercised through the same session entry point as project work.
                 AgentKind.DEEPSEEK_HARNESS -> probeThroughSession(kind, provider, timeoutMillis)
             }
             val latency = (System.nanoTime() - startedAt) / 1_000_000L
-            RunDiagnostics.log("runtime self-test ok in ${latency}ms (${kind.title})")
+            RunDiagnostics.log("runtime self-test ok in ${latency}ms ($engineName)")
             Result(
                 ok = true,
                 latencyMillis = latency,
                 reply = reply.trim().take(400),
-                agent = kind.title,
-                provider = provider.kind.title,
+                agent = engineName,
+                provider = provider.connectionLabel,
                 model = provider.model,
             )
         } catch (error: Throwable) {
@@ -88,8 +90,8 @@ object RuntimeSelfTest {
                 ok = false,
                 latencyMillis = latency,
                 error = message,
-                agent = kind.title,
-                provider = provider.kind.title,
+                agent = engineName,
+                provider = provider.connectionLabel,
                 model = provider.model,
             )
         }

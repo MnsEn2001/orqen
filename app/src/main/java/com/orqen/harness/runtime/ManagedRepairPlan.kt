@@ -18,6 +18,7 @@ internal class ManagedRepairPlan(
         val status: String,
         val titles: List<String> = emptyList(),
         val detail: String = "",
+        val reopenedLegacySql: Boolean = false,
     )
     private var incident = if (enabled) restored?.let(::read) else null
     private var publishedPlans = 0
@@ -32,6 +33,21 @@ internal class ManagedRepairPlan(
     }
 
     fun snapshot(): String? = incident?.wire()?.toString()
+
+    /** Old app versions could not copy ordinary SQL. Allow one real recheck, not presumed success. */
+    fun reopenLegacySqlRecovery(): Boolean {
+        val prior = incident?.takeIf {
+            needsPlan && it.tool in setOf("edit_file", "write_file") &&
+                it.target.endsWith(".sql", ignoreCase = true) && ManagedEditRisk.canUseWorkspaceRecovery(it.target) &&
+                it.issue.endsWith("No verified recovery copy for this workspace file. The original is unchanged.") &&
+                !it.reopenedLegacySql
+        } ?: return false
+        return replace(prior.copy(status = "verifying", titles = listOf(
+            "Identify the original SQL recovery restriction",
+            "Use the current workspace copy policy for SQL",
+            "Retry the original operation with verified bytes",
+        ), detail = "Orqen enabled a verified retry. The SQL change is still unverified.", reopenedLegacySql = true))
+    }
 
     /** Ignore unrelated diagnostic errors while resolving the original failure. */
     fun failed(tool: String, target: String, summary: String): Boolean {
@@ -126,7 +142,7 @@ internal class ManagedRepairPlan(
             "blocked" -> listOf("done", "blocked", "pending")
             else -> listOf("pending", "pending", "pending")
         }
-        return JSONObject().put("id", id).put("issue", issue).put("status", status).put("detail", detail)
+        return JSONObject().put("id", id).put("issue", issue).put("status", status).put("detail", detail).put("reopenedLegacySql", reopenedLegacySql)
             .put("steps", JSONArray(titles.mapIndexed { i, title -> JSONObject().put("title", title).put("state", states[i]) }))
     }
 
@@ -141,7 +157,7 @@ internal class ManagedRepairPlan(
         require(steps.length() in setOf(0, 3) && (status in setOf("waiting", "blocked") || steps.length() == 3))
         val titles = (0 until steps.length()).map { clean(steps.getJSONObject(it).getString("title"), 160) }
         Incident(id, tool, canonicalTarget(target), clean(obj.getString("issue"), 380),
-            status, titles, clean(obj.optString("detail"), 380))
+            status, titles, clean(obj.optString("detail"), 380), obj.optBoolean("reopenedLegacySql"))
     }.getOrNull()
 
     private fun canonicalTarget(value: String) = value.trim().replace('\\', '/').removePrefix("./").trimEnd('/')
@@ -150,7 +166,7 @@ internal class ManagedRepairPlan(
     companion object {
         const val EVENT_TITLE = "Orqen recovery plan"
         const val TOOL = "repair_plan"
-        val MUTATIONS = setOf("write_file", "edit_file", "copy_file", "delete_file", "extract_zip")
+        val MUTATIONS = MANAGED_LAYOUT_TOOLS + setOf("write_file", "edit_file", "copy_file", "delete_file", "extract_zip")
         private val CHECKS = setOf("check_syntax", "verify_godot")
         private val ACTIONS = MUTATIONS + CHECKS
         private val STATUSES = setOf("waiting", "fixing", "verifying", "resolved", "blocked")

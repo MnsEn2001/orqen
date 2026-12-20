@@ -129,7 +129,9 @@ class CloudBuildEngine(
         // A read-only refresh must not hide a rejected push with an older successful run.
         if (current?.isWorkflowPermissionBlocked == true) return current
         val polledAt = clock()
-        val triggerInfo = WorkflowTriggerInspector.inspect(root, repository.workflowFile)
+        val triggerInfo = if (current?.filesPushObserved == true)
+            WorkflowTriggerInspector.inspectExact(root, repository.workflowFile)
+        else WorkflowTriggerInspector.inspect(root, repository.workflowFile)
         val workflowId = runCatching { api.workflowId(token, repository.fullName, triggerInfo.workflowPath) }.getOrNull()
 
         if (workflowId == null || workflowId <= 0) {

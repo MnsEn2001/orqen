@@ -57,21 +57,22 @@ internal object ManagedWorkPlan {
     }
 
     fun definition(): JSONObject = schema(TOOL_NAME,
-        "Show 2–8 concrete user-facing steps before changing project files; name the relevant parts and how to verify them. Start the next step when available, then continue without waiting.",
+        "Show 2–8 concrete user-facing steps before changing project files; name the relevant parts and how to verify them. Optionally declare each step's real prerequisites with after: a map from step number to earlier step numbers. Only use [] for genuinely independent work. Omitted steps keep normal order. Start the next eligible step without waiting.",
         JSONObject().put("steps", field("array").put("items", field("string")).put("minItems", 2).put("maxItems", 8))
-            .put("checks", field("array").put("items", field("integer"))),
+            .put("checks", field("array").put("items", field("integer")))
+            .put("after", field("object").put("additionalProperties", field("array").put("items", field("integer")))),
         listOf("steps"))
 
-    data class Parsed(val steps: List<String>, val checks: Set<Int>)
+    data class Parsed(val steps: List<String>, val checks: Set<Int>, val after: Map<Int, Set<Int>>)
 
     fun parse(raw: String): String? = parsePlan(raw)?.steps?.mapIndexed { i, line ->
         "${i + 1}. $line"
     }?.joinToString("\n")
 
     fun parsePlan(raw: String): Parsed? {
-        if (raw.length !in 1..2200) return null
+        if (raw.length !in 1..2700) return null
         val input = runCatching { JSONObject(raw) }.getOrNull() ?: return null
-        if (input.keys().asSequence().any { it != "steps" && it != "checks" }) return null
+        if (input.keys().asSequence().any { it !in setOf("steps", "checks", "after") }) return null
         val steps = input.optJSONArray("steps") ?: return null
         if (steps.length() !in 2..8) return null
         val clean = (0 until steps.length()).map { index ->
@@ -83,6 +84,18 @@ internal object ManagedWorkPlan {
         val checks = (0 until (checkIndices?.length() ?: 0)).map { i ->
             (checkIndices?.opt(i) as? Int)?.takeIf { it in 1..clean.size } ?: return null
         }.toSet()
-        return Parsed(clean, checks)
+        val dependencies = input.optJSONObject("after")
+        if (input.has("after") && dependencies == null) return null
+        val after = linkedMapOf<Int, Set<Int>>()
+        if (dependencies != null) dependencies.keys().forEach { key ->
+            val index = key.toIntOrNull()?.takeIf { it in 1..clean.size && it.toString() == key } ?: return null
+            val items = dependencies.optJSONArray(key)?.takeIf { it.length() < index } ?: return null
+            val ids = (0 until items.length()).map { i ->
+                (items.opt(i) as? Int)?.takeIf { it in 1 until index } ?: return null
+            }
+            if (ids.distinct().size != ids.size) return null
+            after[index] = ids.toSet()
+        }
+        return Parsed(clean, checks, after)
     }
 }

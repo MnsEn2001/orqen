@@ -1,22 +1,11 @@
 package com.orqen.harness.browser
 
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import java.io.File
-import java.net.InetSocketAddress
-import java.net.Socket
+import java.net.URI
 
-/**
- * Localhost Development Server & Project Preview Manager.
- *
- * Strictly uses loopback (`127.0.0.1`) — never exposes project dev servers to
- * public network interfaces.
- */
+/** Project preview selection. A phone's listening loopback ports have no project ownership. */
 object DevServerManager {
-
-    val COMMON_DEV_PORTS: List<Int> = listOf(
-        5173, 5174, 3000, 3001, 4173, 4200, 4321, 5000, 8000, 8080, 8888,
-    )
+    private val loopback = setOf("127.0.0.1", "localhost", "[::1]", "::1")
 
     fun detectFramework(projectRoot: File?): WebFrameworkKind {
         if (projectRoot == null || !projectRoot.isDirectory) return WebFrameworkKind.UNKNOWN
@@ -58,51 +47,25 @@ object DevServerManager {
         return candidates.firstOrNull { File(projectRoot, it).isFile }
     }
 
-    suspend fun isLoopbackPortOpen(port: Int, timeoutMs: Int = 180): Boolean = withContext(Dispatchers.IO) {
-        if (port !in 1..65535) return@withContext false
-        runCatching {
-            Socket().use { socket ->
-                socket.connect(InetSocketAddress("127.0.0.1", port), timeoutMs)
-                true
-            }
-        }.getOrDefault(false)
-    }
-
-    suspend fun discoverRunningServers(
-        projectId: String,
-        projectRoot: File?,
-        extraPorts: List<Int> = emptyList(),
-    ): List<DevServerInfo> = withContext(Dispatchers.IO) {
-        val framework = detectFramework(projectRoot)
-        val portsToCheck = (framework.defaultPorts + extraPorts + COMMON_DEV_PORTS).distinct()
-        portsToCheck.mapNotNull { port ->
-            if (isLoopbackPortOpen(port)) {
-                DevServerInfo(
-                    projectId = projectId,
-                    framework = framework,
-                    host = "127.0.0.1",
-                    port = port,
-                    url = "http://127.0.0.1:$port",
-                    reachable = true,
-                )
-            } else {
-                null
-            }
-        }
-    }
-
     /**
-     * Resolves the best preview URL for [projectRoot]:
-     * 1) Live loopback dev server if one is already running
-     * 2) Static workspace preview `https://orqen.workspace/ws/<index.html>` if present
+     * Prefer the already scoped project-terminal URL or an explicit game entry supplied by
+     * the workspace screen. Do not scan the device's shared ports or infer ownership from
+     * a server's framework, response, or use of a common port.
      */
-    suspend fun resolveBestPreviewUrl(projectId: String, projectRoot: File?): String? {
-        // A game starter has a known entry; don't open another project's loopback server.
-        projectRoot?.let(com.orqen.harness.runtime.GameProjectMarkers::browserEntry)
-            ?.let { return WorkspacePathHandler.buildWorkspaceUrl(it) }
-        val running = discoverRunningServers(projectId, projectRoot).firstOrNull()
-        if (running != null) return running.url
-        val staticRel = findStaticEntryHtml(projectRoot) ?: return null
-        return WorkspacePathHandler.buildWorkspaceUrl(staticRel)
+    fun resolveBestPreviewUrl(projectRoot: File?, scopedPreviewUrl: String? = null): String? {
+        if (projectRoot?.isDirectory != true) return null
+        scopedPreviewUrl?.takeIf(::isScopedPreviewUrl)?.let { return it }
+        return findStaticEntryHtml(projectRoot)?.let(WorkspacePathHandler::buildWorkspaceUrl)
+    }
+
+    private fun isScopedPreviewUrl(url: String): Boolean {
+        val uri = runCatching { URI(url) }.getOrNull() ?: return false
+        val scheme = uri.scheme?.lowercase()
+        val host = uri.host?.lowercase()
+        if (uri.userInfo != null) return false
+        return ((scheme == "http" || scheme == "https") && host in loopback && uri.port in 1..65535) ||
+            scheme == "https" && host == WorkspacePathHandler.HOST && uri.port == -1 &&
+            uri.path?.startsWith(WorkspacePathHandler.PATH_PREFIX) == true &&
+            WorkspacePathHandler.sanitizeRelPath(uri.path) != null
     }
 }

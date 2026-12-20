@@ -451,18 +451,12 @@ fun SettingsScreen(
 
                 settingsHeading(openSection, R.string.settings_group_connections)
                 sectionItem(openSection, SettingsSection.PROVIDERS) {
-                    SettingsDestination(
+                    SettingsListLink(
                         title = stringResource(R.string.settings_category_providers),
                         subtitle = stringResource(R.string.settings_index_providers),
                         icon = Icons.Default.SmartToy,
-                        showContent = openSection == SettingsSection.PROVIDERS,
-                        onClick = { chooseSection(SettingsSection.PROVIDERS) },
-                    ) {
-                        ProviderOverviewCard(state)
-                        OutlinedButton(onClick = onOpenProviders, modifier = Modifier.fillMaxWidth()) {
-                            Text(stringResource(R.string.settings_manage_providers))
-                        }
-                    }
+                        onClick = onOpenProviders,
+                    )
                 }
 
 
@@ -888,46 +882,6 @@ private fun SettingsExplanation(title: String, paragraphs: List<String>) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-        }
-    }
-}
-
-@Composable
-private fun ProviderOverviewCard(state: AppUiState) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
-    ) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.SmartToy, null, Modifier.size(19.dp), tint = MaterialTheme.colorScheme.primary)
-                Spacer(Modifier.width(10.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.settings_provider_active), fontWeight = FontWeight.SemiBold)
-                    Text(
-                        if (state.agentKind == AgentKind.ANTIGRAVITY) {
-                            "${state.agentKind.localizedTitle()} · ${state.antigravityModel}"
-                        } else {
-                            "${state.provider.kind.localizedTitle()} · ${state.provider.model}"
-                        },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-            if (state.agentKind != AgentKind.ANTIGRAVITY) Row(
-                Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Text(stringResource(R.string.settings_provider_key), Modifier.weight(1f),
-                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(
-                    state.activeApiKeyName ?: stringResource(R.string.settings_provider_none),
-                    Modifier.weight(1f),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
         }
     }
 }

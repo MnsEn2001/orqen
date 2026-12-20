@@ -84,7 +84,6 @@ import com.orqen.harness.browser.PickedElement
 import com.orqen.harness.browser.parsePickedElement
 import com.orqen.harness.browser.pickedElementPrompt
 import com.orqen.harness.browser.BrowserViewportPreset
-import com.orqen.harness.browser.DevServerInfo
 import com.orqen.harness.browser.DevServerManager
 import com.orqen.harness.browser.UniversalBrowserEngine
 import com.orqen.harness.ui.theme.OrqenEmerald
@@ -161,7 +160,6 @@ fun BrowserWorkspaceScreen(
     }
     var domInspectResult by remember { mutableStateOf("") }
     var statusNotice by remember { mutableStateOf<String?>(null) }
-    var detectedServers by remember(projectId) { mutableStateOf<List<DevServerInfo>>(emptyList()) }
     var pickerActive by remember { mutableStateOf(false) }
     var pickedElement by remember { mutableStateOf<PickedElement?>(null) }
     var runtimeDiagnosticsText by remember { mutableStateOf("") }
@@ -184,16 +182,14 @@ fun BrowserWorkspaceScreen(
         }
     }
 
-    LaunchedEffect(projectId, workspaceRoot, standalone, concurrentView) {
+    LaunchedEffect(projectId, workspaceRoot, initialPreviewUrl, standalone, concurrentView) {
         // The bridge gets its project from the coding session, not the global UI surface.
         activeTabId = engine.activeTabIdForProject(projectId)
         if (standalone) return@LaunchedEffect
         engine.bindProjectWorkspace(projectId, workspaceRoot, makeActive = !concurrentView)
-        detectedServers = DevServerManager.discoverRunningServers(projectId, workspaceRoot)
         val current = engine.activeTabForProject(projectId)
         if (current.url.isBlank()) {
-            val autoUrl = initialPreviewUrl?.takeIf { it.isNotBlank() }
-                ?: DevServerManager.resolveBestPreviewUrl(projectId, workspaceRoot)
+            val autoUrl = DevServerManager.resolveBestPreviewUrl(workspaceRoot, initialPreviewUrl)
             if (!autoUrl.isNullOrBlank()) {
                 engine.navigate(projectId, autoUrl, current.tabId)
             }
@@ -393,11 +389,10 @@ fun BrowserWorkspaceScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (!standalone) FilterChip(
-                selected = detectedServers.isNotEmpty(),
+                selected = activeTab.url.isNotBlank() && activeTab.url == initialPreviewUrl,
                 onClick = {
                     scope.launch {
-                        detectedServers = DevServerManager.discoverRunningServers(projectId, workspaceRoot)
-                        val url = DevServerManager.resolveBestPreviewUrl(projectId, workspaceRoot)
+                        val url = DevServerManager.resolveBestPreviewUrl(workspaceRoot, initialPreviewUrl)
                         if (url != null) {
                             statusNotice = "Preview: $url"
                             engine.navigate(projectId, url, activeTab.tabId)
@@ -407,10 +402,7 @@ fun BrowserWorkspaceScreen(
                     }
                 },
                 leadingIcon = { Icon(Icons.Default.PlayArrow, null, Modifier.size(14.dp)) },
-                label = {
-                    val srv = detectedServers.firstOrNull()
-                    Text(if (srv != null) "${srv.framework.displayName} :${srv.port}" else stringResource(R.string.browser_project_preview), fontSize = 11.sp)
-                },
+                label = { Text(stringResource(R.string.browser_project_preview), fontSize = 11.sp) },
             )
             FilterChip(
                 selected = activeTab.viewport.preset != BrowserViewportPreset.RESPONSIVE,

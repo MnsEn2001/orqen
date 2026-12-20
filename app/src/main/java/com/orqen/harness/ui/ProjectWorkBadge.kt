@@ -54,6 +54,10 @@ internal fun AppUiState.workspaceProjectWorkBadge(
         return activeWorkToolBadge(currentTool)
     }
     projectWorkBadge(projectId)?.let { return it }
+    val project = projects.firstOrNull { it.id == projectId }
+    if (project != null && scopedTerminals[projectId]?.let {
+            it.rootPath == project.rootPath && it.command != null
+        } == true) return ProjectWorkBadge.TERMINAL
     if (queuePhase == com.orqen.harness.voice.GlobalQueuePhase.QUEUED) return ProjectWorkBadge.QUEUED
     // Failure/stop and old build rows remain in their own detail views. A project-list
     // continuation badge requires unfinished steps, not merely a historical error.

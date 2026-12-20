@@ -5,6 +5,7 @@ import android.app.KeyguardManager
 import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,7 +15,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Security
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -43,17 +44,29 @@ internal data class ComposerPermissionSettings(
 )
 
 @Composable
-internal fun ComposerPermissionsButton(settings: ComposerPermissionSettings, modifier: Modifier = Modifier) {
+internal fun ComposerPermissionsButton(
+    settings: ComposerPermissionSettings,
+    modifier: Modifier = Modifier,
+    compact: Boolean = false,
+) {
     var open by remember { mutableStateOf(false) }
-    IconButton(onClick = { open = true }, modifier = modifier.testTag("project-permissions")) {
-        val tint = when (settings.mode) {
-            PermissionMode.CONFIRM_ALL -> MaterialTheme.colorScheme.onSurfaceVariant
-            PermissionMode.CONFIRM_RISKY -> MaterialTheme.colorScheme.tertiary
-            PermissionMode.FULL_AUTO -> MaterialTheme.colorScheme.secondary
-            PermissionMode.FULL_ACCESS -> MaterialTheme.colorScheme.primary
+    val colors = MaterialTheme.colorScheme
+    val (background, foreground) = when (settings.mode) {
+        PermissionMode.CONFIRM_ALL -> colors.surfaceVariant to colors.onSurfaceVariant
+        PermissionMode.CONFIRM_RISKY -> colors.tertiaryContainer to colors.onTertiaryContainer
+        PermissionMode.FULL_AUTO -> colors.primaryContainer to colors.onPrimaryContainer
+        PermissionMode.FULL_ACCESS -> colors.errorContainer to colors.onErrorContainer
+    }
+    val label = stringResource(R.string.project_permissions_current_mode, stringResource(settings.mode.label()))
+    val tagged = modifier.testTag("project-permissions")
+    if (compact) {
+        Box(tagged) {
+            CompactComposerIcon(Icons.Default.Security, label, background, foreground, onClick = { open = true })
         }
-        Icon(Icons.Default.Lock, contentDescription = stringResource(R.string.project_permissions_current_mode,
-            stringResource(settings.mode.label())), tint = tint)
+    } else {
+        IconButton(onClick = { open = true }, modifier = tagged) {
+            Icon(Icons.Default.Security, contentDescription = label, tint = colors.onSurfaceVariant)
+        }
     }
     if (!open) return
     var mode by remember(settings.mode) { mutableStateOf(settings.mode) }

@@ -34,6 +34,10 @@ internal class ManagedWorkJournal(
         var continuationNeedsEdit: Boolean = false,
         var updatedGodotReports: Set<String> = emptySet(),
         var inspectionSources: Set<String> = emptySet(),
+        var verifiedLayouts: List<ManagedLayoutReceipt> = emptyList(),
+        val after: Set<Int>? = null,
+        var autoDeferred: Boolean = false,
+        var protectedLayoutDenied: Boolean = false,
     ) {
         val settled get() = phase == "done" || phase == "cancelled"
     }
@@ -41,6 +45,7 @@ internal class ManagedWorkJournal(
     private val file = File(folder, CentralMemoryPolicy.hash("$projectId\u001f$chatId\u001f$taskId") + ".json")
     private val goal = goal.lineSequence().joinToString("\n", transform = ::redactSecrets).take(2400)
     private var savedGoal = ""
+    private var handledOwnerPlanAddendum = 0
     var repairCheckpoint: String? = null
         private set
 
@@ -60,7 +65,7 @@ internal class ManagedWorkJournal(
     fun bindGodotSyntaxScope(scope: ManagedGodotSyntaxScope) {
         if (godotSyntaxScope?.id == scope.id) return
         godotSyntaxScope = scope
-        val step = steps.firstOrNull { !it.settled } ?: return
+        val step = steps.getOrNull(activeIndex) ?: return
         // Old journals stored only hashes for unsupported parser calls. Only migrate
         // hashes that resolve to actual Godot files in the verified project root.
         if (!step.requiresCheck || step.unresolvedSyntaxChecks.isEmpty() ||
@@ -82,25 +87,32 @@ internal class ManagedWorkJournal(
         goal.startsWith("Build according to this brief:") ||
         goal.startsWith("Implement the latest plan just approved in this chat") ||
         goal.startsWith("Use this earlier agreed plan only as context")
+    private fun prerequisitesReady(index: Int): Boolean = steps[index].after?.all { required ->
+        steps.getOrNull(required - 1)?.phase == "done"
+    } ?: steps.take(index).all { it.settled || it.phase == "deferred" && !it.autoDeferred }
+    private val activeIndex get() = steps.indices.firstOrNull { i ->
+        val step = steps[i]
+        !step.settled && step.phase != "deferred" && prerequisitesReady(i)
+    } ?: -1
     val hasPlan get() = steps.isNotEmpty()
     val hasOutstandingSteps get() = steps.any { !it.settled }
-    val hasWorkingStep get() = steps.firstOrNull { !it.settled }?.phase == "working"
-    val workingStepOnlyObservation get() = steps.firstOrNull { !it.settled }
+    val hasWorkingStep get() = steps.getOrNull(activeIndex)?.phase == "working"
+    val workingStepOnlyObservation get() = steps.getOrNull(activeIndex)
         ?.takeIf { it.phase == "working" }?.let { isOpeningSourceReview(it) || isReportOnly(it) } == true
     fun suggestedToolGroup(): String {
-        val next = steps.firstOrNull { !it.settled } ?: return "read"
+        val next = steps.getOrNull(activeIndex) ?: return "read"
         if (next.requiresCheck || requiresFunctionalCheck(next) || ANDROID_COMPILE_ONLY.matches(next.title.trim())) return "verify"
         return if (Regex("^(?:ตรวจ|อ่าน|สำรวจ|inspect|read|locate|audit)", RegexOption.IGNORE_CASE)
                 .containsMatchIn(next.title)) "read" else "edit"
     }
 
-    val waitingExternal get() = steps.firstOrNull { !it.settled }
+    val waitingExternal get() = steps.getOrNull(activeIndex)
         ?.takeIf { it.phase == "waiting_external" }?.externalDependency
 
     fun observeGodotDependency(result: GodotVerificationResult): Boolean {
         val dependency = result.waitFor ?: return false
         if (!result.structureValid || result.runtime != GodotRuntimeEvidence.RUNTIME_NOT_VERIFIED) return false
-        val index = steps.indexOfFirst { !it.settled }
+        val index = activeIndex
         val step = steps.getOrNull(index)?.takeIf {
             (it.phase == "working" || it.phase == "blocked" || it.phase == "waiting_external") &&
                 acceptsGodotHeadless(it)
@@ -123,14 +135,18 @@ internal class ManagedWorkJournal(
         return false
     }
 
-    val hasBlocker get() = steps.any { it.phase == "blocked" }
+    val onlyDeferredStepsRemain get() = activeIndex < 0 && steps.any { it.phase == "deferred" }
+    val hasBlocker get() = steps.getOrNull(activeIndex)?.phase == "blocked" || onlyDeferredStepsRemain
 
-    fun activeBlockerDetail(): String? = steps.firstOrNull { !it.settled }
+    fun deferredDetail(): String = steps.withIndex().filter { it.value.phase == "deferred" }
+        .joinToString("; ") { (i, step) -> "${i + 1}. ${step.title}" }
+
+    fun activeBlockerDetail(): String? = steps.getOrNull(activeIndex)
         ?.takeIf { it.phase == "blocked" }?.blocker?.takeIf(String::isNotBlank)
 
     /** Reopen only unfinished implementation, never cancel, skip, or waive a check. */
     fun reopenRemainingWork(reserve: () -> Boolean): ManagedRemainingWork? {
-        val index = steps.indexOfFirst { !it.settled }
+        val index = activeIndex
         val step = steps.getOrNull(index)?.takeIf { it.phase == "blocked" && it.externalDependency == null }
             ?: return null
         if (isReportOnly(step)) return null
@@ -241,6 +257,7 @@ internal class ManagedWorkJournal(
         savedGoal = root?.optString("goal")?.take(2400).orEmpty()
         repairCheckpoint = (root?.opt("repairCheckpoint") as? String)?.takeIf { it.length in 1..2800 }
         val saved = root?.optJSONArray("steps")
+        handledOwnerPlanAddendum = root?.optInt("handledOwnerPlanAddendum")?.coerceAtLeast(0) ?: 0
         root?.optJSONArray("observations")?.let { rows ->
             for (i in 0 until minOf(rows.length(), 12)) {
                 rows.optString(i).trim().take(160).takeIf(String::isNotBlank)?.let(observations::add)
@@ -251,7 +268,7 @@ internal class ManagedWorkJournal(
                 val row = saved.optJSONObject(i) ?: return@repeat
                 val title = row.optString("title").take(110)
                 if (title.isNotBlank()) steps += Step(title, row.optBoolean("requiresCheck"),
-                    row.optString("phase").takeIf { it in setOf("pending", "working", "done", "blocked", "waiting_external", "cancelled") } ?: "pending",
+                    row.optString("phase").takeIf { it in setOf("pending", "working", "done", "blocked", "waiting_external", "cancelled", "deferred") } ?: "pending",
                     row.optString("observed").take(120), row.optBoolean("syntaxPassed"), row.optString("blocker").take(320), row.optBoolean("sourceChanged"),
                     row.optBoolean("kotlinSourceChanged"), row.optBoolean("kotlinParserUnavailable"),
                     row.optJSONArray("unresolvedSyntaxChecks")?.let { checks ->
@@ -265,12 +282,30 @@ internal class ManagedWorkJournal(
                     otherSyntaxWork = row.optBoolean("otherSyntaxWork"),
                     deletedSource = row.optBoolean("deletedSource"),
                     externalDependency = GodotExternalDependency.entries.firstOrNull { it.name == row.optString("externalDependency") },
+                    after = row.optJSONArray("after")?.let { items ->
+                        (0 until minOf(items.length(), 8)).mapNotNull { entry ->
+                            (items.opt(entry) as? Int)?.takeIf { it in 1..i }
+                        }.toSet().takeIf { it.size == items.length() }
+                    },
+                    autoDeferred = row.optBoolean("autoDeferred"),
+                    protectedLayoutDenied = row.optBoolean("protectedLayoutDenied"),
                     needsExplicitCompletion = row.optBoolean("needsExplicitCompletion"),
                     continuationNeedsEdit = row.optBoolean("continuationNeedsEdit"),
                     inspectionSources = row.optJSONArray("inspectionSources")?.let { sources ->
                         (0 until minOf(sources.length(), 2)).mapNotNull { index ->
                             sources.optString(index).takeIf { it.matches(SYNTAX_PATH_DIGEST) }
                         }.toSet()
+                    }.orEmpty(),
+                    verifiedLayouts = row.optJSONArray("verifiedLayouts")?.let { layouts ->
+                        (0 until minOf(layouts.length(), 8)).mapNotNull { index ->
+                            layouts.optJSONObject(index)?.let { item ->
+                                val source = item.optString("source")
+                                val destination = item.optString("destination")
+                                val digest = item.optString("sha256")
+                                if (source.length in 1..350 && destination.length in 1..350 &&
+                                    digest.matches(SYNTAX_PATH_DIGEST)) ManagedLayoutReceipt(source, destination, digest) else null
+                            }
+                        }
                     }.orEmpty(),
                     updatedGodotReports = GODOT_REPORT_FILES.filterTo(mutableSetOf()) { file ->
                         row.optJSONArray("updatedGodotReports")?.let { entries ->
@@ -282,10 +317,12 @@ internal class ManagedWorkJournal(
         persist()
     }
 
-    fun recordPlan(plan: List<String>, checks: Set<Int>): Boolean {
-        if (hasPlan || plan.size !in 2..8) return false
+    fun recordPlan(plan: List<String>, checks: Set<Int>, after: Map<Int, Set<Int>> = emptyMap()): Boolean {
+        if (hasPlan || plan.size !in 2..8 || after.any { (number, edges) ->
+                number !in 1..plan.size || edges.any { it !in 1 until number }
+            }) return false
         steps += plan.mapIndexed { index, title -> Step(title, index + 1 in checks ||
-            SYNTAX_WORD.containsMatchIn(title) && CHECK_WORD.containsMatchIn(title)) }
+            SYNTAX_WORD.containsMatchIn(title) && CHECK_WORD.containsMatchIn(title), after = after[index + 1]) }
         if (persist()) return true
         steps.clear()
         return false
@@ -323,9 +360,57 @@ internal class ManagedWorkJournal(
         return false
     }
 
+    /** The dispatcher saw a real protected-layout denial, not a model assertion. */
+    fun observeProtectedLayoutDenial() {
+        val step = steps.getOrNull(activeIndex)?.takeIf { it.phase == "working" && expectedLayoutMoves(it) != null } ?: return
+        if (step.protectedLayoutDenied) return
+        step.protectedLayoutDenied = true
+        if (!persist()) step.protectedLayoutDenied = false
+    }
+
+    /** Omitted dependencies never make a later step eligible to bypass a real blocker. */
+    fun deferProtectedLayoutForIndependentWork(): Boolean {
+        val index = activeIndex
+        val step = steps.getOrNull(index)?.takeIf { it.phase == "blocked" && it.protectedLayoutDenied } ?: return false
+        steps[index] = step.copy(phase = "deferred", autoDeferred = true)
+        if (activeIndex > index && persist()) return true
+        steps[index] = step
+        return false
+    }
+
+    /** From the stopped task's durable owner message, never from provider text or tool calls.
+     * Deferral changes execution order, not acceptance. A deferred step remains incomplete.
+     */
+    fun applyOwnerPlanAddendum(addenda: List<String>): Boolean {
+        val sequence = addenda.size
+        if (sequence <= handledOwnerPlanAddendum) return false
+        val text = addenda.lastOrNull()?.trim() ?: return false
+        val defer = OWNER_DEFER_STEP.matchEntire(text)
+        val retry = OWNER_RETRY_STEP.matchEntire(text)
+        val number = (defer ?: retry)?.groupValues?.get(1)?.toIntOrNull() ?: return false
+        val index = number - 1
+        val step = steps.getOrNull(index) ?: return false
+        val next = if (defer != null) {
+            if (index != activeIndex || step.phase != "blocked" || !steps.drop(index + 1).any {
+                    !it.settled && it.phase != "deferred"
+                }) return false
+            step.copy(phase = "deferred", autoDeferred = false)
+        } else {
+            if (step.phase != "deferred" || steps.any { it.phase == "working" }) return false
+            step.copy(phase = "pending", needsExplicitCompletion = true, autoDeferred = false, protectedLayoutDenied = false)
+        }
+        val previous = handledOwnerPlanAddendum
+        steps[index] = next
+        handledOwnerPlanAddendum = sequence
+        if (persist()) return true
+        steps[index] = step
+        handledOwnerPlanAddendum = previous
+        return false
+    }
+
     fun update(index: Int, status: String, reason: String): Boolean {
         val step = steps.getOrNull(index - 1) ?: return false
-        if (steps.indexOfFirst { !it.settled } != index - 1) return false
+        if (activeIndex != index - 1) return false
         val old = step.copy()
         when (status) {
             "start" -> {
@@ -381,8 +466,9 @@ internal class ManagedWorkJournal(
     }
 
     fun unfinishedEvidenceDetail(): String {
-        val index = steps.indexOfFirst { !it.settled }
-        val step = steps.getOrNull(index) ?: return ""
+        val index = activeIndex
+        val step = steps.getOrNull(index) ?: return deferredDetail().takeIf(String::isNotBlank)
+            ?.let { "; blocker Deferred (not done): $it" }.orEmpty()
         val reason = step.blocker.ifBlank {
             if (step.phase == "pending") "not started"
             else missingEvidence(step).joinToString(", ").ifBlank { "step completion not recorded" }
@@ -395,7 +481,7 @@ internal class ManagedWorkJournal(
     /** A final report is evidenced by the actual delivered prose, not a pretend file check. */
     fun finishFinalReport(text: String): Boolean {
         val index = steps.lastIndex
-        if (index < 1 || steps.indexOfFirst { !it.settled } != index ||
+        if (index < 1 || activeIndex != index ||
             steps.take(index).none { it.phase == "done" }) return false
         val step = steps[index]
         if (!isReportOnly(step) || step.phase !in setOf("working", "pending", "blocked") ||
@@ -409,11 +495,28 @@ internal class ManagedWorkJournal(
     private fun isReportOnly(step: Step): Boolean =
         !step.requiresCheck && FINAL_REPORT_ONLY.matches(step.title.trim()) && step.unresolvedSyntaxChecks.isEmpty()
 
+    // Per-session, exact-title evidence. A later edit, failure or restart requires a new check.
+    private val verifiedNodeChecks = mutableSetOf<Pair<Int, String>>()
+
+    fun observeNodeCheck(title: String): Boolean {
+        val index = activeIndex
+        val step = steps.getOrNull(index) ?: return false
+        if (step.phase != "working" || step.title.trim() != title) return false
+        if (!verifiedNodeChecks.add(index to title)) return false
+        step.observed = "Owner-approved local check passed: $title"
+        return true
+    }
+
     /** Give the model the precise unmet condition, not a generic retry instruction. */
     private fun missingEvidence(step: Step): List<String> = buildList {
         if (isReportOnly(step) && step === steps.lastOrNull()) add("final_reply_required")
         else if (step.observed.isBlank()) add("successful_tool_result")
         val needsGodot = acceptsGodotHeadless(step)
+        val needsExactNodeCheck = step.title.trim().let { it.startsWith("Typecheck: ") || it.startsWith("Vitest: ") }
+        val hasExactNodeCheck = needsExactNodeCheck && steps.indexOfFirst { it === step }.let {
+            (it to step.title.trim()) in verifiedNodeChecks
+        }
+        if (needsExactNodeCheck && !hasExactNodeCheck) add("approved_project_check_required")
         // Some older journals latched otherSyntaxWork for documentation/data edits. A step
         // explicitly calling the Godot verifier must not require a synthetic parser pass.
         // A known unresolved parser failure or required Kotlin check still cannot be waived.
@@ -429,13 +532,44 @@ internal class ManagedWorkJournal(
         if (needsGodot && GODOT_CLEANUP.containsMatchIn(step.title) && !step.deletedSource)
             add("approved_file_cleanup_evidence")
         if (finalAndroidCompileStep() === step || ANDROID_COMPILE_ONLY.matches(step.title.trim())) add("verified_android_build_required")
-        else if (requiresFunctionalCheck(step) && !needsGodot) add("trusted_functional_verification_not_available_in_managed_file_tools")
+        else if (requiresFunctionalCheck(step) && !needsGodot && !hasExactNodeCheck) add("trusted_functional_verification_not_available_in_managed_file_tools")
         // Exact existing copies are evidence for a data-copy step, not a source mutation.
         // If the plan specifies a count, require that many distinct destinations.
+        val moveCount = expectedLayoutMoves(step)
+        if (moveCount != null && step.verifiedLayouts.size < moveCount)
+            add("verified_workspace_moves_${step.verifiedLayouts.size}_of_$moveCount")
         val copyCount = expectedJsonCopies(step)
         if (copyCount != null && step.copiedJsonPaths.size < copyCount) add("verified_json_copies_${step.copiedJsonPaths.size}_of_$copyCount")
         if (MUTATION_WORD.containsMatchIn(step.title) && !step.sourceChanged &&
             !(copyCount != null && step.copiedJsonPaths.size >= copyCount)) add("source_mutation")
+    }
+
+    private fun expectedLayoutMoves(step: Step): Int? {
+        val title = step.title.trim()
+        if (!LAYOUT_MOVE_STEP.containsMatchIn(title) || SOURCE_NAME_REFACTOR.containsMatchIn(title)) return null
+        // Persisted, distinct destinations, with an explicit count when the plan supplies it.
+        return LAYOUT_MOVE_COUNT.find(step.title)?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it in 1..8 } ?: 1
+    }
+
+    fun observeVerifiedLayout(receipt: ManagedLayoutReceipt) {
+        val step = steps.firstOrNull { it.phase == "working" } ?: return
+        if (!receipt.sha256.matches(SYNTAX_PATH_DIGEST) || receipt.source == receipt.destination) return
+        val previous = step.verifiedLayouts
+        if (previous.any { it.destination == receipt.destination } || previous.size >= 8) return
+        step.verifiedLayouts = previous + receipt
+        if (!persist()) step.verifiedLayouts = previous
+    }
+
+    fun revalidateActiveLayouts(matches: (ManagedLayoutReceipt) -> Boolean) {
+        val step = steps.getOrNull(activeIndex) ?: return
+        val previous = step.verifiedLayouts
+        val verified = previous.filter { runCatching { matches(it) }.getOrDefault(false) }
+        if (verified == previous) return
+        step.verifiedLayouts = verified
+        if (!persist()) {
+            step.verifiedLayouts = previous
+            error("Could not persist refreshed layout evidence.")
+        }
     }
 
     private fun expectedJsonCopies(step: Step): Int? {
@@ -448,7 +582,7 @@ internal class ManagedWorkJournal(
     }
 
     fun revalidateActiveCopies(fingerprint: (String) -> String) {
-        val step = steps.firstOrNull { !it.settled } ?: return
+        val step = steps.getOrNull(activeIndex) ?: return
         val verified = step.copiedJsonPaths.filter { (path, digest) ->
             runCatching { fingerprint(path) == digest }.getOrDefault(false)
         }
@@ -463,7 +597,7 @@ internal class ManagedWorkJournal(
     fun activeVerifiedCopyCount(): Int = steps.firstOrNull { it.phase == "working" }?.copiedJsonPaths?.size ?: 0
 
     fun stepRejection(index: Int, status: String): String {
-        val nextIndex = steps.indexOfFirst { !it.settled }
+        val nextIndex = activeIndex
         val step = steps.getOrNull(index - 1)
         val reason = when {
             step == null -> "invalid_step"
@@ -486,7 +620,7 @@ internal class ManagedWorkJournal(
     /** A missing shell is not a blocker for local JSON copy. Do not reopen unrelated
      * blocked verification steps or pretend that a copy is a runtime test. */
     fun reopenImportedJsonCopyBlocker(): Boolean {
-        val index = steps.indexOfFirst { !it.settled }
+        val index = activeIndex
         val step = steps.getOrNull(index) ?: return false
         if (step.phase != "blocked" || !step.title.contains("JSON", ignoreCase = true) ||
             !Regex("shell|คัดลอก|copy", RegexOption.IGNORE_CASE).containsMatchIn(step.blocker)) return false
@@ -499,7 +633,7 @@ internal class ManagedWorkJournal(
     }
 
     fun reopenGodotToolsBlocker(): Boolean {
-        val index = steps.indexOfFirst { !it.settled }
+        val index = activeIndex
         val step = steps.getOrNull(index) ?: return false
         if (step.phase != "blocked" || !GODOT_SMOKE_CHECK.containsMatchIn(step.title + " " + step.blocker) ||
             !GODOT_TOOL_MISSING.containsMatchIn(step.blocker) || COMPILER_ERROR.containsMatchIn(step.blocker)) return false
@@ -522,7 +656,7 @@ internal class ManagedWorkJournal(
 
     /** A saved, verification-only step can need a native check without a new edit. */
     fun needsCurrentGodotSmoke(): Boolean {
-        val step = steps.firstOrNull { !it.settled } ?: return false
+        val step = steps.getOrNull(activeIndex) ?: return false
         return canReceiveGodotSmoke(step) && step.godotHeadlessCommit == null &&
             !GODOT_CLEANUP.containsMatchIn(step.title)
     }
@@ -534,7 +668,7 @@ internal class ManagedWorkJournal(
     /** Only a typed attestation produced by the real verifier can satisfy a headless step. */
     fun observeGodotSmoke(commit: String): Boolean {
         if (!com.orqen.harness.cloud.CloudArtifactProof.exactCommit(commit, commit) && !commit.matches(Regex("local:[0-9a-f]{64}"))) return false
-        val index = steps.indexOfFirst { !it.settled }
+        val index = activeIndex
         val step = steps.getOrNull(index)?.takeIf(::canReceiveGodotSmoke) ?: return false
         if (step.godotHeadlessCommit == commit) return false
         val old = step.copy()
@@ -551,7 +685,7 @@ internal class ManagedWorkJournal(
     // Some providers send their final text without closing the numbered verification step.
     // Commit the transition only while the current step still holds genuine native evidence.
     fun finishVerifiedGodotStep(): Boolean {
-        val index = steps.indexOfFirst { !it.settled }
+        val index = activeIndex
         val step = steps.getOrNull(index) ?: return false
         return !step.needsExplicitCompletion && acceptsGodotHeadless(step) && step.godotHeadlessCommit != null &&
             update(index + 1, "done", "")
@@ -597,12 +731,12 @@ internal class ManagedWorkJournal(
                     step.blocker.startsWith("Syntax not verified:"))
 
     fun invalidateGodotSmoke() {
-        steps.firstOrNull { !it.settled }?.godotHeadlessCommit = null
+        steps.getOrNull(activeIndex)?.godotHeadlessCommit = null
     }
 
     fun continuationHint(): String {
         if (!hasPlan) return "Save a work plan with 2 to 8 steps using work_plan, then execute it with real tools."
-        val next = steps.indexOfFirst { !it.settled }
+        val next = activeIndex
         val step = steps.getOrNull(next)
         val action = if (step != null && step === steps.lastOrNull() && isReportOnly(step))
             "Return the final summary as a normal assistant reply. No more tools are needed for this report. Separate verified results from anything not tested."
@@ -617,6 +751,7 @@ internal class ManagedWorkJournal(
         var learning: MemoryNote? = null
         val entry = RuntimeNotificationPrivacy.action(tool, path)
         if (changed && succeeded) {
+            verifiedNodeChecks.clear()
             failed[path]?.let {
                 failed[path] = it.first to true
                 rememberObservation("Repaired after syntax failure" + (entry?.fileName?.let { ": $it" } ?: ""))
@@ -736,7 +871,7 @@ internal class ManagedWorkJournal(
     }
 
     fun checklist(): String = steps.mapIndexed { i, step ->
-        val icon = when (step.phase) { "done" -> "✓"; "working" -> "◐"; "blocked" -> "!"; "waiting_external" -> "⏳"; "cancelled" -> "×"; else -> "○" }
+        val icon = when (step.phase) { "done" -> "✓"; "working" -> "◐"; "blocked" -> "!"; "waiting_external" -> "⏳"; "deferred" -> "↷"; "cancelled" -> "×"; else -> "○" }
         "$icon ${i + 1}. ${step.title}" + (step.blocker.takeIf(String::isNotBlank)?.let { " · $it" } ?: "")
     }.joinToString("\n")
 
@@ -747,7 +882,11 @@ internal class ManagedWorkJournal(
             if (step.settled) null else "${i + 1}. ${step.title}: ${step.phase}"
         }.take(4).joinToString("\n")
         return "Saved task state: $done of ${steps.size} steps had observed evidence. Inspect files before relying on it; do not replay completed actions. " +
-            "Use original step numbers. Remaining steps:\n$rest".take(650)
+            "Use original step numbers. Remaining steps:\n$rest".take(650) +
+            if (steps.any { it.phase == "deferred" })
+                "\nDeferred step(s) ${steps.indices.filter { steps[it].phase == "deferred" }.joinToString { (it + 1).toString() }}. " +
+                    "Do only subsequent work that does not require the deferred work. Do not repeat, cancel, or mark the deferred steps complete."
+            else ""
     }
 
     private fun rememberObservation(text: String) {
@@ -761,7 +900,7 @@ internal class ManagedWorkJournal(
         runCatching {
             Files.createDirectories(folder.toPath())
             val root = JSONObject().put("schema", 1).put("goal", savedGoal.ifBlank { goal }).put("observations", JSONArray(observations))
-                .put("repairCheckpoint", repairCheckpoint)
+                .put("repairCheckpoint", repairCheckpoint).put("handledOwnerPlanAddendum", handledOwnerPlanAddendum)
                 .put("steps", JSONArray(steps.map { step -> JSONObject().put("title", step.title)
                     .put("requiresCheck", step.requiresCheck).put("phase", step.phase)
                     .put("observed", step.observed).put("syntaxPassed", step.syntaxPassed).put("blocker", step.blocker)
@@ -769,6 +908,9 @@ internal class ManagedWorkJournal(
                     .put("deletedSource", step.deletedSource)
                     .put("godotSyntaxRoot", step.godotSyntaxRoot)
                     .put("otherSyntaxWork", step.otherSyntaxWork)
+                    .put("after", step.after?.let { JSONArray(it.toList()) })
+                    .put("autoDeferred", step.autoDeferred)
+                    .put("protectedLayoutDenied", step.protectedLayoutDenied)
                     .put("needsExplicitCompletion", step.needsExplicitCompletion)
                     .put("continuationNeedsEdit", step.continuationNeedsEdit)
                     .put("updatedGodotReports", JSONArray(step.updatedGodotReports.toList()))
@@ -776,7 +918,10 @@ internal class ManagedWorkJournal(
                     .put("kotlinSourceChanged", step.kotlinSourceChanged)
                     .put("kotlinParserUnavailable", step.kotlinParserUnavailable)
                     .put("unresolvedSyntaxChecks", JSONArray(step.unresolvedSyntaxChecks.toList()))
-                    .put("copiedJsonPaths", JSONObject(step.copiedJsonPaths)) }))
+                    .put("copiedJsonPaths", JSONObject(step.copiedJsonPaths))
+                    .put("verifiedLayouts", JSONArray(step.verifiedLayouts.map {
+                        JSONObject().put("source", it.source).put("destination", it.destination).put("sha256", it.sha256)
+                    })) }))
             val temporary = Files.createTempFile(folder.toPath(), "journal-", ".tmp")
             try {
                 Files.write(temporary, root.toString().toByteArray(Charsets.UTF_8))
@@ -796,8 +941,13 @@ internal class ManagedWorkJournal(
         GODOT_RUNTIME_CHECK.containsMatchIn(step.title) ||
             !isOpeningSourceReview(step) && CHECK_WORD.containsMatchIn(step.title) && FUNCTIONAL_WORD.containsMatchIn(step.title)
 
-    private companion object {
+    companion object {
+        internal fun isOwnerPlanCommand(text: String): Boolean =
+            OWNER_DEFER_STEP.matches(text.trim()) || OWNER_RETRY_STEP.matches(text.trim())
+
         const val ANDROID_BUILD_VERIFIED = "Android APK build verified; runtime behavior not tested"
+        val OWNER_DEFER_STEP = Regex("""(?:defer\s+step|พัก\s*ขั้นตอน(?:ที่)?)\s*#?\s*([1-8])(?:\s*ครับ|\s*ค่ะ)?[.!]?""", RegexOption.IGNORE_CASE)
+        val OWNER_RETRY_STEP = Regex("""(?:retry\s+step|กลับไปทำ\s*ขั้นตอน(?:ที่)?)\s*#?\s*([1-8])(?:\s*ครับ|\s*ค่ะ)?[.!]?""", RegexOption.IGNORE_CASE)
         val USER_CANCEL_STEP = Regex("""(?:cancel\s+step|ยกเลิก\s*ขั้นตอน(?:ที่)?)\s*#?\s*([1-8])(?:\s*ครับ|\s*ค่ะ)?[.!]?""", RegexOption.IGNORE_CASE)
         val SYNTAX_WORD = Regex("syntax|ไวยากรณ์", RegexOption.IGNORE_CASE)
         val GENERIC_SYNTAX_STEP = Regex(
@@ -832,6 +982,15 @@ internal class ManagedWorkJournal(
             RegexOption.IGNORE_CASE,
         )
         val COMPILER_ERROR = Regex("""syntax error|pars(?:e|ing) error|compil(?:e|er|ation) error|unresolved reference|type mismatch|expected parameter|e:\s+file:|ไวยากรณ์ผิด|คอมไพล์\s*ไม่ผ่าน""", RegexOption.IGNORE_CASE)
+        val LAYOUT_MOVE_STEP = Regex(
+            """^(?:ย้าย|เปลี่ยนชื่อ|จัดย้าย|จัดโครงสร้าง.*(?:ย้าย|เปลี่ยนชื่อ)|(?:move|relocate|rename)\b)""", RegexOption.IGNORE_CASE,
+        )
+        // An identifier refactor is an exact text edit, not a filesystem move.
+        val SOURCE_NAME_REFACTOR = Regex(
+            """^(?:(?:rename|move|relocate)\s+(?:(?:the|a|an|existing|kotlin|java|typescript|python)\s+){0,4}(?:variables?|methods?|functions?|symbols?|classes?|parameters?|identifiers?|constants?|enums?)\b|(?:เปลี่ยนชื่อ|ย้าย)\s*(?:ตัวแปร|ฟังก์ชัน|เมธอด|คลาส|พารามิเตอร์|ค่าคงที่))""",
+            RegexOption.IGNORE_CASE,
+        )
+        val LAYOUT_MOVE_COUNT = Regex("""\b(\d+)\s*(?:paths?|folders?|directories|files?|โฟลเดอร์|ไดเรกทอรี|ไฟล์)""", RegexOption.IGNORE_CASE)
         val SYNTAX_PATH_DIGEST = Regex("[0-9a-f]{64}")
         val COMPILER_CAPABILITY = Regex("check_syntax|checker|parser|compile|คอมไพล์|เครื่องมือตรวจ", RegexOption.IGNORE_CASE)
         val RUNTIME_TEST_WORD = Regex("test|ทดสอบ|gameplay|runtime|functional|browser|หน้าจอ|\\bUI\\b", RegexOption.IGNORE_CASE)

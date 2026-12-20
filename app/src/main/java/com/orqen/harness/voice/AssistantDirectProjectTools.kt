@@ -14,8 +14,8 @@ internal object AssistantDirectProjectTools {
     val tools = listOf(
         AssistantTool("project_request_deletion", "Request the owner-only existing whole-project deletion dialog. Never deletes anything; the owner must confirm exact project name and deletion keyword in the UI.", AssistantRisk.ORCHESTRATE, listOf(project, reason)),
         AssistantTool("project_write_file", "Directly create or replace a text file with this assistant's own model. Existing bytes must be recoverable; wait for other project work to finish.", AssistantRisk.CHANGE,
-            listOf(project, path, reason, AssistantField("content", "Full new text. Omit for an empty file.", 5500, true)), 20_000),
-        AssistantTool("project_edit_file", "Directly replace exactly one matching text fragment. Read the file first. Existing bytes are backed up. Not a build or runtime verification.", AssistantRisk.CHANGE,
+            listOf(project, path, reason, AssistantField("content", "Full new text, at most 5500 characters for this tool. Use project_edit_file for larger existing files. Omit for an empty file.", 5500, true)), 20_000),
+        AssistantTool("project_edit_file", "Directly replace exactly one matching text fragment; file size can exceed the full-write tool input limit. Read the nearby lines first. Existing bytes are backed up. Not a build or runtime verification.", AssistantRisk.CHANGE,
             listOf(project, path, reason, AssistantField("old_text", "Exact unique original text.", 3000), AssistantField("new_text", "Replacement text. Omit to remove the fragment.", 3000, true)), 20_000),
         AssistantTool("project_delete_file", "Remove one regular text file only, after a verified recovery copy. Cannot delete directories or projects.", AssistantRisk.CHANGE,
             listOf(project, path, reason), 20_000),

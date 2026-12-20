@@ -48,6 +48,8 @@ internal object AssistantProjectEvidence {
             !assistantHasSecretText(part)
 
     private fun parts(path: String, allowRoot: Boolean): List<String>? {
+        // Read explicit progress notes as evidence only, not as agent instructions.
+        if (path == ".ai/PROGRESS.md") return listOf(".ai", "PROGRESS.md")
         if (allowRoot && (path.isEmpty() || path == ".")) return emptyList()
         val components = path.split('/')
         return components.takeIf { path.length in 1..240 && it.size <= 12 && it.all(::isPartAllowed) }
@@ -203,11 +205,12 @@ internal object AssistantProjectEvidence {
                         if (!isSource(filePath)) return
                         if (limited()) { partial = true; return }
                         files++
-                        val size = attrs(dir, name)?.size() ?: return
+                        val size = attrs(dir, name)?.size() ?: run { partial = true; return }
                         if (size > MAX_BYTES || bytes + size > MAX_SEARCH_BYTES) { partial = true; return }
                         bytes += size.coerceAtLeast(1)
-                        val capture = stableRead(dir, name) ?: run { partial = true; return }
-                        val text = safeText(capture.bytes, filePath) ?: return
+                        val capture = runCatching { stableRead(dir, name) }.getOrNull()
+                            ?: run { partial = true; return }
+                        val text = safeText(capture.bytes, filePath) ?: run { partial = true; return }
                         val matches = JSONArray()
                         index.append(filePath, text, mode, query, matches, MAX_SEARCH_ROWS)
                         if (matches.length() >= MAX_SEARCH_ROWS) partial = true
@@ -238,7 +241,7 @@ internal object AssistantProjectEvidence {
                             val name = requested.last()
                             val file = attrs(dir, name)
                             when {
-                                file == null || file.isSymbolicLink -> return@descend
+                                file == null || file.isSymbolicLink -> { partial = true; return@descend }
                                 file.isRegularFile -> collect(dir, name, scope)
                                 mode != "get_file_outline" && file.isDirectory ->
                                     descend(dir, listOf(name)) { walk(it, requested, 0) }
@@ -251,6 +254,7 @@ internal object AssistantProjectEvidence {
             val end = (offset + limit).coerceAtMost(results.size)
             JSONObject().put("scope_path", scope).put("untrusted_workspace_entries", JSONArray(results.drop(offset).take(limit)))
                 .put("offset", offset).put("partial_scan", partial)
+                .put("status", if (partial) "partial_or_unavailable" else "complete")
                 .put("scan_count", results.size)
                 .put("note", "Bounded current evidence. Pages may change after workspace edits. Narrow path or query if partial. Dependencies are local declarations, not a resolved dependency graph.")
                 .also { if (end < results.size && end <= 500) it.put("next_offset", end) }

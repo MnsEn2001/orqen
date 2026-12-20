@@ -105,7 +105,11 @@ class RuntimeInstaller(private val context: Context) {
     private fun str(@androidx.annotation.StringRes id: Int, vararg args: Any): String =
         AppStrings.get(context, id, *args)
 
-    fun isInstalled(): Boolean {
+    fun isInstalled(): Boolean = isInstalled(requireNode = true)
+
+    internal fun hasManagedToolRuntimeBase(): Boolean = isInstalled(requireNode = false)
+
+    private fun isInstalled(requireNode: Boolean): Boolean {
         val proot = File(context.applicationInfo.nativeLibraryDir, "libproot.so")
         val rootfsLayoutReady = ensureRootfsCompatibilityLinks()
         // Devices set up before staged toolchains keep working through the legacy marker;
@@ -116,7 +120,7 @@ class RuntimeInstaller(private val context: Context) {
             proot.canExecute() &&
             File(rootfs, "usr/bin/bash").exists() &&
             rootfsMarker.readTextOrNull() == ROOTFS_VERSION &&
-            File(rootfs, "usr/local/bin/node").exists() &&
+            (!requireNode || File(rootfs, "usr/local/bin/node").exists()) &&
             (legacyLanguageTools || coreToolsReady) &&
             coreReadyMarker.exists()
         if (ready) repairLegacyMacosMetadata()
@@ -1405,6 +1409,61 @@ class RuntimeInstaller(private val context: Context) {
         nodeArchive.delete()
     }
 
+    /**
+     * Runs fixed app-owned installer plans in the private runtime; never consumes
+     * model-supplied commands, package names, versions, paths, or downloads.
+     */
+    internal suspend fun installManagedRuntimeTool(
+        component: String,
+        onProgress: suspend (RuntimeInstallProgress) -> Unit,
+    ): String = managedToolInstallMutex.withLock {
+        require(component == "nodejs" || component == "pnpm") { "Unsupported runtime tool." }
+        check(isInstalled(requireNode = false)) { str(R.string.rt_install_incomplete) }
+        val proot = File(context.applicationInfo.nativeLibraryDir, "libproot.so")
+        installNodeIfNeeded(proot, 0.02f, 0.65f, onProgress)
+        val node = verifyGuest(proot, "/usr/local/bin/node --version && /usr/local/bin/npm --version",
+            str(R.string.rt_install_verify_failed, "Node.js"))
+        if (component == "nodejs") return@withLock "Node.js and npm verified: " + node.lineSequence().take(2).joinToString(" / ")
+
+        val home = File(rootfs, "usr/local/lib/orqen-pnpm-$MANAGED_PNPM_VERSION")
+        val guestPnpm = "/usr/local/lib/orqen-pnpm-$MANAGED_PNPM_VERSION/bin/pnpm.cjs"
+        val link = File(rootfs, "usr/local/bin/pnpm")
+        val linkTarget = "../lib/orqen-pnpm-$MANAGED_PNPM_VERSION/bin/pnpm.cjs"
+        val existingLink = java.nio.file.Files.exists(link.toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS)
+        check(!existingLink || java.nio.file.Files.isSymbolicLink(link.toPath()) &&
+            java.nio.file.Files.readSymbolicLink(link.toPath()).toString() == linkTarget) {
+            "An existing pnpm executable is not managed by this installer; it was left unchanged."
+        }
+        val noFollow = java.nio.file.LinkOption.NOFOLLOW_LINKS
+        if (!java.nio.file.Files.exists(home.toPath(), noFollow)) {
+            val staging = java.nio.file.Files.createTempDirectory(home.parentFile!!.toPath(), ".orqen-pnpm-").toFile()
+            val archive = File(downloads, "pnpm-$MANAGED_PNPM_VERSION.tgz")
+            try {
+                downloadVerified(MANAGED_PNPM_URL, archive, MANAGED_PNPM_SHA256,
+                    expectedBytes = 4_570_382L) { downloaded, total ->
+                    onProgress(RuntimeInstallProgress("pnpm $MANAGED_PNPM_VERSION",
+                        0.65f + 0.25f * (downloaded.toFloat() / total.coerceAtLeast(1L)).coerceIn(0f, 1f)))
+                }
+                extractNodeArchive(archive, staging)
+                check(File(staging, "bin/pnpm.cjs").isFile) { "Missing pnpm entry point." }
+                File(staging, ".orqen-package-sha256").writeText(MANAGED_PNPM_SHA256)
+                check(staging.renameTo(home)) { "Could not activate pnpm." }
+            } finally {
+                archive.delete()
+                staging.deleteRecursively()
+            }
+        }
+        check(java.nio.file.Files.isDirectory(home.toPath(), noFollow) &&
+            File(home, ".orqen-package-sha256").readTextOrNull() == MANAGED_PNPM_SHA256) {
+            "The existing pnpm directory is not managed by this installer."
+        }
+        val version = verifyGuest(proot, "/usr/local/bin/node $guestPnpm --version",
+            str(R.string.rt_install_verify_failed, "pnpm")).trim()
+        check(version == MANAGED_PNPM_VERSION) { "Could not verify the pinned pnpm version." }
+        if (!existingLink) Os.symlink(linkTarget, link.absolutePath)
+        "pnpm $version verified in Orqen's private runtime."
+    }
+
     /** Fixed app-owned packages; no project text reaches apt or the shell. */
     internal suspend fun installGodotFontSupport(onProgress: suspend (RuntimeInstallProgress) -> Unit) {
         val runtime = installedRuntime()
@@ -1704,12 +1763,18 @@ class RuntimeInstaller(private val context: Context) {
         extraBinds: List<Pair<File, String>> = emptyList(),
         prepareAgentWorkspace: Boolean = true,
         bindAgentBridge: Boolean = true,
+        guestWorkingDirectory: String = guestWorkspacePath,
     ): Process {
         check(ensureRootfsCompatibilityLinks()) { "Core runtime has an invalid Linux filesystem layout" }
         require(
             guestWorkspacePath == "/workspace" ||
                 Regex("^/workspace/[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$").matches(guestWorkspacePath),
         ) { "Invalid project workspace path" }
+        require(guestWorkingDirectory == guestWorkspacePath ||
+            guestWorkingDirectory.startsWith("$guestWorkspacePath/") &&
+            guestWorkingDirectory.removePrefix("$guestWorkspacePath/").split('/').let { parts ->
+                parts.size <= 20 && parts.all { Regex("[A-Za-z0-9_@][A-Za-z0-9_.@-]{0,99}").matches(it) }
+            }) { "Invalid project working directory" }
         workspace.mkdirs()
         File(rootfs, guestWorkspacePath.removePrefix("/")).mkdirs()
         if (prepareAgentWorkspace) {
@@ -1751,7 +1816,7 @@ class RuntimeInstaller(private val context: Context) {
                 add("${source.absolutePath}:$target")
             }
             add("-w")
-            add(guestWorkspacePath)
+            add(guestWorkingDirectory)
             addAll(guestCommand)
         }
         val prootTemp = File(context.cacheDir, "proot-tmp").apply { mkdirs() }
@@ -2097,6 +2162,10 @@ class RuntimeInstaller(private val context: Context) {
         private const val AGY_RELEASE_SHA512 = "1d9356f01104f43ad851009ad0afd28edf909fe8e3d217469714841a44e38f788617468fa46990b95a53d3e56b7fe3602b76dc8781364215ddd6d498cd1527b9"
         private const val AGY_RELEASE_BYTES = 115_205_542L
         private val AGY_VERSION_PATTERN = Regex("[0-9]+[.][0-9]+[.][0-9]+")
+        private const val MANAGED_PNPM_VERSION = "10.11.0"
+        private const val MANAGED_PNPM_URL = "https://registry.npmjs.org/pnpm/-/pnpm-10.11.0.tgz"
+        private const val MANAGED_PNPM_SHA256 = "a69e9cb077da419d47d18f1dd52e207245b29cac6e076acedbeb8be3b1a67bd7"
+        private val managedToolInstallMutex = Mutex()
         private val agyInstallMutex = Mutex()
         private val claudeInstallMutex = Mutex()
         private const val GITHUB_CLI_VERSION = "2.100.0"

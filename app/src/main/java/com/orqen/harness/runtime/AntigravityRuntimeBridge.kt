@@ -432,7 +432,7 @@ class AntigravityRuntimeBridge(
                             val raw = antigravityWorkspacePrompt(
                                 projectSlug = projectSlug,
                                 prompt = selectedPrompt,
-                                githubActionsBuildOnly = CloudBuildPolicy.isBuildOnlyEnabled(context),
+                                githubActionsBuildOnly = CloudBuildPolicy.isBuildOnlyEnabled(context, projectId),
                                 lane = CloudBuildPolicy.lane(context, projectId, workspace),
                             )
                             // Bounded before the CLI is fed: an oversized prompt is one way a

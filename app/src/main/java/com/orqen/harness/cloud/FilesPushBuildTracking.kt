@@ -18,6 +18,13 @@ internal object FilesPushBuildTracking {
         return existing.copy(defaultBranch = remote.defaultBranch, private = remote.private, lastPushedSha = localSha)
     }
 
+    fun sameBuild(expected: ProjectRepository, current: ProjectRepository?): Boolean =
+        current != null && expected.projectId == current.projectId &&
+            expected.fullName.equals(current.fullName, true) &&
+            expected.defaultBranch == current.defaultBranch &&
+            expected.workflowFile == current.workflowFile &&
+            CloudArtifactProof.exactCommit(expected.lastPushedSha, current.lastPushedSha)
+
     fun begin(repository: ProjectRepository, previous: CloudBuildRecord?, now: Long = System.currentTimeMillis()): CloudBuildRecord {
         if (previous != null && previous.projectId == repository.projectId && previous.filesPushObserved &&
             previous.repositoryFullName.equals(repository.fullName, true) && previous.branch == repository.defaultBranch &&

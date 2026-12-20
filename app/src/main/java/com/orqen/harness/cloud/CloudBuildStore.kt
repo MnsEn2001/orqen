@@ -66,6 +66,23 @@ class CloudBuildStore(private val storage: CloudBuildStorage) {
             storage.put(BUILD_ONLY_KEY, value.toString())
         }
 
+    fun projectBuildOnlyOverride(projectId: String): Boolean? =
+        storage.get("$PROJECT_BUILD_ONLY_PREFIX$projectId")?.toBooleanStrictOrNull()
+
+    fun buildOnlyEnabledFor(projectId: String?): Boolean =
+        projectId?.let(::projectBuildOnlyOverride) ?: buildOnlyEnabled
+
+    fun projectBuildOnlyOverrides(): Map<String, Boolean> = storage.keys().mapNotNull { key ->
+        if (!key.startsWith(PROJECT_BUILD_ONLY_PREFIX)) null else
+            storage.get(key)?.toBooleanStrictOrNull()?.let { key.removePrefix(PROJECT_BUILD_ONLY_PREFIX) to it }
+    }.toMap()
+
+    fun setProjectBuildOnlyOverride(projectId: String, value: Boolean?) {
+        require(projectId.isNotBlank())
+        val key = "$PROJECT_BUILD_ONLY_PREFIX$projectId"
+        if (value == null) storage.remove(key) else storage.put(key, value.toString())
+    }
+
     /** Configurable automatic build-fix retry budget (clamped 1..10, default 5). */
     var retryBudget: Int
         get() = storage.get(RETRY_BUDGET_KEY)?.toIntOrNull()?.coerceIn(1, 10)
@@ -250,6 +267,7 @@ class CloudBuildStore(private val storage: CloudBuildStorage) {
         /** How many finished turns per chat still get duplicate-notification protection. */
         private const val MAX_CLAIMED_NOTIFICATIONS = 32
         private const val DISPATCHED_SHA_PREFIX = "dispatched_sha:"
+        private const val PROJECT_BUILD_ONLY_PREFIX = "settings:github_actions_build_only:project:"
         private const val BUILD_ONLY_KEY = "settings:github_actions_build_only"
         private const val RETRY_BUDGET_KEY = "settings:github_actions_retry_budget"
 

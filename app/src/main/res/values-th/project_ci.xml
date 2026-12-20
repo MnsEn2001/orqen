@@ -1,0 +1,7 @@
+<resources>
+    <string name="project_ci_title">ใช้เฉพาะ GitHub Actions สำหรับโปรเจกต์นี้</string>
+    <string name="project_ci_inherit">ตามค่าแอป</string>
+    <string name="project_ci_on">เปิด</string>
+    <string name="project_ci_off">ปิด</string>
+    <string name="project_ci_local_disabled">บิลด์บนเครื่องไม่ได้ขณะเปิดใช้เฉพาะ GitHub Actions</string>
+</resources>

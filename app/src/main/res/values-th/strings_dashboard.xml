@@ -30,4 +30,6 @@
     <string name="dashboard_prompt_projects">ตรวจสอบสถานะโปรเจกต์ทั้งหมดของผม</string>
     <string name="dashboard_prompt_schedule">อีก 30 นาทีเตือนผมให้ตรวจสอบ APK</string>
     <string name="dashboard_prompt_memory">จำไว้ว่าผมชอบสรุปงานแบบกระชับ</string>
+    <string name="dashboard_tracked_work">งานที่กำลังติดตาม</string>
+    <string name="dashboard_project_working">กำลังทำงาน</string>
 </resources>

@@ -30,7 +30,7 @@ private const val aliasSecret = "PROJECT_APK_KEY_ALIAS"
 private const val keyPasswordSecret = "PROJECT_APK_KEY_PASSWORD"
 private const val packageVariable = "PROJECT_APK_PACKAGE"
 private const val signerVariable = "PROJECT_APK_SIGNER_SHA256"
-private const val alias = "orqen-project"
+internal const val alias = "orqen-project"
 private val requiredSigningSecrets = setOf(storeSecret, passwordSecret, aliasSecret)
 internal val projectSigningSecretNames = requiredSigningSecrets + keyPasswordSecret
 private val digestPattern = Regex("[a-fA-F0-9]{64}")
@@ -344,12 +344,18 @@ internal fun normalizeImportedSigningKey(
     } finally { chars.fill('\u0000') }
 }
 
-private class SigningKeyVault(context: Context, private val scope: String) {
+internal class SigningKeyVault(context: Context, private val scope: String) {
     private val random = SecureRandom()
     private val file = AtomicFile(File(File(context.noBackupFilesDir, "project-signing"), "${sha256(scope.encodeToByteArray())}.key"))
     val exists: Boolean get() = file.baseFile.exists() || File(file.baseFile.path + ".bak").exists()
 
     fun loadOrCreate(): ProjectKey {
+        return loadOrCreate(allowCreate = true)
+    }
+
+    fun loadExisting(): ProjectKey = loadOrCreate(allowCreate = false)
+
+    private fun loadOrCreate(allowCreate: Boolean): ProjectKey {
         if (exists) {
             val bytes = file.readFully()
             require(bytes.size in 100..32_000)
@@ -370,6 +376,7 @@ private class SigningKeyVault(context: Context, private val scope: String) {
                 } finally { chars.fill('\u0000') }
             } finally { decoded.fill(0) }
         }
+        check(allowCreate)
         val pair = KeyPairGenerator.getInstance("RSA").apply { initialize(3072, random) }.generateKeyPair()
         val now = System.currentTimeMillis()
         val name = X500Name("CN=Orqen Project APK")
@@ -426,7 +433,7 @@ private class SigningKeyVault(context: Context, private val scope: String) {
     }
 }
 
-private fun java.io.InputStream.readBytesBoundedForSigning(): ByteArray {
+internal fun java.io.InputStream.readBytesBoundedForSigning(): ByteArray {
     val buffer = ByteArray(32_001)
     try {
         var offset = 0
@@ -440,4 +447,4 @@ private fun java.io.InputStream.readBytesBoundedForSigning(): ByteArray {
     } finally { buffer.fill(0) }
 }
 
-private fun sha256(value: ByteArray) = MessageDigest.getInstance("SHA-256").digest(value).joinToString("") { "%02x".format(it) }
+internal fun sha256(value: ByteArray) = MessageDigest.getInstance("SHA-256").digest(value).joinToString("") { "%02x".format(it) }

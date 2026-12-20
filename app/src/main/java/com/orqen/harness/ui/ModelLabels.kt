@@ -10,6 +10,7 @@ import com.orqen.harness.model.DevStack
 import com.orqen.harness.model.Project
 import com.orqen.harness.model.ProjectChat
 import com.orqen.harness.model.ProviderKind
+import com.orqen.harness.runtime.RuntimeEngineIdentity
 
 /*
  * Display-only labels for model enums. The English fields on the enums stay as-is
@@ -87,6 +88,9 @@ fun DevStack.installsSummaryRes(): Int = when (this) {
 @Composable fun ProviderKind.localizedTitle(): String = stringResource(titleRes())
 @Composable fun ProviderKind.localizedSubtitle(): String = stringResource(subtitleRes())
 @Composable fun AgentKind.localizedTitle(): String = stringResource(titleRes())
+/** Runtime choice, not the name of a downloadable CLI package. */
+@Composable internal fun AgentKind.localizedRuntimeTitle(): String =
+    if (RuntimeEngineIdentity.isBuiltIn(this)) RuntimeEngineIdentity.ORQEN_HARNESS else localizedTitle()
 @Composable fun AgentKind.localizedSubtitle(): String = stringResource(subtitleRes())
 @Composable fun DevStack.localizedLabel(): String = stringResource(labelRes())
 @Composable fun DevStack.localizedDescription(): String = stringResource(descriptionRes())

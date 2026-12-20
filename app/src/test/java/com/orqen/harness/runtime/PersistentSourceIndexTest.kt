@@ -29,11 +29,14 @@ class PersistentSourceIndexTest {
         val project = temp.newFolder()
         val file = project.resolve("main.kt").apply { writeText("class OldName") }
         fun outline() = JSONObject(ManagedProjectTools(project.toPath(), indexStorage = storage)
-            .prepare("get_file_outline", JSONObject().put("path", "main.kt")).perform()).getJSONArray("results")
-        assertEquals("OldName", outline().getJSONObject(0).getString("match"))
+            .prepare("get_file_outline", JSONObject().put("path", "main.kt")).perform())
+        assertEquals("OldName", outline().getJSONArray("results").getJSONObject(0).getString("match"))
         file.writeText("class NewName")
-        assertEquals("NewName", outline().getJSONObject(0).getString("match"))
-        file.delete()
-        assertTrue(runCatching { outline() }.isFailure)
+        assertEquals("NewName", outline().getJSONArray("results").getJSONObject(0).getString("match"))
+        assertTrue(file.delete())
+        val deleted = outline()
+        assertEquals("unavailable", deleted.getString("status"))
+        assertTrue(deleted.getBoolean("partial"))
+        assertEquals(0, deleted.getJSONArray("results").length())
     }
 }

@@ -1,0 +1,8 @@
+<resources>
+    <string name="flutter_ci_title">ตั้งค่า CI Flutter: Android และ iOS</string>
+    <string name="flutter_ci_description">สร้าง workflow สำหรับบิลด์บน GitHub โดยไม่ deploy production</string>
+    <string name="flutter_ci_link_first">เชื่อมรีโป GitHub ก่อนตั้งค่า workflow สำหรับ Flutter</string>
+    <string name="flutter_ci_unsupported">ไม่พบ Flutter ที่รองรับในรูทรีโปหรือ apps/mobile ต้องมีทั้งโฟลเดอร์ Android และ iOS</string>
+    <string name="flutter_ci_not_written">ยังไม่ได้เขียน workflow โปรดตรวจรีโป สาขา สิทธิ์ และ workflow เดิม</string>
+    <string name="flutter_ci_ready">สร้าง workflow ที่ .github/workflows/orqen-flutter-verify.yml แล้ว กด Commit &amp; Push ไปยังสาขาหลักเพื่อเริ่มตรวจ หรือกด Run workflow เอง งานนี้ไม่ deploy</string>
+</resources>

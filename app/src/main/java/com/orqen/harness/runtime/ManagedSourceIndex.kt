@@ -45,6 +45,7 @@ internal class ManagedSourceIndex(private val disk: PersistentSourceIndex? = nul
     companion object {
         const val LIMIT = 40
         val TOOLS = setOf("search_code", "find_symbol", "get_file_outline")
+        val TEXT_SEARCH_EXTENSIONS = setOf("md", "txt", "csv", "tsv", "yaml", "yml", "toml", "ini", "sql", "mjs", "cjs")
         val EXTENSIONS = setOf("kt", "kts", "java", "py", "js", "jsx", "ts", "tsx", "gd", "xml", "json", "go", "rs", "c", "cpp", "h", "swift", "rb", "html", "css", "vue", "svelte")
         private val patterns = listOf(
             Regex("""^\s*(?:(?:export|default|public|private|protected|internal|static|open|final|abstract|sealed|data|enum|async|suspend|override|inline)\s+)*(?:class|interface|object|record|def|fun|func|function|struct|trait|module|namespace|const|type|signal|class_name)\s+([\w$.-]+)"""),

@@ -36,7 +36,7 @@
     <string name="custom_setup_format">รูปแบบ API</string>
     <string name="custom_setup_format_hint">เลือกตามคู่มือของเจ้านั้น: OpenAI Chat คือ Chat Completions, OpenAI Responses คือ Responses API ส่วน Anthropic Messages เป็นอีกแบบ</string>
     <string name="custom_setup_engine_line">เอนจินใน Orqen: %1$s</string>
-    <string name="custom_setup_engine_hint">DeepSeek Harness เป็นเอนจินที่ใช้เชื่อมต่อ ไม่ได้บังคับให้ใช้โมเดล DeepSeek ส่วน Claude Code ในแอปใช้รูปแบบ Anthropic Messages</string>
+    <string name="custom_setup_engine_hint">%1$s เป็นเอนจินที่ใช้เชื่อมต่อ ไม่ได้บังคับให้ใช้โมเดล DeepSeek ส่วน Claude Code ในแอปใช้รูปแบบ Anthropic Messages</string>
     <string name="custom_setup_advanced">ตั้งค่าเอนจิน</string>
     <string name="custom_setup_hide_advanced">ซ่อนการตั้งค่าเอนจิน</string>
     <string name="custom_setup_use_suggestion">ใช้รูปแบบ API ที่แนะนำ</string>

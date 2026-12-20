@@ -109,7 +109,7 @@ internal object RuntimeNotificationPrivacy {
         "glob" to "Find files", "grep" to "Search files", "edit" to "Edit",
         "edit_file" to "Edit", "write" to "Write", "write_file" to "Write", "copy_file" to "Copy", "multiedit" to "Edit",
         "bash" to "Terminal", "shell" to "Terminal", "terminal" to "Terminal",
-        "check_syntax" to "Check syntax", "delete_file" to "Delete", "install_runtime_tool" to "Install tool", "browser_click" to "Browser", "browser_get_dom" to "Browser",
+        "check_syntax" to "Check syntax", "delete_file" to "Delete", "install_runtime_tool" to "Install tool", ManagedNodeCheck.TOOL to "Run project check", "browser_click" to "Browser", "browser_get_dom" to "Browser",
         "browser_dom_inspect" to "Browser", "browser_snapshot" to "Browser",
         "browser_open" to "Browser", "browser_scroll" to "Browser", "browser_switch_tab" to "Browser",
         "browser_tabs" to "Browser", "browser_resize" to "Browser",

@@ -1,5 +1,63 @@
 # สิ่งที่แก้ไปแล้ว / Shipped changes
 
+## 1.3.16
+- `ManagedNodeCheck` and `ManagedNodeCheckRuntime`: fixed compiler/Vitest argument lists, guarded selected package path with pnpm local-store support, exact manifest/config/target/binary fingerprint review, fresh project/root identity, private temporary HOME, no agent credential injection, limits and teardown, and filtered exit receipts.
+- `ManagedDshSession`, `DshRuntimeBridge`, `ParallelProjectWork`: advertise a dedicated tool in normal Website/General Project Chat, require an exact live owner approval, limit attempts (allow another after verified edits), and return success, failure or no-execution outcomes. Restricted scopes are unchanged.
+- `ManagedWorkJournal`: an exact working `Typecheck: <package_path>` or `Vitest: <workspace-relative test-file>` step can use matching trusted local evidence without closing broader checks. Approval is not persisted or reused; exact active proof is transient.
+- `ManagedNodeCheckTest`: approval at Full Access, route gating, stale review, project-package paths, link confinement, false pass prevention and redacted evidence.
+
+## 1.3.15
+- `ScopedFilesPush`: added an explicit local repair entry point under the existing per-workspace Git lock. Reconstruct stale PRoot loose objects from the current bucket only, verify the decompressed Git object ID, and save the exact original link records and a verified object copy outside the project before any atomic replacement. Original backing files remain untouched.
+- `MainViewModel`, `OrqenApp`, English/Thai Files strings: expose the same confirmed local action in main and parallel workspaces. Keep a scoped busy ticket, exclude active project work and transfers, and report no-change / repaired / not verifiable outcomes. No remote action or account change.
+- `ScopedFilesPushTest`: exercise the moved checkout using real Git, including unchanged staged/unstaged/untracked work, private recovery copy, rejection of unrelated and missing links, wrong object contents, stale workspace, and unavailable backup path.
+
+## 1.3.14
+- `ProjectChatPushRequest`, `MainViewModel`, `OrqenApp`: direct owner work-chat intent launches the shared Files review for the same project/chat. Supported branch names match the observed Git branch; existing repo, account, workspace and confirmation checks still gate publication.
+- `ManagedProjectTools`, `ManagedSourceIndex`, `ManagedYamlSyntax`: allow bounded literal search for more document types; use SnakeYAML composition for non-executing, bounded structure checks.
+- `ManagedEditRisk`: allow byte-verified recovery of the exact progress note; other protected paths and symlinks remain blocked by existing gates.
+- `ManagedWorkspaceCapabilities`, `ParallelProjectWork`: report actual MCP registrations and decouple normal project MCP grant selection from DeepSeek checkpoint support. No cross-project grant and no new generic runner.
+
+## 1.3.13
+- `ManagedWorkPlan`, `ManagedWorkJournal`, and `ManagedDshSession`: optional real prerequisite edges, durable owner defer/retry, automatic deferral only after an actual protected-path denial with another eligible step, unchanged completion/verification guarantees, and bounded oversized batch handling.
+- `ManagedProjectTools`, `ManagedEditRisk`, `ManagedDshSession`: exact SQL edits use the verified private copy mechanism; no bypass if backup fails. Protected layout is explicit. Move approval is automatic only for a verified same-workspace operation under live explicit maximum access; the guarded native path still rejects overwritten targets, links and unsupported filesystems.
+- `DshRuntimeBridge`, `MainViewModel`, and plan-status rendering: commands are recognized from the owner’s saved stopped task, preserve step numbering, and never silently complete a deferred step.
+- `ScopedFilesPush`: distinguish local GIT-CONFIG, GIT-SHARED, GIT-LIMIT, GIT-LINK and GIT-READ. No bypass or force push. The web preview resolver only selects the scoped static entry or trusted project terminal preview URL; manual navigation remains available.
+
+## 1.3.12
+- Added `ManagedWorkspaceMoves`, scoped app-owned JNI no-overwrite rename/mkdir, guarded approvals, source/destination checks, and typed workspace receipts in the managed plan journal and activity log.
+- Added managed capability notes, explicit failure/blocked handling in parallel completion, and stronger file-search result states in managed and Global evidence routes.
+- Enabled controlled Project Chat writes to the exact progress note path with scoped validation and a regression for exact editing of a 15,070-byte document. Kept hidden path and credential guards for other writes/moves.
+
+## 1.3.11
+- Added a tab-specific `imeAnimationTarget` reservation in `ImeMotion` and `RootScreenHost`; the actual keyboard still uses Android animation. Central Chat's existing shared composer, history and draft are retained.
+- Added two Files Push intents in main and concurrent workspaces, with checked workflow eligibility, clear disabled states, exact commit tracking and a warning about existing repository push workflows.
+- Split local Git metadata/config/read failures from remote authentication, branch, permission and network conditions. Revalidate and normalize only verified Git loose-object emulation; keep approved checkout, destination and non-force publishing rules.
+
+## 1.3.10
+- Adjusted `GlobalAssistantScreen`, `AssistantTranscript` and `GlobalChatTailPolicy`: keyboard sizing stays with root navigation, row keys and content roles remain stable, and history updates no longer pull an older scroll position down.
+- Updated `ScopedFilesPush` to accept standard clone tag options and validated fetch-only GitHub upstream metadata; Files Push still binds to reviewed origin and current branch.
+- Aligned Developer Diagnostics, runtime self-test, runtime lifecycle display, and provider engine selectors with `RuntimeEngineIdentity` so the managed engine is Orqen Harness, separately from the provider and model.
+
+## 1.3.9
+- Added ProjectTerminalRuns, exact terminal ownership/approval routing and project-local ordinary-shell home/temp/cache bindings. Stopping or clearing one project never affects another project's terminal run.
+- Routed main and parallel Files Push through ScopedFilesPush with a destination review and no shared temporary script. Independent build observers check exact identity and are not blocked by another project's active repair slot.
+- Restricted the ProjectMcpSession catalogue and invocation to live per-project grants even at maximum.
+
+## 1.3.8
+- Added WorkspaceBlockerReport and integrated it with primary/parallel terminal failure and managed continuation paths. Added regression checks for file isolation, no-injection and safe classification.
+- Added the Providers shortcut beside the notification bell; Settings jumps directly to provider management, and Back returns to the actual entry screen.
+- Compacted Home sections and cards, added explicit active-work indicators, and moved project permission controls to the shared composer in both primary and parallel views.
+
+## 1.3.7
+- Connected app-managed file recovery directly to explicit project maximum in both primary and parallel managed sessions. Existing Global chat/call direct edits keep their own verified backup path; a delegated run honors the target project's selection.
+- Added verified Node.js and pnpm private-runtime installs to the managed tool catalogue. Explicit maximum may install without a prompt; other levels ask. No URL, arbitrary package or command field.
+- Added per-project GitHub Actions-only override (inherit, on, off), Android toolchain-missing cloud fallback for validated linked repositories, and controlled Flutter CI setup for root or apps/mobile. Flutter setup does not dispatch or deploy.
+
+## 1.3.6 — Android dashboard and shared signing import
+- Android app badge opens full-screen **Build**, **Signing key**, and **Health** tabs, with visible GitHub Actions and local build actions and a rebuild/install-over icon.
+- Android status uses a single project-scoped build attempt and does not use package inspection as a build status. The detail page retains run, commit, logs, APK compatibility and installer controls.
+- Explicit local builds use the imported original signer in the app process and verify the signed APK before reporting success. Vault entries remain scoped; the user can import the same key for an authorized linked repo without adding it to source control or changing GitHub Secrets immediately.
+
 ## 1.3.5 — Android rebuild, install-over and original signing key
 - The GitHub snapshot lacked the scoped provider key-list accessor and AndroidX Gradle flag. Restored the existing metadata-only accessor under ScopedProviderAccess and set AndroidX for clean checkouts; no credentials were migrated.
 - CloudBuildEngine, ProjectPublisher, GitHubApi, AndroidRebuildEvidence: use exact Files push or user-requested rebuild; require a new attempt for a completed clean HEAD. Automatic repair/publish rechecks live repository, root, branch and source and limits touched files.

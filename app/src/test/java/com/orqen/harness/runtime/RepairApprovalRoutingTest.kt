@@ -159,6 +159,13 @@ class RepairApprovalRoutingTest {
         assertFalse(PermissionPolicy(PermissionMode.FULL_ACCESS, store().approvalsFor("p")).hasManagedProjectEditApproval("p"))
         assertTrue(PermissionPolicy(PermissionMode.FULL_ACCESS, store().approvalsFor("other")).hasManagedProjectEditApproval("other"))
     }
+    @Test fun unsavedProjectDoesNotDisplayMaximumOrCreateAnExplicitGrant() {
+        val store = com.orqen.harness.data.AgentSettingsStore(
+            com.orqen.harness.data.AppPreferences(RuntimeEnvironment.getApplication()))
+        assertEquals(PermissionMode.FULL_AUTO, store.projectPermissionMode("new-workspace"))
+        assertFalse(store.explicitlyAllowsMaximumProjectAutomation("new-workspace"))
+    }
+
     @Test fun projectPermissionChoiceDoesNotChangeAnotherProjectOrAppDefault() {
         val app: Application = RuntimeEnvironment.getApplication()
         val prefs = com.orqen.harness.data.AppPreferences(app)

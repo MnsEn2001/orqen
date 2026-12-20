@@ -1,5 +1,63 @@
 # สถานะล่าสุด / Current status
 
+## 1.3.16 — Owner-reviewed real Node checks in Project Chat
+- A normal Managed Project Chat for Website or General can request `run_project_check`: TypeScript with no emit for one selected package, or Vitest with one named unit test file. Each request needs one-time owner approval even in Full Access. The main and parallel work routes both register it; restricted voice, browser, read-only, Android and Game routes do not.
+- Requires the app-private Node runtime and project-local TypeScript/Vitest dependencies already installed. It does not invoke a shell, run an arbitrary npm/pnpm script, install dependencies, migrate a database, push, or deploy. Test and compiler code are still trusted code with the app runtime's permissions. PRoot is not a security sandbox.
+- After a native process exit the app reports the actual exit code, bounded selected diagnostics, and separate failure/unconfirmed states. The model can edit and request the check again after a real edit; duplicate requests at one revision and repeated work are bounded. Owner approval is never replayed.
+
+## 1.3.15 — Local Git link recovery from Files
+- Files → Check and repair Git runs on the selected app-private checkout. It does not require a GitHub account, run Git, stage files, create a commit, publish, or start a build.
+- It can recover a recognized older PRoot loose object when its original absolute path is stale and both the matching pair and byte-verified backing object are still present in the same current object bucket. It keeps a separate verified private recovery copy first. Unknown, shared, missing, or invalid data remains blocked.
+- The affected handset and exact project metadata are not available here; this is not evidence that every GIT-LINK can be repaired.
+
+## 1.3.14 — Project Chat capability routing
+- A fresh standalone owner Push request in an ordinary work chat opens the existing workspace-bound Files review before asking a provider. A named branch must match the checkout. No change of branch, automatic publish, arbitrary shell or force push.
+- Managed search now reads ordinary YAML, CSV/TSV, SQL, TOML and related source text. Project Chat can parse YAML syntax without running workflows. Full Access keeps a verified private copy before updating the single allowed progress note, `.ai/PROGRESS.md`.
+- The activity line reports whether MCP schemas are registered. Normal parallel Project Chat uses the selected runtime's existing project/server grant rules independently of whether that runtime supports checkpoint resume; restricted voice lanes are unchanged.
+- Follow-up: actual Android interaction, GitHub account, MCP server and production runtime are not covered by host fixtures.
+
+## 1.3.13 — Managed continuation, scoped moves, and validation
+- Release, lintVital, pinned signature, and 1818 automated tests passed in the cloud workspace. Physical device and live accounts still need verification.
+- Protected layout work no longer has to hold a whole new plan: after an observed denial, the dispatcher can leave that step deferred and continue steps with explicitly satisfied prerequisites. Older plans remain ordered; the owner can type `พักขั้นตอนที่ N` / `defer step N` in the original stopped task. Use `กลับไปทำขั้นตอนที่ N` / `retry step N` after resolving the blocker. Neither state means done.
+- The managed runtime admits a bounded, serial prefix of larger provider batches, returns a result for every supplied ID, and identifies which calls did not execute. SQL edits can save and verify the current bytes after a path move. Explicit project Full Access admits safe non-overwriting moves while live and bound; lower modes still review them.
+- Files Push surfaces a specific local Git metadata reason without rewriting unknown / unverified metadata. Browser preview no longer automatically attaches the selected project to a different service on a common local port.
+
+## 1.3.12 — Evidence-backed workspace layout operations
+- Managed Project Chat can request a reviewed, no-overwrite `move_path` for an ordinary file or bounded folder and can create an ordinary directory. Tools and their availability are listed independently of approval mode. No generalized shell, Git command, or workflow mutation was granted.
+- Explicit move/rename plan steps require real verified layout receipts. A written script is not execution. Parallel completion reflects journal blockers and distinguishes ordinary text from file changes without verification.
+- Managed text edits preserve actual file bytes, report partial/unavailable search, and can update only the exact hidden progress note `.ai/PROGRESS.md`. Repository workflow and credential paths remain protected.
+
+## 1.3.11 — Snap-open Central Chat and explicit Files push modes
+- Central AI Chat reserves the IME target height as soon as Android reports it, rather than moving the composer through each opening frame. Home and other tabs keep their current handling. With no usable target the keyboard inset remains the fallback.
+- Files offers Push to GitHub only and, where supported, Push + Build. The latter watches the exact commit for the linked Android APK push workflow on the default branch; unsupported projects show why. Push only does not start Orqen build tracking and does not turn off repository-defined GitHub triggers.
+- Files Push can normalize a verified old PRoot loose Git object only during a reviewed push. Unsafe Git configuration and foreign paths remain blocked. A saved GitHub connection is not evidence that the checkout is valid.
+
+## 1.3.10 — Central chat keyboard, Files Push, runtime identity
+- The Central AI Chat composer follows the root keyboard inset. The transcript is anchored at its latest row during resize, keeps the reader's position when browsing older messages, and builds its display rows off the UI thread.
+- Files Push accepts verified standard Git metadata from Orqen clones and GitHub forks without changing the reviewed destination. No forced pushes.
+- Developer diagnostics show Orqen Harness when the built-in runtime runs the probe and show the actual selected provider/model separately.
+
+## 1.3.9 — Separate project Terminal, Git and tool state
+- Main and parallel project Files screens share one destination-reviewed Git route. A push and its async progress bind to the exact project, checkout, account, GitHub repository, branch, workflow and commit.
+- Separate project Terminal sessions have their own run handle, output, working directory, project-local home and temporary/cache paths. Installed runtime binaries and package installations are still common infrastructure, not separate OS sandboxes.
+- MCP grants are per project even at explicit maximum. Maximum only affects approval for tools already assigned to that project.
+
+## 1.3.8 — Project blocker handoff and direct provider navigation
+- Terminal project failures can leave a structured blocker under the current workspace. The next managed agent reads it as historical evidence, without inserting raw messages, provider content, or secrets. Retries and intentional stops are not written as new blockers.
+- The Dashboard provider icon sits beside notifications, and Settings → Providers opens the existing management screen directly.
+- Home prioritizes real active/tracked work, lists recent projects separately, and groups goal counts. Active project cards show the per-project green spinner and label; awaiting approvals, queued, paused, stale or completed jobs do not spin.
+- Project chat permission shields now sit beside attachments and show mode-specific colors without relaxing consent or project scope.
+
+## 1.3.7 — Recoverable maximum access, managed tools and project CI
+- Managed project edits use the explicitly selected permission and revalidate it before mutation, including nested package.json and roadmap CSV files.
+- JavaScript runtime tools use pinned or verified private-runtime installers. No arbitrary installer URLs, package names, or shell expressions are allowed.
+- Android APK projects can inherit or override GitHub Actions-only. The separate Flutter workflow is an Android debug and iOS simulator build on the default branch or manual dispatch, not a release or deployment.
+
+## 1.3.6 — Full-screen Android APK dashboard
+- Based on the privately delivered 1.3.5 source, not the preceding GitHub snapshot. Project Android icon opens a full-page build console; APK Game and Web keep their own routing.
+- The badge shows the selected project's actual build result. File inspection and installed-version comparison belong to the detail screen. Local build and GitHub Actions are explicit choices.
+- Signing imports one original key for local builds and, when authorized and linked, the managed GitHub signer. Local builds never pass credentials to Gradle. See [Android rebuild and signing](../docs/architecture/ANDROID_REBUILD_SIGNING.md).
+
 ## 1.3.5 — Android rebuild, install-over and original signing key
 - Based on MnsEn2001/orqen main 2acd410f8d49dfa9c590e04e3ac97bd0abac6c8c. Eligible active Android projects can monitor and repair the exact Files push.
 - A separate Android icon requests a genuine rebuild and verified install-over. A scoped original signing key can be imported; see the [Android guide](../docs/architecture/ANDROID_REBUILD_SIGNING.md).

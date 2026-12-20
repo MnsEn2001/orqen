@@ -1,5 +1,72 @@
 # หลักฐานและรายงาน / Verification
 
+## 1.3.16
+- Standalone Kotlin/real Node fixture: used production path/argument preparation for a nested package and actual installed TypeScript and Vitest. Typecheck returned code 0 for valid input, detected intentional TS2322 with code 2 and its file/line, and one actual unit file had one passing test. No Velnox workspace or database was used.
+- Android online release assembly and lintVital passed. Release JVM test run: 1,836 tests across 326 suites (zero failures, errors or skips); 8 new Node admission/evidence tests, and 7 Android 16 simulated startup checks. Dispatch tests use a supplied runner callback; the standalone host runs actual Node processes.
+- Direct APK: package `com.orqen.harness`, versionCode 2171, ARM64, original pinned signer, verified signature and 16 KB alignment. APK ZIP SHA-256 `c8d9797041089fdd80d8e4579c62f61e25e07bc1e4940eb78ff2f1284938b356`. Verified identical APK after extraction.
+- No handset, on-device PRoot invocation, live provider, actual Velnox checkout, dependencies, integration database, CI or deployment verified.
+
+## 1.3.15
+- Standalone host: all 12 `ScopedFilesPushTest` cases passed. Uses production repair, Git lock and publisher code, actual local Git, and minimal declarations for unrelated Android and cloud types. The moved checkout restored a committed blob with staged, unstaged and untracked changes untouched; `git fsck --full --no-dangling` and the existing destination review passed. The test left a foreign former path in place and verified it stayed unchanged.
+- English and Thai resource XML parsed with identical repair keys and count placeholders.
+- Gradle `:app:assembleOnlineRelease :app:testOnlineReleaseUnitTest` passed, including lintVital and ARM64 native compilation. 1,828 tests across 325 suites, no failures, errors or skips. Android 16 startup / workspace integration: 7 simulated cases, including a local repair of the selected parallel workspace with no GitHub login while the other workspace was kept unchanged.
+- Direct APK: versionCode 2170, package `com.orqen.harness`, ARM64, original pinned signer, verified signature and 16 KB alignment. APK ZIP verified with byte-identical extraction; SHA-256 `ae1e36aef314e99b7d85a7329e320fbe0a41043f217ff3b4bd4edadd5ec685e6`.
+- No physical handset, actual affected checkout, real GitHub account or external push. The repair covers the verified layout, not arbitrary Git corruption.
+
+## 1.3.14
+- Host JVM: 17 JUnit cases passed using the actual command parser, managed workspace document/recovery and capability code, and scoped Files publisher with temporary real Git fixtures. Android-facing declarations and the existing publish method's dependencies were isolated (Godot availability and default branch in the host Git fixture); this does not test Android Compose, real providers, a handset, or a live GitHub push.
+- YAML fixtures parse valid data; malformed/deep YAML is rejected, and run fields were never executed. Direct request tests cover the reported Thai phrasing, explicit branch mismatch, and rejection of quoted/compound/force requests.
+- Full Android release and startup suite: Online Release, lintVital, signed ARM64 APK and the full Gradle suite passed (1824 cases in 325 suites, none failed/skipped). Includes simulated Android 16 startup (6 cases). APK ZIP SHA-256: `f116f184708279306d6cb83eee4bf42f19943b4ef69ef492fd46d2fe08f2519d`.
+
+## 1.3.13
+- `:app:testOnlineReleaseUnitTest :app:assembleOnlineRelease` passed in the cloud workspace: 1818 test cases in 323 classes (0 failures, 0 errors, 0 skips). The run includes all 6 `MainStartupRegressionTest` cases with Robolectric Android 16, not an emulator or physical handset. Release lintVital and ARM64 NDK assembly passed.
+- The first release test compile exposed an unsupported Java convenience API in a test fixture. A later complete run found two older test expectations out of step with the existing contracts: a deleted outline returns `unavailable` and no symbols, and verified private SDK installs only skip the prompt with explicit live Full Access. The corrected fixtures exercise both behaviors; no production gate was loosened to pass.
+- The direct APK was checked against the pinned existing signer, verified by apksigner, checked for ARM64, matching package/version (2168), zip alignment, and a byte-identical APK after ZIP extraction. APK ZIP SHA-256: `6ff69061fd332f67f23cb1c4d9971d394b8145b35cdb2aa3f56f7a71cc7086f4`.
+- Host smoke checks used temporary local Git fixtures, actual Linux JNI moves, HTTP loopback fixtures, Chrome headless preview, and a small Godot scene (120 frames). None substitutes for the owner's Velnox, GitHub account, actual AI/MCP provider or physical device.
+- No real Velnox checkout changed; no publish, live workflow, production deploy or phone installation was performed.
+
+## 1.3.12
+- Exact Gradle online-release assembly and lintVital passed; 47 focused unit tests passed, including simulated Android 16 startup, layout receipts, note scope, exact edits, search, and completion policy.
+- Host Linux used the production JNI operation and managed layout helper on a disposable Git fixture: source absent, destination byte-identical, and actual `git status --short` showed the old path deleted and the new folder untracked. Collision, external links and replacement after review were refused. Auxiliary host project policy/display stubs do not stand in for filesystem operations.
+- Android ARM64 native source compiled with NDK Android 28 target; device syscall compatibility and the affected handset session have not been verified.
+- No real Velnox checkout was opened for mutation, no restructuring script was executed, and no GitHub push, workflow dispatch, live provider call or production deployment was performed.
+
+## 1.3.11
+- Exact online release assembled successfully (including lintVital); 43 focused unit tests passed, with no failures, errors, or skips. The startup suite ran on a simulated Android 16 runtime.
+- Five policy tests pass in a standalone Kotlin/JUnit check: first-frame opening height, no incremental opening offsets, real-inset fallback and close, plus existing baseline inset cases. The official Compose 1.7.8 source sets the animation target before it reports progress.
+- Four focused push-mode fixtures pass for scope/branch/workflow eligibility and confined workflow discovery. No live workflow was invoked.
+- Scoped Git fixture exercises a real Git object and local bare remote. It models the exact PRoot loose-object marker with real files, verifies conversion and rejects mismatched/foreign records; actual handset PRoot behavior has not been measured.
+- Manual acceptance: tap the Central Chat composer with a docked keyboard; the field should take its final position once the target is available without moving Home's composer. In Files, verify either mode against an Android repo with a known push trigger. No physical Xiaomi test or real account push/dispatch was performed.
+
+## 1.3.10
+- Gradle exact online-release APK assembly and focused tests passed: 19 across Android 16 startup, IME extent, Central Chat tail policy, scoped Files Push and runtime identity.
+- Standalone JVM, production `GlobalChatTailPolicy`: 3 tests passed (unchanged history on resize, follow latest only when near the tail, first load).
+- Scoped Files Push: a real local Git clone with Orqen's `--no-tags` failed under the original 1.3.9 validator, and 5 focused standalone fixtures passed with the replacement (bare local origin, valid fetch-only upstream, unchanged Git config and continued rejection of unsafe targets). Unrelated Android and cloud components were stubbed in the standalone test.
+- Standalone JVM runtime identity fixture: 2 assertions suites passed with the production identity and policy and exact model enums; English and Thai diagnostics XML parsed.
+- Manual handset acceptance: open Central AI Chat with a long transcript, show/hide the keyboard near the latest reply and while reading an older one, and confirm the draft and reading position survive both transitions.
+- No live GitHub push, physical handset keyboard frame measurement, third-party runtime probe, or real provider calls were performed.
+
+## 1.3.9
+- Final Gradle online release assemble and focused suite: 47 passed (startup, terminal ownership/approval, push/build binding and MCP grants).
+- Focused JVM fixtures cover separate terminal ownership and stale completion; source-specific final release tests are recorded after assembly.
+- No live GitHub publish/dispatch, hosted parallel build, third-party MCP call, or physical Android Terminal was used for verification.
+
+## 1.3.8
+- Isolated JVM fixture verified report scoping, symlink rejection, immutable publications, ignoring foreign content and intentional-stop suppression. Full focused release suite evidence is recorded on successful builds.
+- No live provider failure, Android handset, or remote GitHub build was used to verify this release.
+- Provider navigation, section prioritization, per-project badge state and permission-control placement are covered by focused policies/static checks. Physical UI remains unverified.
+
+## 1.3.7
+- Exact release Gradle assemble and focused unit tests: 58 passed. Includes managed package.json/recovery, install approval, Android startup, project mode and Flutter workflow checks.
+- Focused standalone checks: 5 Flutter workflow tests and 1 scoped cloud policy persistence/isolation test passed. The pinned pnpm archive was checked against the registry and its host entry point returned the pinned version.
+- No real GitHub push, workflow dispatch, production deployment, device installation of pnpm/Node, or Flutter iOS run was performed.
+
+## 1.3.6 — Android dashboard
+- Exact release Gradle build and focused release unit tests: 33 passed, including Android startup and dashboard state.
+- Isolated JUnit: six dashboard record-routing assertions passed using the production selector and build model, with unrelated build dependencies stubbed. Kotlin PSI and Android resource parsing also checked.
+- Isolated local signing fixture: disposable APK/key test verified the resulting signer, not the physical-phone UI, Android Keystore flow, installed-package visibility, or remote workflow.
+- No live GitHub Actions, public Git push, or physical handset test was performed.
+
 ## 1.3.5 — Android rebuild and signing
 - Based on MnsEn2001/orqen main 2acd410f8d49dfa9c590e04e3ac97bd0abac6c8c; no GitHub write or run was initiated for delivery.
 - Full Android online ARM64 release assembled; filtered release unit tests **31** with zero failures/errors/skips, including MainStartupRegressionTest, CloudBuildEngineTest, AutoBuildReuseTest, ProjectSigningImportTest. Host JVM independently passed 25 targeted tests with Android resource/game boundary test adapters.

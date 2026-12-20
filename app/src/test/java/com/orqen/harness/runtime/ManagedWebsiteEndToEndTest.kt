@@ -92,8 +92,12 @@ class ManagedWebsiteEndToEndTest {
     }
 
     @Test fun managedRuntimeInstallationObeysModeAndRejectsArbitraryComponents() = runBlocking {
-        for ((mode, expectedPrompts) in listOf(PermissionMode.CONFIRM_RISKY to 1, PermissionMode.FULL_ACCESS to 0)) {
-            val root = folder.newFolder(mode.id)
+        for ((mode, explicit, expectedPrompts) in listOf(
+            Triple(PermissionMode.CONFIRM_RISKY, true, 1),
+            Triple(PermissionMode.FULL_ACCESS, false, 1),
+            Triple(PermissionMode.FULL_ACCESS, true, 0),
+        )) {
+            val root = folder.newFolder("${mode.id}-$explicit")
             var exchanges = 0
             var prompts = 0
             var installs = 0
@@ -108,7 +112,8 @@ class ManagedWebsiteEndToEndTest {
                     assertTrue(messages.toString().contains("already attempted"))
                     reply(text = "Finished")
                 }
-            }, { selected, _ -> PermissionPolicy(selected) }, { _, _, _ -> fail("Installation approval is not remembered") })
+            }, { selected, _ -> PermissionPolicy(selected) }, { _, _, _ -> fail("Installation approval is not remembered") },
+                maximumStillAllowed = { explicit }, liveFilePermission = if (explicit) ({ mode }) else null)
             agent.run("project", "install-session", root.toPath(), profile, route, mode,
                 "placeholder", "Verify Python", { false }, { _, _ -> "" },
                 installPython = { installs++; "Installed" }) { event ->

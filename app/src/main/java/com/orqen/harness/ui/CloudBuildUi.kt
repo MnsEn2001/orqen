@@ -1320,11 +1320,56 @@ internal fun ConcurrentApkToolIcon(state: AppUiState, projectId: String, game: B
     WorkspaceToolIcon(if (game) Icons.Default.SportsEsports else Icons.Default.Android, label, status, onClick)
 }
 
+/** Android's badge reports the build outcome, never a transient package inspection result. */
+@Composable
+internal fun AndroidBuildStatusIcon(state: AppUiState, projectId: String, onClick: () -> Unit) {
+    val ownProject = state.activeProject?.id == projectId
+    val record = latestAndroidBuildRecord(projectId, state.cloudBuild, state.allCloudBuilds)
+    val localStatus = if (!ownProject) CloudBuildStatus.IDLE else when (
+        normalizeLocalApkPhase(state.androidBuildPhase.toLifecyclePhase(), state.androidBuildRunning)
+    ) {
+        LocalBuildPhase.IDLE -> CloudBuildStatus.IDLE
+        LocalBuildPhase.PREPARING -> CloudBuildStatus.PREPARING_REPOSITORY
+        LocalBuildPhase.BUILDING, LocalBuildPhase.CANCELLING -> CloudBuildStatus.BUILDING_APK
+        LocalBuildPhase.SUCCEEDED -> if (state.androidBuildApkPath.isNullOrBlank()) CloudBuildStatus.IDLE else CloudBuildStatus.SUCCEEDED
+        LocalBuildPhase.FAILED, LocalBuildPhase.CANCELLED -> CloudBuildStatus.FAILED
+    }
+    val cloudSelected = preferAndroidCloudBuild(record, ownProject && state.githubActionsBuildOnly,
+        localStatus, if (ownProject) state.androidBuildStartedAtMillis else null)
+    val outcome = if (cloudSelected) record?.status ?: CloudBuildStatus.IDLE else localStatus
+    val cloudChannel = record.takeIf { cloudSelected }
+    val clock by produceState(System.currentTimeMillis(), projectId, cloudChannel?.status?.isActive) {
+        value = System.currentTimeMillis()
+        if (cloudChannel?.status?.isActive == true) while (true) {
+            kotlinx.coroutines.delay(15_000L)
+            value = System.currentTimeMillis()
+        }
+    }
+    val stale = cloudChannel?.status?.isActive == true && !apkCloudProgressConfirmed(
+        managed = ownProject && state.cloudBuildRunning && state.cloudBuild?.projectId == projectId,
+        lastObserved = cloudChannel.lastSuccessfulSyncAtMillis.takeIf { it > 0 } ?: cloudChannel.updatedAtMillis,
+        now = maxOf(clock, System.currentTimeMillis()), observationFailed = cloudChannel.syncIsStale,
+    )
+    val status = when {
+        stale -> WorkspaceToolStatus.IDLE
+        outcome.isActive -> WorkspaceToolStatus.WORKING
+        outcome == CloudBuildStatus.SUCCEEDED -> WorkspaceToolStatus.READY
+        outcome == CloudBuildStatus.FAILED || outcome == CloudBuildStatus.BLOCKED -> WorkspaceToolStatus.FAILED
+        else -> WorkspaceToolStatus.IDLE
+    }
+    val label = if (stale) R.string.project_status_build_unknown
+        else if (outcome == CloudBuildStatus.IDLE) R.string.cloud_build_manager_title
+        else if (!cloudSelected && outcome == CloudBuildStatus.PREPARING_REPOSITORY) R.string.an_preparing_build
+        else cloudStatusLabel(outcome)
+    WorkspaceToolIcon(Icons.Default.Android, label, status, onClick)
+}
+
 /** Permanent Android APK Build Manager. GitHub run details are separate from agent activity. */
 @Composable
 fun TopBarApkBuildManager(
     state: AppUiState,
     gameIcon: Boolean = false,
+    fullPage: Boolean = false,
     onBuildNow: (() -> Unit)? = null,
     onConfirmFirstRelease: ((String, String) -> Unit)? = null,
     onReconnectGitHub: (() -> Unit)? = null,
@@ -1334,6 +1379,8 @@ fun TopBarApkBuildManager(
     onSyncLatest: () -> Unit = {},
     onInstallApkPath: (String?) -> Unit,
     onDownloadApkPath: (String?) -> Unit,
+    onInstallLocalApk: (() -> Unit)? = null,
+    onSaveLocalApk: (() -> Unit)? = null,
     onOpenRun: (String) -> Unit,
 ) {
     var expanded by remember(state.activeProject?.id) { mutableStateOf(false) }
@@ -1365,13 +1412,25 @@ fun TopBarApkBuildManager(
         it.projectId == activeProjectId && it.filesPushObserved &&
             (it.startedAtMillis ?: 0L) >= (state.androidBuildStartedAtMillis ?: 0L)
     }
-    val useCloudRecord = state.githubActionsBuildOnly ||
+    val dashboardRecord = activeProjectId?.let { latestAndroidBuildRecord(it, state.cloudBuild, state.allCloudBuilds) }
+    val localPhase = normalizeLocalApkPhase(state.androidBuildPhase.toLifecyclePhase(), state.androidBuildRunning)
+    val localStatusForSource = when (localPhase) {
+        LocalBuildPhase.IDLE -> CloudBuildStatus.IDLE
+        LocalBuildPhase.PREPARING, LocalBuildPhase.BUILDING, LocalBuildPhase.CANCELLING -> CloudBuildStatus.BUILDING_APK
+        LocalBuildPhase.SUCCEEDED -> if (state.androidBuildApkPath.isNullOrBlank()) CloudBuildStatus.IDLE else CloudBuildStatus.SUCCEEDED
+        LocalBuildPhase.FAILED, LocalBuildPhase.CANCELLED -> CloudBuildStatus.FAILED
+    }
+    val useCloudRecord = if (fullPage) preferAndroidCloudBuild(
+        dashboardRecord, state.githubActionsBuildOnly, localStatusForSource, state.androidBuildStartedAtMillis,
+    ) else state.githubActionsBuildOnly ||
         (state.cloudBuildRunning && state.cloudBuild?.projectId == activeProjectId) ||
         (watchedFilesPush != null && !state.androidBuildRunning)
     val record = if (!useCloudRecord && activeProjectId != null) {
         val phase = normalizeLocalApkPhase(state.androidBuildPhase.toLifecyclePhase(), state.androidBuildRunning)
         val discovered = state.androidApkInfo?.takeUnless { it.stale }?.takeIf { phase == LocalBuildPhase.IDLE }
-        if (phase == LocalBuildPhase.IDLE && discovered == null) null else CloudBuildRecord(
+        if ((phase == LocalBuildPhase.IDLE && discovered == null) ||
+            (fullPage && phase == LocalBuildPhase.SUCCEEDED && state.androidBuildApkPath.isNullOrBlank())
+        ) null else CloudBuildRecord(
             projectId = activeProjectId,
             status = when (phase) {
                 LocalBuildPhase.IDLE -> CloudBuildStatus.SUCCEEDED
@@ -1386,7 +1445,7 @@ fun TopBarApkBuildManager(
             apkSizeBytes = state.androidBuildApkSizeBytes ?: discovered?.sizeBytes,
             updatedAtMillis = state.androidBuildFinishedAtMillis ?: state.androidBuildStartedAtMillis ?: 0L,
         )
-    } else remember(state.cloudBuild, state.allCloudBuilds, activeProjectId) {
+    } else if (fullPage) dashboardRecord else remember(state.cloudBuild, state.allCloudBuilds, activeProjectId) {
         if (activeProjectId == null) null
         else {
             val candidates = listOfNotNull(
@@ -1410,10 +1469,13 @@ fun TopBarApkBuildManager(
     // Run on IO, and invalidate after installation returns even if the APK record did not change.
     // Key by project/root and APK metadata so a late result cannot decorate another project.
     val expectedInspection = record != null && knownApkOnDisk
+    // Keep the verified snapshot during refreshes for the same immutable artifact.
+    // A different artifact/project starts with no installation verdict.
     val inspection by key(activeProjectId, state.activeProject?.rootPath, record?.apkPath,
-        record?.updatedAtMillis, record?.apkSha256, record?.apkPath?.let { File(it).lastModified() },
-        record?.apkSizeBytes, state.androidApkInfo, installedRefresh.value, expectedInspection) {
-        produceState<ApkVersionSnapshot?>(initialValue = null) {
+        record?.apkSha256, record?.apkPath?.let { File(it).lastModified() },
+        record?.apkSizeBytes, if (fullPage) null else state.androidApkInfo,
+        if (fullPage) null else record?.updatedAtMillis, if (fullPage) null else installedRefresh.value, expectedInspection) {
+        produceState<ApkVersionSnapshot?>(initialValue = null, installedRefresh.value) {
             if (expectedInspection) value = withContext(Dispatchers.IO) {
                 inspectApkVersionSnapshot(context, record)
             } ?: ApkVersionSnapshot()
@@ -1443,6 +1505,12 @@ fun TopBarApkBuildManager(
     )
     val staleProgress = useCloudRecord && activeStatus.isActive && !lifecycle.signals.cloudStatus.isActive
     val statusLabel = when {
+        fullPage && installing -> R.string.project_status_installing_apk
+        fullPage && staleProgress -> R.string.project_status_build_unknown
+        fullPage && activeStatus != CloudBuildStatus.IDLE -> cloudStatusLabel(activeStatus)
+        fullPage && lifecycle.state in setOf(TaskLifecycleState.THINKING, TaskLifecycleState.CODING, TaskLifecycleState.SUMMARIZING) ->
+            lifecycleStatusLabelRes(lifecycle.state, activeStatus)
+        fullPage -> R.string.cloud_status_idle
         installing -> R.string.project_status_installing_apk
         popupContent == TopBarApkPopupContent.APK_UP_TO_DATE -> R.string.cloud_apk_latest_version_in_use
         staleProgress -> R.string.project_status_build_unknown
@@ -1480,87 +1548,15 @@ fun TopBarApkBuildManager(
 
     val showWorkDots = lifecycle.signals.agentRunning && appearance.motion == ApkIconMotion.BOUNCING_DOTS
 
-    Box {
-        IconButton(
-            enabled = appearance.clickable,
-            onClick = {
-                if (!appearance.popupEnabled) return@IconButton
-                expanded = !expanded
-                if (expanded) {
-                    installedRefresh.value++
-                    if (!knownApkOnDisk) onSyncLatest()
-                }
-            },
+    val versionSnapshot = inspection
+    val inspectingApk = expectedInspection && versionSnapshot == null
+    val details: @Composable () -> Unit = {
+        Column(
+            modifier = Modifier.fillMaxWidth()
+                .then(if (fullPage) Modifier else Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState()))
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Box(
-                modifier = Modifier.size(34.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = if (gameIcon) Icons.Default.SportsEsports else Icons.Default.Android,
-                    contentDescription = stringResource(statusLabel),
-                    tint = iconTint,
-                    modifier = if (showWorkDots) Modifier.align(Alignment.TopCenter).padding(top = 4.dp).size(20.dp)
-                    else Modifier.size(20.dp),
-                )
-                if (showWorkDots) {
-                    ThinkingDots(
-                        color = iconTint,
-                        modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp),
-                    )
-                }
-                if (appearance.checkBadge && !installing) {
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .size(11.dp)
-                            .background(iconTint, CircleShape)
-                            .border(1.dp, MaterialTheme.colorScheme.surface, CircleShape),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Check,
-                            contentDescription = null,
-                            tint = Color.White,
-                            modifier = Modifier.size(7.dp),
-                        )
-                    }
-                } else if (!isActive && badgeColor != Color.Transparent) {
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .size(7.dp)
-                            .background(badgeColor, CircleShape),
-                    )
-                }
-            }
-        }
-
-
-        val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
-        val popupContainerColor = if (isDarkTheme) Color(0xFF1F2726) else Color(0xFFFFFFFF)
-        val popupBorderColor = if (isDarkTheme) Color(0xFF42524E) else Color(0xFFBDC7C1)
-
-        val versionSnapshot = inspection
-        val inspectingApk = expectedInspection && versionSnapshot == null
-
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            shape = RoundedCornerShape(14.dp),
-            containerColor = popupContainerColor,
-            shadowElevation = 14.dp,
-            border = BorderStroke(1.2.dp, popupBorderColor),
-            modifier = Modifier.widthIn(min = 310.dp, max = 356.dp),
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 460.dp)
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
                 // Header
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
@@ -1591,7 +1587,7 @@ fun TopBarApkBuildManager(
                     IconButton(onClick = { installedRefresh.value++; onSyncLatest() }, modifier = Modifier.size(28.dp)) {
                         Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.refresh), modifier = Modifier.size(16.dp))
                     }
-                    IconButton(onClick = { expanded = false }, modifier = Modifier.size(28.dp)) {
+                    if (!fullPage) IconButton(onClick = { expanded = false }, modifier = Modifier.size(28.dp)) {
                         Icon(Icons.Default.Close, contentDescription = null, modifier = Modifier.size(16.dp))
                     }
                 }
@@ -1839,7 +1835,11 @@ fun TopBarApkBuildManager(
                             CloudApkSummary(record)
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Button(
-                                    onClick = { expanded = false; onInstallApkPath(record.apkPath) },
+                                    onClick = {
+                                        expanded = false
+                                        if (fullPage && !useCloudRecord && onInstallLocalApk != null) onInstallLocalApk()
+                                        else onInstallApkPath(record.apkPath)
+                                    },
                                     enabled = !inspectingApk && versionSnapshot?.syncStatus !in setOf(
                                         ApkInstallSyncStatus.SIGNING_CONFLICT, ApkInstallSyncStatus.VERSION_DOWNGRADE,
                                     ),
@@ -1851,7 +1851,11 @@ fun TopBarApkBuildManager(
                                     Text(stringResource(R.string.cloud_install_apk), fontSize = 11.sp)
                                 }
                                 OutlinedButton(
-                                    onClick = { expanded = false; onDownloadApkPath(record.apkPath) },
+                                    onClick = {
+                                        expanded = false
+                                        if (fullPage && !useCloudRecord && onSaveLocalApk != null) onSaveLocalApk()
+                                        else onDownloadApkPath(record.apkPath)
+                                    },
                                     modifier = Modifier.weight(1f),
                                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 7.dp),
                                 ) {
@@ -1892,7 +1896,7 @@ fun TopBarApkBuildManager(
                 }
                 // Bottom control row for active project (Build / Cancel).
                 // Hidden when the installed APK already IS the newest build: nothing to do.
-                if (!installing && popupContent != TopBarApkPopupContent.APK_UP_TO_DATE &&
+                if (!installing && (fullPage || popupContent != TopBarApkPopupContent.APK_UP_TO_DATE) &&
                     (onBuildNow != null || (isActive && onCancelBuild != null))
                 ) {
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
@@ -1911,6 +1915,8 @@ fun TopBarApkBuildManager(
                         } else if (!isActive && onBuildNow != null) {
                             OutlinedButton(
                                 onClick = { onBuildNow() },
+                                enabled = !fullPage || !(state.androidBuildRunning || state.cloudBuildRunning ||
+                                    state.cloudPushRunning || state.isRunning || state.projectSigningImportBusy),
                                 modifier = Modifier.weight(1f),
                                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                             ) {
@@ -1921,7 +1927,83 @@ fun TopBarApkBuildManager(
                         }
                     }
                 }
+        }
+    }
+    if (fullPage) {
+        details()
+    } else {
+    Box {
+        IconButton(
+            enabled = appearance.clickable,
+            onClick = {
+                if (!appearance.popupEnabled) return@IconButton
+                expanded = !expanded
+                if (expanded) {
+                    installedRefresh.value++
+                    if (!knownApkOnDisk) onSyncLatest()
+                }
+            },
+        ) {
+            Box(
+                modifier = Modifier.size(34.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = if (gameIcon) Icons.Default.SportsEsports else Icons.Default.Android,
+                    contentDescription = stringResource(statusLabel),
+                    tint = iconTint,
+                    modifier = if (showWorkDots) Modifier.align(Alignment.TopCenter).padding(top = 4.dp).size(20.dp)
+                    else Modifier.size(20.dp),
+                )
+                if (showWorkDots) {
+                    ThinkingDots(
+                        color = iconTint,
+                        modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp),
+                    )
+                }
+                if (appearance.checkBadge && !installing) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .size(11.dp)
+                            .background(iconTint, CircleShape)
+                            .border(1.dp, MaterialTheme.colorScheme.surface, CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Check,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(7.dp),
+                        )
+                    }
+                } else if (!isActive && badgeColor != Color.Transparent) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .size(7.dp)
+                            .background(badgeColor, CircleShape),
+                    )
+                }
             }
+        }
+
+
+        val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
+        val popupContainerColor = if (isDarkTheme) Color(0xFF1F2726) else Color(0xFFFFFFFF)
+        val popupBorderColor = if (isDarkTheme) Color(0xFF42524E) else Color(0xFFBDC7C1)
+
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            shape = RoundedCornerShape(14.dp),
+            containerColor = popupContainerColor,
+            shadowElevation = 14.dp,
+            border = BorderStroke(1.2.dp, popupBorderColor),
+            modifier = Modifier.widthIn(min = 310.dp, max = 356.dp),
+        ) {
+            details()
+        }
         }
     }
     if (showTimeline && onLoadRunTimeline != null) {

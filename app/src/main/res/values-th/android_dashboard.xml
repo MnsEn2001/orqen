@@ -1,0 +1,10 @@
+<resources>
+    <string name="android_dashboard_signing_tab">คีย์เซ็น</string>
+    <string name="android_dashboard_build_local">บิลด์ในเครื่อง</string>
+    <string name="android_dashboard_build_local_hint">ต้องมีเครื่องมือบิลด์ Android ในเครื่องนี้</string>
+    <string name="android_dashboard_build_github">บิลด์บน GitHub Actions</string>
+    <string name="android_dashboard_install_tools">ติดตั้งเครื่องมือบิลด์ Android</string>
+    <string name="android_dashboard_key_git_saved">ใช้คีย์เดียวกันกับรีโป GitHub ที่เชื่อมไว้ได้แล้ว ยังไม่ได้เปลี่ยนการตั้งค่าบน GitHub</string>
+    <string name="android_dashboard_key_local_only">บันทึกสำหรับบิลด์ในเครื่องแล้ว หากจะใช้บน GitHub ให้เชื่อมรีโปด้วยบัญชีที่ถูกต้อง แล้วเลือกคีย์เดิมอีกครั้ง</string>
+    <string name="android_dashboard_key_git_blocked">ยังตั้งค่าคีย์สำหรับ GitHub ไม่สำเร็จ: %1$s</string>
+</resources>

@@ -19,6 +19,11 @@ internal fun canUseReversibleManagedEdit(
 }
 
 
+/** Checked pre-existing bytes are required before executing an automatic mutation. */
+internal fun needsMaximumRecovery(action: ManagedProjectTools.Action): Boolean =
+    action.tool in setOf("delete_file", "edit_file", "write_file", "copy_file") &&
+        (action.alwaysAsk || action.fileEffect?.before?.let { it != "missing" } == true)
+
 /** Expanded maximum mode still needs either a usable private copy or the previous undo proof. */
 internal fun verifyManagedRecovery(
     mode: PermissionMode,
@@ -28,8 +33,7 @@ internal fun verifyManagedRecovery(
     recovery: ProjectFileRecovery?,
     scopedFileOnly: Boolean = false,
 ): Boolean {
-    if (mode == PermissionMode.FULL_ACCESS && explicitlyMaximum && action.alwaysAsk &&
-        action.tool in setOf("delete_file", "edit_file", "write_file", "copy_file") &&
+    if (mode == PermissionMode.FULL_ACCESS && explicitlyMaximum && needsMaximumRecovery(action) &&
         ManagedEditRisk.canUseWorkspaceRecovery(action.path)
     ) {
         if (action.fileEffect?.let { recovery?.capture(it) } == true) return true

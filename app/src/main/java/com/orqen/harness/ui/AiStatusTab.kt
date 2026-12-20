@@ -483,6 +483,7 @@ private fun AiPlanCard(plan: AiPlanSnapshot?, active: Boolean = false, currentAc
                         (if (dark) Color(0xFFF5C85B) else Color(0xFF765200))
                     AiPlanStepState.DONE -> R.string.sw_task_done to
                         (if (dark) Color(0xFF83D298) else Color(0xFF216938))
+                    AiPlanStepState.DEFERRED -> R.string.managed_plan_step_deferred to MaterialTheme.colorScheme.tertiary
                     AiPlanStepState.CANCELLED -> R.string.sw_status_cancelled to MaterialTheme.colorScheme.onSurfaceVariant
                     AiPlanStepState.WAITING_EXTERNAL -> R.string.godot_build_waiting_label to MaterialTheme.colorScheme.tertiary
                     AiPlanStepState.BLOCKED -> R.string.ai_status_plan_blocked to MaterialTheme.colorScheme.error

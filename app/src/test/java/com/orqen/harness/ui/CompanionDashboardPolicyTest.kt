@@ -54,11 +54,24 @@ class CompanionDashboardPolicyTest {
         assertEquals(listOf(ProjectType.ANDROID,ProjectType.GAME,ProjectType.WEBSITE), rows.map { it.project.type })
     }
 
+    @Test fun trackedDoesNotDuplicateRecentOrInventWorkFromTimestamps() {
+        fun row(id: String, at: Long, badge: ProjectWorkBadge?) =
+            DashboardProject(Project(id = id, name = id, description = "", language = "", updatedAtMillis = at), badge)
+        val sections = dashboardProjectSections(listOf(
+            row("working", 1, ProjectWorkBadge.WORKING),
+            row("done", 2, ProjectWorkBadge.COMPLETED),
+            row("recent", 3, null),
+        ))
+        assertEquals(listOf("working"), sections.tracked.map { it.project.id })
+        assertEquals(listOf("recent", "done"), sections.recent.map { it.project.id })
+    }
+
     @Test fun navigationKeepsUtilitiesAndPreservesPreviousTab() {
         assertEquals(listOf(RootScreen.HOME, RootScreen.CHAT, RootScreen.PROJECTS), rootTabs)
         assertEquals(RootScreen.HOME, rootBack(RootScreen.PROJECTS, RootScreen.PROJECTS))
         assertEquals(RootScreen.CHAT, rootBack(RootScreen.COMPANION, RootScreen.CHAT))
         assertEquals(RootScreen.PROJECTS, rootBack(RootScreen.SETTINGS, RootScreen.PROJECTS))
         assertEquals(RootScreen.SETTINGS, rootBack(RootScreen.AGENT, RootScreen.HOME))
+        assertEquals(RootScreen.HOME, rootBack(RootScreen.AGENT, RootScreen.HOME, RootScreen.HOME))
     }
 }

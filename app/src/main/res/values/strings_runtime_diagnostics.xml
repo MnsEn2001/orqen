@@ -11,11 +11,11 @@
     <string name="rtdiag_test_reply">Reply: %1$s</string>
     <string name="rtdiag_run">Last run</string>
     <string name="rtdiag_phase">Phase</string>
-    <string name="rtdiag_agent">Agent</string>
+    <string name="rtdiag_agent">Runtime engine</string>
     <string name="rtdiag_provider">Provider</string>
     <string name="rtdiag_model">Model</string>
     <string name="rtdiag_session">Session</string>
-    <string name="rtdiag_installed">Runtime installed</string>
+    <string name="rtdiag_installed">Selected engine installation</string>
     <string name="rtdiag_recovery">Recovery stage</string>
     <string name="rtdiag_attempt">Attempt</string>
     <string name="rtdiag_stages">Startup stages</string>
@@ -50,6 +50,7 @@
     <string name="rtdiag_refresh">Refresh</string>
     <string name="rtdiag_yes">yes</string>
     <string name="rtdiag_no">no</string>
+    <string name="rtdiag_built_in">Built into the app</string>
     <string name="rtdiag_not_installed">not installed</string>
     <string name="rtdiag_installed_ok">installed</string>
 </resources>

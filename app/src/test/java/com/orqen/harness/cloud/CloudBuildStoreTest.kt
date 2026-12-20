@@ -32,6 +32,26 @@ class CloudBuildStoreTest {
     )
 
     @Test
+    fun projectBuildOnlyOverridePersistsAndShadowsGlobalInBothDirections() {
+        val storage = MemoryStorage()
+        val store = CloudBuildStore(storage)
+        store.buildOnlyEnabled = true
+        store.setProjectBuildOnlyOverride("local", false)
+        store.setProjectBuildOnlyOverride("cloud", true)
+        val restored = CloudBuildStore(storage)
+        assertFalse(restored.buildOnlyEnabledFor("local"))
+        assertTrue(restored.buildOnlyEnabledFor("cloud"))
+        assertTrue(restored.buildOnlyEnabledFor("unconfigured"))
+        restored.buildOnlyEnabled = false
+        assertFalse(restored.buildOnlyEnabledFor("unconfigured"))
+        assertTrue(restored.buildOnlyEnabledFor("cloud"))
+        assertEquals(mapOf("local" to false, "cloud" to true), restored.projectBuildOnlyOverrides())
+        restored.setProjectBuildOnlyOverride("cloud", null)
+        assertNull(restored.projectBuildOnlyOverride("cloud"))
+        assertFalse(restored.buildOnlyEnabledFor("cloud"))
+    }
+
+    @Test
     fun repositoryMetadataIsScopedToTheCorrectProject() {
         val store = CloudBuildStore(MemoryStorage())
         store.saveRepository(repository("project-a", "owner/alpha"))

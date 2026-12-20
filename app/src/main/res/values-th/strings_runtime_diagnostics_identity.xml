@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rtdiag_agent">เอนจินรันไทม์</string>
+    <string name="rtdiag_provider">ผู้ให้บริการ</string>
+    <string name="rtdiag_model">โมเดล</string>
+    <string name="rtdiag_installed">การติดตั้งเอนจินที่เลือก</string>
+    <string name="rtdiag_built_in">มีในแอปอยู่แล้ว</string>
+    <string name="rtdiag_not_installed">ยังไม่ได้ติดตั้ง</string>
+    <string name="rtdiag_test_runtime">ทดสอบรันไทม์</string>
+    <string name="rtdiag_testing">กำลังส่งข้อความทดสอบผ่านรันไทม์…</string>
+    <string name="rtdiag_test_ok">รันไทม์ตอบกลับภายใน %1$s มิลลิวินาที</string>
+    <string name="rtdiag_test_failed">รันไทม์ไม่ตอบกลับ: %1$s</string>
+    <string name="rtdiag_test_reply">คำตอบ: %1$s</string>
+</resources>

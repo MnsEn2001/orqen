@@ -108,8 +108,8 @@ android {
         targetSdk = if (playBuild) 36 else 28
         // Keep literal defaults so F-Droid's static manifest parser can detect
         // the tagged release. Gradle properties may still override Play builds.
-        versionCode = 2160
-        versionName = "1.3.5"
+        versionCode = 2171
+        versionName = "1.3.16"
         providers.gradleProperty("appVersionCode").orNull?.toIntOrNull()?.let { versionCode = it }
         providers.gradleProperty("appVersionName").orNull?.let { raw ->
             val ciMatch = Regex("""^(\d+\.\d+)(?:\.\d+)?\+ci(\d+)$""", RegexOption.IGNORE_CASE).matchEntire(raw.trim())
@@ -275,6 +275,7 @@ tasks.withType(PackageAndroidArtifact::class.java)
     }
 
 dependencies {
+    implementation("com.android.tools.build:apksig:8.13.2")
     implementation("org.bouncycastle:bcpkix-jdk18on:1.86")
     implementation(platform("androidx.compose:compose-bom:2025.02.00"))
     implementation("androidx.core:core-ktx:1.15.0")

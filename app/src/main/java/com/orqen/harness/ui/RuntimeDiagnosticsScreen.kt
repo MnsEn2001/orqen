@@ -34,6 +34,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.orqen.harness.R
+import com.orqen.harness.model.connectionLabel
+import com.orqen.harness.runtime.RuntimeEngineIdentity
 import com.orqen.harness.runtime.RunDiagnostics
 import com.orqen.harness.runtime.RuntimeDiagnosticsSnapshot
 import com.orqen.harness.runtime.RuntimeSelfTest
@@ -76,13 +78,17 @@ fun RuntimeDiagnosticsSection(state: AppUiState) {
     }
 
     DiagnosticsCard(stringResource(R.string.rtdiag_run)) {
-        InfoRow(stringResource(R.string.rtdiag_agent), diagnostics.agent.ifBlank { state.agentKind.title })
-        InfoRow(stringResource(R.string.rtdiag_provider), diagnostics.provider.ifBlank { state.provider.kind.title })
+        InfoRow(stringResource(R.string.rtdiag_agent), diagnostics.agent.ifBlank { RuntimeEngineIdentity.label(state.agentKind) })
+        InfoRow(stringResource(R.string.rtdiag_provider), diagnostics.provider.ifBlank { state.provider.connectionLabel })
         InfoRow(stringResource(R.string.rtdiag_model), diagnostics.model.ifBlank { state.provider.model })
         InfoRow(stringResource(R.string.rtdiag_phase), diagnostics.phase.id)
         InfoRow(
             stringResource(R.string.rtdiag_installed),
-            if (installed.isNullOrBlank()) stringResource(R.string.rtdiag_not_installed) else installed,
+            when {
+                RuntimeEngineIdentity.isBuiltIn(state.agentKind) -> stringResource(R.string.rtdiag_built_in)
+                installed.isNullOrBlank() -> stringResource(R.string.rtdiag_not_installed)
+                else -> installed
+            },
         )
         InfoRow(stringResource(R.string.rtdiag_session), diagnostics.sessionId.ifBlank { "-" })
     }
@@ -243,6 +249,10 @@ fun RuntimeDiagnosticsSection(state: AppUiState) {
         }
         result?.let {
             Spacer(Modifier.height(8.dp))
+            // These belong to the probe that actually ran, even if Settings changed meanwhile.
+            InfoRow(stringResource(R.string.rtdiag_agent), it.agent)
+            InfoRow(stringResource(R.string.rtdiag_provider), it.provider)
+            InfoRow(stringResource(R.string.rtdiag_model), it.model)
             Text(
                 if (it.ok) {
                     stringResource(R.string.rtdiag_test_ok, it.latencyMillis.toString())

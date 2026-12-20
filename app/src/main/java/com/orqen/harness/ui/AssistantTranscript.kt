@@ -2,6 +2,7 @@ package com.orqen.harness.ui
 
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.runtime.remember
 import com.orqen.harness.model.ChatMessage
 import java.time.Instant
 import com.orqen.harness.voice.AssistantActivity
@@ -33,12 +34,19 @@ internal fun LazyListScope.assistantTranscriptRows(
     rows: List<AssistantTranscriptRow>, scopeKey: String, live: Boolean,
     projectChatStyle: Boolean = false,
 ) {
-    items(rows, key = { it.key }) { row ->
+    items(rows, key = { it.key }, contentType = {
+        when (it) {
+            is AssistantTranscriptRow.Line -> if (it.line.user) "user" else "assistant"
+            is AssistantTranscriptRow.Activity -> "activity"
+        }
+    }) { row ->
         when (row) {
             is AssistantTranscriptRow.Line -> if (projectChatStyle) {
-                val message = ChatMessage(id = row.key, fromUser = row.line.user, text = row.line.text,
-                    createdAt = row.line.at?.let(Instant::ofEpochMilli) ?: Instant.EPOCH,
-                    completedAt = row.line.at?.takeUnless { row.line.user }?.let(Instant::ofEpochMilli))
+                val message = remember(row) {
+                    ChatMessage(id = row.key, fromUser = row.line.user, text = row.line.text,
+                        createdAt = row.line.at?.let(Instant::ofEpochMilli) ?: Instant.EPOCH,
+                        completedAt = row.line.at?.takeUnless { row.line.user }?.let(Instant::ofEpochMilli))
+                }
                 MessageBubble(message, onRunInTerminal = null, onOpenAttachment = {}, allowSaveToMemory = false)
             } else VoiceCallBubble(row.line)
             is AssistantTranscriptRow.Activity -> AssistantTranscriptActivity(scopeKey, row, live)

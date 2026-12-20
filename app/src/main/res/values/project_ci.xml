@@ -1,0 +1,7 @@
+<resources>
+    <string name="project_ci_title">GitHub Actions only for this project</string>
+    <string name="project_ci_inherit">Use app setting</string>
+    <string name="project_ci_on">On</string>
+    <string name="project_ci_off">Off</string>
+    <string name="project_ci_local_disabled">Local builds are disabled while GitHub Actions only is on.</string>
+</resources>

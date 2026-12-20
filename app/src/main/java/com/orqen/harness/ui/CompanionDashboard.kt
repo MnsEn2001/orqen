@@ -11,6 +11,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -42,6 +43,7 @@ internal fun CompanionDashboard(
     state: AppUiState,
     viewModel: MainViewModel,
     onCompanion: () -> Unit,
+    onProviders: () -> Unit,
     onSettings: () -> Unit,
     onChat: () -> Unit,
     onProjects: () -> Unit,
@@ -71,6 +73,7 @@ internal fun CompanionDashboard(
                 plannedWorkPending = project.id in plans)
         })
     }
+    val projectSections = remember(projects) { dashboardProjectSections(projects) }
     val date = DateFormat.getDateInstance(DateFormat.FULL, context.resources.configuration.locales[0]).format(Date(now))
     Scaffold(
         modifier = Modifier.fillMaxSize().imePadding().testTag("companion-home"),
@@ -89,6 +92,9 @@ internal fun CompanionDashboard(
                             if (overview.attention > 0) Badge { Text(overview.attention.toString()) }
                         }) { Icon(Icons.Default.Notifications, stringResource(R.string.dashboard_goals)) }
                     }
+                    IconButton(onClick = onProviders, modifier = Modifier.testTag("dashboard-providers")) {
+                        Icon(Icons.Default.SmartToy, stringResource(R.string.settings_category_providers))
+                    }
                     IconButton(onClick = onSettings, modifier = Modifier.testTag("dashboard-settings")) {
                         BadgedBox(badge = { if (!state.backupFeatureSeen) Badge() }) {
                             Icon(Icons.Default.Settings, stringResource(R.string.tab_settings))
@@ -102,24 +108,16 @@ internal fun CompanionDashboard(
         Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
             LazyColumn(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
-                contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 item("greeting") {
                     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                         Text(date, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
-                        Text(stringResource(R.string.dashboard_greeting), style = MaterialTheme.typography.headlineLarge,
+                        Text(stringResource(R.string.dashboard_greeting), style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.SemiBold)
                         Text(stringResource(R.string.dashboard_subtitle), color = MaterialTheme.colorScheme.onSurfaceVariant,
                             style = MaterialTheme.typography.bodyMedium)
-                    }
-                }
-                item("summary") {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        DashboardMetric(Icons.Default.Assignment, overview.active.takeIf { store.readable },
-                            stringResource(R.string.dashboard_active_goals), Modifier.weight(1f), onCompanion)
-                        DashboardMetric(Icons.Default.Event, overview.today.takeIf { store.readable },
-                            stringResource(R.string.dashboard_today), Modifier.weight(1f), onCompanion)
                     }
                 }
                 if (chatBusy) item("current-chat") {
@@ -135,9 +133,38 @@ internal fun CompanionDashboard(
                         }
                     }
                 }
+                if (projectSections.tracked.isNotEmpty()) item("tracked") {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        DashboardSection(R.string.dashboard_tracked_work, R.string.dashboard_view_all, onProjects)
+                        projectSections.tracked.forEach { item ->
+                            DashboardProjectRow(item, state.deletingProjectId == item.project.id) {
+                                onOpenProject(item.project)
+                            }
+                        }
+                    }
+                }
+                if (projects.isEmpty() || projectSections.recent.isNotEmpty()) item("recent") {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        DashboardSection(R.string.dashboard_recent_projects, R.string.dashboard_view_all, onProjects)
+                        if (projects.isEmpty()) {
+                            DashboardEmpty(Icons.Default.Folder, R.string.dashboard_no_projects,
+                                R.string.dashboard_open_projects, onProjects)
+                        } else projectSections.recent.forEach { item ->
+                            DashboardProjectRow(item, state.deletingProjectId == item.project.id) {
+                                onOpenProject(item.project)
+                            }
+                        }
+                    }
+                }
                 item("schedule") {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         DashboardSection(R.string.dashboard_goals, R.string.dashboard_view_all, onCompanion)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            DashboardMetric(Icons.Default.Assignment, overview.active.takeIf { store.readable },
+                                stringResource(R.string.dashboard_active_goals), Modifier.weight(1f), onCompanion)
+                            DashboardMetric(Icons.Default.Event, overview.today.takeIf { store.readable },
+                                stringResource(R.string.dashboard_today), Modifier.weight(1f), onCompanion)
+                        }
                         if (!store.readable) {
                             Text(stringResource(R.string.dashboard_goals_unavailable), color = MaterialTheme.colorScheme.error,
                                 style = MaterialTheme.typography.bodyMedium)
@@ -146,19 +173,6 @@ internal fun CompanionDashboard(
                                 R.string.dashboard_manage_goals, onCompanion)
                         } else overview.rows.take(3).forEach { goal ->
                             DashboardGoalRow(goal, now, state.projects, onCompanion)
-                        }
-                    }
-                }
-                item("recent") {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        DashboardSection(R.string.dashboard_recent_projects, R.string.dashboard_view_all, onProjects)
-                        if (projects.isEmpty()) {
-                            DashboardEmpty(Icons.Default.Folder, R.string.dashboard_no_projects,
-                                R.string.dashboard_open_projects, onProjects)
-                        } else projects.take(4).forEach { item ->
-                            DashboardProjectRow(item, state.deletingProjectId == item.project.id) {
-                                onOpenProject(item.project)
-                            }
                         }
                     }
                 }
@@ -172,12 +186,15 @@ internal fun CompanionDashboard(
 
 @Composable
 private fun DashboardMetric(icon: ImageVector, value: Int?, label: String, modifier: Modifier, onClick: () -> Unit) {
-    Surface(onClick = onClick, modifier = modifier.heightIn(min = 116.dp), shape = RoundedCornerShape(18.dp),
+    Surface(onClick = onClick, modifier = modifier.heightIn(min = 56.dp), shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surfaceVariant) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(23.dp))
-            Text(value?.toString() ?: "—", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
-            Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+            Column(Modifier.weight(1f)) {
+                Text(value?.toString() ?: "—", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
     }
 }
@@ -246,27 +263,29 @@ private fun DashboardProjectRow(item: DashboardProject, deleting: Boolean, onCli
         else -> stringResource(R.string.dashboard_updated,
             DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(project.updatedAtMillis)))
     }
-    DashboardActivityRow(project.name, stringResource(projectCategoryLabel(project.type)), status,
+    val working = !deleting && item.badge.spinning()
+    val category = stringResource(projectCategoryLabel(project.type))
+    DashboardActivityRow(project.name, if (working) "$category · $status" else category, status,
         when (project.type) {
             ProjectType.ANDROID -> Icons.Default.Android
             ProjectType.GAME -> Icons.Default.SportsEsports
             ProjectType.WEBSITE -> Icons.Default.Language
             ProjectType.GENERAL -> Icons.Default.Folder
         }, item.badge == ProjectWorkBadge.WAITING_APPROVAL || item.badge == ProjectWorkBadge.INTERRUPTED,
-        onClick, enabled = !deleting)
+        onClick, enabled = !deleting, working = working)
 }
 
 @Composable
 private fun DashboardActivityRow(
     title: String, subtitle: String, status: String, icon: ImageVector,
-    attention: Boolean, onClick: () -> Unit, enabled: Boolean = true,
+    attention: Boolean, onClick: () -> Unit, enabled: Boolean = true, working: Boolean = false,
 ) {
     Surface(onClick = onClick, enabled = enabled, modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
-        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.primaryContainer,
-                modifier = Modifier.size(40.dp)) {
+                modifier = Modifier.size(34.dp)) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(icon, null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(22.dp))
                 }
@@ -276,7 +295,15 @@ private fun DashboardActivityRow(
                     maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(subtitle, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(status, style = MaterialTheme.typography.bodySmall,
+                if (working) {
+                    val green = if (MaterialTheme.colorScheme.surface.luminance() < 0.35f)
+                        androidx.compose.ui.graphics.Color(0xFF6EE7A1) else androidx.compose.ui.graphics.Color(0xFF146C3A)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        CircularProgressIndicator(Modifier.size(12.dp), color = green, strokeWidth = 2.dp)
+                        Text(stringResource(R.string.dashboard_project_working), color = green,
+                            style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                    }
+                } else Text(status, style = MaterialTheme.typography.bodySmall,
                     color = if (attention) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2, overflow = TextOverflow.Ellipsis)
             }

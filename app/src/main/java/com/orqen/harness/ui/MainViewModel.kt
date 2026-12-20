@@ -242,8 +242,10 @@ import com.orqen.harness.cloud.ProjectDeletionAccess
 import com.orqen.harness.cloud.ProjectDeletionPolicy
 import com.orqen.harness.cloud.FilesPushDestination
 import com.orqen.harness.cloud.FilesPushException
+import com.orqen.harness.cloud.FilesPushMetadataIssue
 import com.orqen.harness.cloud.FilesPushIssue
 import com.orqen.harness.cloud.ScopedFilesPush
+import com.orqen.harness.cloud.ProjectChatPushRequest
 import com.orqen.harness.cloud.ProjectPublisher
 import com.orqen.harness.cloud.ProjectRepository
 import com.orqen.harness.cloud.RepositoryCreation
@@ -394,6 +396,14 @@ private data class ProjectTerminalSnapshot(
     val cwd: String = "/workspace",
 )
 
+data class ScopedTerminalDisplay(
+    val rootPath: String,
+    val cwd: String,
+    val lines: List<TerminalOutputLine>,
+    val command: String? = null,
+    val liveOutput: String = "",
+)
+
 private data class ProjectTerminalResult(
     val output: String,
     val exitCode: Int,
@@ -477,7 +487,8 @@ data class WorkspaceFilesPushState(
     val busy: Boolean = false,
     val destination: FilesPushDestination? = null,
     val message: String? = null,
-    val canAutoRepairAndroid: Boolean = false,
+    val canTrackAndroidBuild: Boolean = false,
+    val requestedFromChat: String? = null,
 )
 
 data class ResumeProviderReview(
@@ -649,10 +660,10 @@ data class AppUiState(
     val projectTerminalLines: List<TerminalOutputLine> = emptyList(),
     val projectTerminalLiveOutput: String = "",
     val projectTerminalRunning: Boolean = false,
+    val scopedTerminals: Map<String, ScopedTerminalDisplay> = emptyMap(),
     val projectTerminalCwd: String = "/workspace",
     val projectTerminalCommand: String? = null,
     val projectTerminalDraft: String? = null,
-    val pendingTerminalCommand: String? = null,
     val suggestedProjectRoot: String? = null,
     val selectedDevStacks: Set<DevStack> = emptySet(),
     val installedDevStacks: Set<DevStack> = emptySet(),
@@ -707,6 +718,7 @@ data class AppUiState(
     val androidLogcat: AndroidLogcatState = AndroidLogcatState(),
     /** When true every Android APK build runs on GitHub Actions, never local Gradle. */
     val githubActionsBuildOnly: Boolean = true,
+    val projectGitHubActionsOnlyOverrides: Map<String, Boolean> = emptyMap(),
     val cloudRepository: ProjectRepository? = null,
     val cloudBuild: CloudBuildRecord? = null,
     val allCloudBuilds: List<CloudBuildRecord> = emptyList(),
@@ -746,7 +758,12 @@ data class AppUiState(
         com.orqen.harness.intelligence.TelemetryDisplayConfig.DEFAULT,
     /** Pending AI summary waiting for Cloud Build APK before unified publication & notification. */
     val pendingCloudCompletion: com.orqen.harness.cloud.PendingCloudCompletion? = null,
-)
+) {
+    val projectGitHubActionsOnlyOverride: Boolean?
+        get() = (readOnlyProject ?: activeProject)?.id?.let(projectGitHubActionsOnlyOverrides::get)
+    val effectiveProjectGitHubActionsOnly: Boolean
+        get() = projectGitHubActionsOnlyOverride ?: githubActionsBuildOnly
+}
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
     /** Resolves a user-visible string in the language selected in the app. */
@@ -869,10 +886,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         getApplication(),
         if (BuildConfig.DEBUG) preferences.debugUpdateManifestUrl else "",
     )
-    @Volatile private var projectTerminalProcess: Process? = null
+    private val projectTerminalRuns = ProjectTerminalRuns()
     @Volatile private var terminalProcess: Process? = null
-    @Volatile private var projectTerminalProjectId: String? = null
-    @Volatile private var projectTerminalStopRequested: Boolean = false
     @Volatile private var androidBuildProcess: Process? = null
     @Volatile private var androidBuildStopRequested: Boolean = false
     @Volatile private var androidLogcatProcess: Process? = null
@@ -971,6 +986,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             telemetryDisplayConfig = preferences.loadTelemetryDisplayConfig(),
             allCloudBuilds = cloudStore.records().sortedByDescending { it.updatedAtMillis },
             githubActionsBuildOnly = cloudStore.buildOnlyEnabled,
+            projectGitHubActionsOnlyOverrides = cloudStore.projectBuildOnlyOverrides(),
         ),
     ).also {
         if (!preferences.onboardingComplete) preferences.whatsNewSeenVersionCode = BuildConfig.VERSION_CODE
@@ -1339,13 +1355,31 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _terminalLines.value = emptyList()
     }
 
+    private fun selectedTerminalProject(): Project? = state.value.let { current ->
+        current.readOnlyProject ?: current.activeProject.takeIf { current.workspaceVisible }
+    }
+
+    private fun terminalPermissionContext(): com.orqen.harness.runtime.PermissionContinuationGate.Context {
+        val now = state.value
+        val project = selectedTerminalProject()
+        val chatId = if (now.readOnlyProject != null) now.readOnlyChatId else now.activeChatId
+        return com.orqen.harness.runtime.PermissionContinuationGate.Context(
+            projectId = project?.id.orEmpty(),
+            chatKey = chatKeyFor(project?.id, chatId) + ":" + project?.rootPath.orEmpty(),
+        )
+    }
+
     fun requestProjectTerminalCommand(command: String) {
+        val project = selectedTerminalProject() ?: return
+        requestProjectTerminalCommand(project.id, project.rootPath, command)
+    }
+
+    private fun requestProjectTerminalCommand(projectId: String, rootPath: String, command: String) {
+        val project = selectedTerminalProject()?.takeIf { it.id == projectId && it.rootPath == rootPath } ?: return
         val normalized = command.trim()
-        if (normalized.isBlank() || _state.value.projectTerminalRunning || _state.value.androidBuildRunning || projectTerminalProcess?.isAlive == true) return
+        if (normalized.isBlank() || projectHasLiveWork(project.id, state.value)) return
         if (requiresAndroidToolchain(normalized) && !installer.isStackInstalled(DevStack.ANDROID)) {
-            _state.update {
-                it.copy(toastMessage = str(R.string.vm_android_tools_missing))
-            }
+            _state.update { it.copy(toastMessage = str(R.string.vm_android_tools_missing)) }
             return
         }
         val allowed = permissionAllows(
@@ -1353,8 +1387,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             detail = normalized.take(MAX_PERMISSION_DETAIL_CHARS),
             scopeKey = normalized.take(MAX_PERMISSION_SCOPE_CHARS),
             command = normalized,
-        ) { requestProjectTerminalCommand(normalized) }
-        if (allowed) runProjectTerminalCommand(normalized)
+            contextProvider = ::terminalPermissionContext,
+        ) { requestProjectTerminalCommand(projectId, rootPath, normalized) }
+        if (allowed) runProjectTerminalCommand(normalized, targetProject = project)
     }
 
     fun prepareProjectTerminalCommand(command: String) {
@@ -1373,149 +1408,116 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun openProjectTerminal() {
-        val project = _state.value.activeProject ?: return
-        if (_state.value.projectTerminalRunning || _state.value.androidBuildRunning) return
-        _state.update { it.copy(projectTerminalCwd = projectGuestRoot(project)) }
-    }
-
-    /**
-     * Stages everything, commits with [message] and pushes the current branch (#57, #79).
-     * Runs in the project terminal so the user sees git's own output. Uses the GitHub account
-     * connected in Settings (through gh's credential helper) when there is one.
-     */
-    fun commitAndPushProject(message: String) {
-        val project = _state.value.activeProject ?: return
-        commitAndPushProject(project.id, project.rootPath, message)
-    }
-
-    private fun commitAndPushProject(projectId: String, rootPath: String, message: String) {
-        val project = _state.value.activeProject?.takeIf { it.id == projectId && it.rootPath == rootPath } ?: return
-        val commitMessage = resolveGitCommitMessage(false, "", message)
-        if (commitMessage == null) {
-            _state.update { it.copy(toastMessage = str(R.string.git_commit_message_invalid)) }
-            return
+        val project = selectedTerminalProject() ?: return
+        if (state.value.scopedTerminals[project.id]?.rootPath == project.rootPath) return
+        val loaded = loadProjectTerminal(project)
+        _state.update {
+            it.copy(scopedTerminals = it.scopedTerminals +
+                (project.id to ScopedTerminalDisplay(project.rootPath, loaded.cwd, loaded.lines)))
         }
-        val allowed = permissionAllows(
-            category = com.orqen.harness.runtime.PermissionCategory.GIT_OPERATION,
-            detail = "git commit and push",
-            scopeKey = commitMessage.take(MAX_PERMISSION_SCOPE_CHARS),
-        ) { commitAndPushProject(projectId, rootPath, commitMessage) }
-        if (!allowed) return
-        if (_state.value.projectTerminalRunning || _state.value.androidBuildRunning || _state.value.isRunning) return
-        val pushLogin = state.value.githubLogin
-        val scriptPath = "/tmp/orqen-git-push.sh"
-        val written = runCatching {
-            val hostScript = File(installer.installedRuntime().rootfs, scriptPath.removePrefix("/"))
-            hostScript.parentFile?.mkdirs()
-            hostScript.writeText(gitCommitAndPushScript(commitMessage, RuntimeInstaller.GITHUB_CLI_GUEST_PATH))
-        }.isSuccess
-        if (!written) {
-            _state.update { it.copy(toastMessage = str(R.string.vm_linux_not_ready)) }
-            return
-        }
-        _state.update { it.copy(projectTerminalCwd = projectGuestRoot(project), toastMessage = str(R.string.git_push_started)) }
-        // Git moves received objects out of quarantine, so they must be real hard links.
-        runProjectTerminalCommand("bash $scriptPath", emulateHardLinks = false) { exitCode ->
-            _state.update {
-                it.copy(toastMessage = if (exitCode == 0) str(R.string.git_push_done) else str(R.string.git_push_failed))
-            }
-            if (exitCode == 0) trackFilesPushBuild(project, pushLogin)
-        }
-    }
-
-    fun confirmProjectTerminalCommand() {
-        val command = _state.value.pendingTerminalCommand ?: return
-        _state.update { it.copy(pendingTerminalCommand = null) }
-        runProjectTerminalCommand(command)
-    }
-
-    fun cancelProjectTerminalCommand() {
-        _state.update { it.copy(pendingTerminalCommand = null) }
     }
 
     private fun runProjectTerminalCommand(
         command: String,
         emulateHardLinks: Boolean = true,
+        targetProject: Project? = null,
         onFinished: ((Int) -> Unit)? = null,
     ) {
-        val project = _state.value.activeProject ?: return
-        if (reviewingChanges || _state.value.projectTerminalRunning || _state.value.androidBuildRunning) return
-        val startingCwd = _state.value.projectTerminalCwd
-        val existingLines = _state.value.projectTerminalLines
-        projectTerminalStopRequested = false
+        val project = targetProject ?: state.value.activeProject ?: return
+        if (reviewingChanges || (state.value.activeProject?.id == project.id && state.value.androidBuildRunning)) return
+        val workspace = runCatching { projectWorkspaceRoot(project) }.getOrNull() ?: return
+        val run = projectTerminalRuns.start(project.id, project.rootPath) ?: return
+        val guestRoot = projectGuestRoot(project)
+        val cached = state.value.scopedTerminals[project.id]?.takeIf { it.rootPath == project.rootPath }
+        val loaded = if (cached != null) null else loadProjectTerminal(project)
+        val primary = state.value.activeProject?.let { it.id == project.id && it.rootPath == project.rootPath } == true
+        val startingCwd = if (primary) state.value.projectTerminalCwd else cached?.cwd ?: loaded?.cwd ?: guestRoot
+        val existingLines = if (primary) state.value.projectTerminalLines else cached?.lines ?: loaded?.lines.orEmpty()
         val requestedPreviewUrl = detectServerUrl(command)
-        _state.update {
-            it.copy(
+        val display = ScopedTerminalDisplay(project.rootPath, startingCwd, existingLines, command)
+        _state.update { current ->
+            val selected = current.copy(scopedTerminals = current.scopedTerminals + (project.id to display))
+            if (!primary) selected else selected.copy(
                 projectTerminalRunning = true,
                 projectTerminalLiveOutput = "",
                 projectTerminalCommand = command,
-                pendingTerminalCommand = null,
-                previewReady = it.previewReady || requestedPreviewUrl != null,
-                previewUrl = requestedPreviewUrl ?: it.previewUrl,
+                previewReady = current.previewReady || requestedPreviewUrl != null,
+                previewUrl = requestedPreviewUrl ?: current.previewUrl,
             )
         }
         viewModelScope.launch {
-            val result = withContext(Dispatchers.IO) {
-                runCatching { runProjectTerminalProcess(project.id, command, startingCwd, emulateHardLinks) }
-                    .getOrElse { error ->
-                        ProjectTerminalResult(
-                            output = str(R.string.vm_terminal_error, error.message ?: error::class.java.simpleName),
-                            exitCode = 1,
-                            cwd = startingCwd,
-                        )
+            try {
+                val result = withContext(Dispatchers.IO) {
+                    try {
+                        runProjectTerminalProcess(run, workspace, guestRoot, command, startingCwd, emulateHardLinks)
+                    } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                        throw cancelled
+                    } catch (error: Exception) {
+                        ProjectTerminalResult(str(R.string.vm_terminal_error, error.message ?: error::class.java.simpleName), 1, startingCwd)
                     }
-            }
-            val completedLine = TerminalOutputLine(
-                command = command,
-                output = result.output.ifBlank {
-                    if (result.exitCode == 0) "" else str(R.string.vm_process_exited_code, result.exitCode)
-                },
-                exitCode = result.exitCode,
-            )
-            val updatedLines = (existingLines + completedLine).takeLast(MAX_PROJECT_TERMINAL_HISTORY)
-            saveProjectTerminal(project.id, result.cwd, updatedLines)
-            if (_state.value.activeProject?.id == project.id) {
-                _state.update {
-                    it.copy(
-                        projectTerminalLines = updatedLines,
-                        projectTerminalLiveOutput = "",
-                        projectTerminalRunning = false,
-                        projectTerminalCwd = result.cwd,
-                        projectTerminalCommand = null,
-                    )
                 }
-                refreshProjectFiles()
+                val completedLine = TerminalOutputLine(
+                    command = command,
+                    output = result.output.ifBlank {
+                        if (result.exitCode == 0) "" else str(R.string.vm_process_exited_code, result.exitCode)
+                    },
+                    exitCode = result.exitCode,
+                )
+                val updatedLines = (existingLines + completedLine).takeLast(MAX_PROJECT_TERMINAL_HISTORY)
+                saveProjectTerminal(project.id, project.rootPath, result.cwd, updatedLines)
+                val completed = ScopedTerminalDisplay(project.rootPath, result.cwd, updatedLines)
+                _state.update { current ->
+                    val updated = current.copy(scopedTerminals = current.scopedTerminals + (project.id to completed))
+                    if (current.activeProject?.let { it.id == project.id && it.rootPath == project.rootPath } != true) updated
+                    else updated.copy(projectTerminalLines = updatedLines, projectTerminalLiveOutput = "",
+                        projectTerminalRunning = false, projectTerminalCwd = result.cwd, projectTerminalCommand = null)
+                }
+                if (state.value.activeProject?.let { it.id == project.id && it.rootPath == project.rootPath } == true &&
+                    state.value.readOnlyProject == null) refreshProjectFiles()
+                projectTerminalRuns.finish(run)
+                onFinished?.invoke(result.exitCode)
+            } finally {
+                if (run.process?.isAlive == true) run.process?.destroyForcibly()
+                if (projectTerminalRuns.finish(run)) _state.update { current ->
+                    val scoped = current.scopedTerminals[project.id]?.takeIf { it.rootPath == project.rootPath }
+                    val updated = if (scoped == null) current else current.copy(scopedTerminals = current.scopedTerminals +
+                        (project.id to scoped.copy(command = null, liveOutput = "")))
+                    if (current.activeProject?.let { it.id == project.id && it.rootPath == project.rootPath } != true) updated
+                    else updated.copy(projectTerminalRunning = false, projectTerminalCommand = null, projectTerminalLiveOutput = "")
+                }
             }
-            projectTerminalProcess = null
-            projectTerminalProjectId = null
-            projectTerminalStopRequested = false
-            onFinished?.invoke(result.exitCode)
         }
     }
+
+    private fun selectedTerminalRun(): ProjectTerminalRuns.Run? =
+        selectedTerminalProject()?.let { projectTerminalRuns.matching(it.id, it.rootPath) }
 
     fun stopProjectTerminalCommand() {
-        if (!_state.value.projectTerminalRunning) return
-        projectTerminalStopRequested = true
+        val run = selectedTerminalRun() ?: return
+        run.stopRequested = true
         viewModelScope.launch(Dispatchers.IO) {
-            projectTerminalProcess?.destroy()
+            run.process?.destroy()
             delay(400)
-            if (projectTerminalProcess?.isAlive == true) projectTerminalProcess?.destroyForcibly()
+            run.process?.takeIf(Process::isAlive)?.destroyForcibly()
         }
     }
 
-    fun sendProjectTerminalInput(text: String) {
-        sendProcessInput(projectTerminalProcess, text)
-    }
+    fun sendProjectTerminalInput(text: String) = sendProcessInput(selectedTerminalRun()?.process, text)
 
-    fun interruptProjectTerminalCommand() {
-        interruptProcess(projectTerminalProcess)
-    }
+    fun interruptProjectTerminalCommand() = interruptProcess(selectedTerminalRun()?.process)
 
     fun clearProjectTerminal() {
-        val project = _state.value.activeProject ?: return
-        if (_state.value.projectTerminalRunning) return
-        _state.update { it.copy(projectTerminalLines = emptyList(), projectTerminalLiveOutput = "") }
-        saveProjectTerminal(project.id, _state.value.projectTerminalCwd, emptyList())
+        val project = selectedTerminalProject() ?: return
+        if (projectTerminalRuns.get(project.id) != null) return
+        val cwd = state.value.scopedTerminals[project.id]?.takeIf { it.rootPath == project.rootPath }?.cwd
+            ?: projectGuestRoot(project)
+        _state.update {
+            val updated = it.copy(scopedTerminals = it.scopedTerminals +
+                (project.id to ScopedTerminalDisplay(project.rootPath, cwd, emptyList())))
+            if (it.activeProject?.id == project.id) updated.copy(projectTerminalLines = emptyList(), projectTerminalLiveOutput = "")
+            else updated
+        }
+        saveProjectTerminal(project.id, project.rootPath, cwd, emptyList())
     }
 
     fun refreshDeveloperDiagnostics() {
@@ -1554,10 +1556,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 runCatching { claudeRuntime.stopActiveSession() }
                 runCatching { dshRuntime.stopActiveSession() }
                 runCatching { antigravityRuntime.stopActiveSession() }
-            }
-            if (!current.projectTerminalRunning) {
-                projectTerminalProcess?.takeIf(Process::isAlive)?.destroyForcibly()
-                projectTerminalProcess = null
             }
             if (!current.androidBuildRunning) {
                 androidBuildProcess?.takeIf(Process::isAlive)?.destroyForcibly()
@@ -1610,8 +1608,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val memory = Debug.MemoryInfo().also(Debug::getMemoryInfo)
         val runtime = Runtime.getRuntime()
         val active = buildList {
-            if (current.isRunning) add(current.agentKind.title)
-            if (current.projectTerminalRunning || projectTerminalProcess?.isAlive == true) add(str(R.string.an_process_project_terminal))
+            if (current.isRunning) add(com.orqen.harness.runtime.RuntimeEngineIdentity.label(current.agentKind))
+            if (projectTerminalRuns.busy()) add(str(R.string.an_process_project_terminal))
             if (terminalProcess?.isAlive == true) add(str(R.string.an_process_quick_terminal))
             if (current.androidBuildRunning || androidBuildProcess?.isAlive == true) add(str(R.string.an_android_build))
             if (current.androidLogcat.running || androidLogcatProcess?.isAlive == true) add(str(R.string.android_logcat_tab))
@@ -1668,18 +1666,25 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun runProjectTerminalProcess(
-        projectId: String,
+        run: ProjectTerminalRuns.Run,
+        workspace: File,
+        guestWorkspacePath: String,
         command: String,
         cwd: String,
         emulateHardLinks: Boolean,
     ): ProjectTerminalResult {
         if (!installer.isInstalled()) return ProjectTerminalResult(str(R.string.vm_linux_not_ready), 1, cwd)
         val installed = installer.installedRuntime()
-        val project = _state.value.projects.firstOrNull { it.id == projectId }
-            ?: _state.value.activeProject?.takeIf { it.id == projectId }
-            ?: return ProjectTerminalResult(str(R.string.vm_project_unavailable), 1, cwd)
-        val workspace = projectWorkspaceRoot(project)
-        val guestWorkspacePath = projectGuestRoot(project)
+        val projectId = run.projectId
+        if (run.stopRequested) return ProjectTerminalResult("", 130, cwd)
+        val stateId = java.security.MessageDigest.getInstance("SHA-256").digest(projectId.toByteArray())
+            .joinToString("") { "%02x".format(it) }
+        val hostShellState = File(getApplication<Application>().filesDir, "project-terminal-state/$stateId")
+        val guestHome = "/tmp/orqen-project-home"
+        val privateTmp = File(hostShellState, "tmp").apply { mkdirs() }
+        // The existing Git action uses runtime-managed credentials/script. Ordinary terminal
+        // runs get project-local temp and home, and no agent bridge mount.
+        if (emulateHardLinks) File(privateTmp, "orqen-project-home").mkdirs()
         val marker = "__ORQEN_CWD_${UUID.randomUUID()}__"
         val preparedCommand = prepareInteractiveShellCommand(command)
         val script = """
@@ -1693,14 +1698,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             proot = installed.proot,
             rootfs = installed.rootfs,
             workspace = workspace,
-            environment = emptyMap(),
-            guestCommand = listOf("/usr/bin/bash", "-lc", script),
+            environment = if (emulateHardLinks) mapOf(
+                "HOME" to guestHome, "XDG_CONFIG_HOME" to "$guestHome/.config",
+                "XDG_CACHE_HOME" to "$guestHome/.cache", "GRADLE_USER_HOME" to "$guestHome/.gradle",
+                "TMPDIR" to "/tmp",
+            ) else emptyMap(),
+            guestCommand = listOf("/usr/bin/bash", if (emulateHardLinks) "-c" else "-lc", script),
             guestWorkspacePath = guestWorkspacePath,
             emulateHardLinks = emulateHardLinks,
+            extraBinds = if (emulateHardLinks) listOf(privateTmp to "/tmp") else emptyList(),
+            bindAgentBridge = !emulateHardLinks,
+            prepareAgentWorkspace = !emulateHardLinks,
         )
-        projectTerminalProcess = process
-        projectTerminalProjectId = projectId
-        if (projectTerminalStopRequested) process.destroy()
+        run.process = process
+        if (run.stopRequested) process.destroyForcibly()
         val native = process as? NativeSpawnProcess
             ?: return ProjectTerminalResult(str(R.string.vm_unsupported_terminal_process), 1, cwd)
         var offset = 0L
@@ -1720,6 +1731,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             if (count > 0) {
                 offset += count
                 output.append(bytes.decodeToString(0, count))
+                if (output.length > MAX_PROJECT_TERMINAL_OUTPUT * 2)
+                    output.delete(0, output.length - MAX_PROJECT_TERMINAL_OUTPUT * 2)
                 val visible = sanitizeTerminalOutput(output.toString().substringBefore(marker))
                     .takeLast(MAX_PROJECT_TERMINAL_OUTPUT)
                 if (!autoConfirmed && shouldAutoConfirmPackageCommand(command, visible)) {
@@ -1729,13 +1742,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
                 val detectedPreviewUrl = detectPreviewUrl(visible)
                 _state.update { current ->
-                    if (current.activeProject?.id == projectId) {
-                        current.copy(
+                    val scoped = current.scopedTerminals[projectId]
+                    val updated = if (scoped?.rootPath != run.rootPath) current else current.copy(
+                        scopedTerminals = current.scopedTerminals + (projectId to scoped.copy(liveOutput = visible)),
+                    )
+                    if (current.activeProject?.let { it.id == projectId && it.rootPath == run.rootPath } == true) {
+                        updated.copy(
                             projectTerminalLiveOutput = visible,
                             previewReady = current.previewReady || detectedPreviewUrl != null,
                             previewUrl = detectedPreviewUrl ?: current.previewUrl,
                         )
-                    } else current
+                    } else updated
                 }
             }
         }
@@ -1837,13 +1854,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             ProjectTerminalSnapshot(
                 lines = lines.takeLast(MAX_PROJECT_TERMINAL_HISTORY),
                 cwd = root.optString("cwd", guestRoot).takeIf {
-                    it == guestRoot || it.startsWith("$guestRoot/")
+                    root.optString("rootPath", "") == project.rootPath &&
+                        (it == guestRoot || it.startsWith("$guestRoot/")) &&
+                        it.split('/').none { segment -> segment == ".." }
                 } ?: guestRoot,
             )
         }.getOrDefault(ProjectTerminalSnapshot(cwd = guestRoot))
     }
 
-    private fun saveProjectTerminal(projectId: String, cwd: String, lines: List<TerminalOutputLine>) {
+    private fun saveProjectTerminal(projectId: String, rootPath: String, cwd: String, lines: List<TerminalOutputLine>) {
         runCatching {
             val file = terminalHistoryFile(projectId)
             file.parentFile?.mkdirs()
@@ -1857,7 +1876,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         .put("exitCode", line.exitCode),
                 )
             }
-            file.writeText(JSONObject().put("cwd", cwd).put("lines", array).toString())
+            file.writeText(JSONObject().put("rootPath", rootPath).put("cwd", cwd).put("lines", array).toString())
         }
     }
 
@@ -1885,6 +1904,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private fun selectedAndroidRoot(project: Project): File? =
         projectWorkspaceRoot(project).takeIf { allowsSelectedApkTarget(project, it) }
 
+    fun setProjectGitHubActionsOnly(override: Boolean?) {
+        val current = state.value
+        val project = current.activeProject?.takeIf { current.workspaceVisible && current.readOnlyProject == null } ?: return
+        val root = runCatching { projectWorkspaceRoot(project) }.getOrNull() ?: return
+        if (!hasAndroidAppTarget(project, root) || projectHasLiveWork(project.id, current) ||
+            current.androidBuildRunning || current.cloudBuildRunning) return
+        cloudStore.setProjectBuildOnlyOverride(project.id, override)
+        _state.update { it.copy(projectGitHubActionsOnlyOverrides = cloudStore.projectBuildOnlyOverrides()) }
+    }
+
     fun buildAndRunAndroidApp() {
         performAndroidAction(AndroidAction.BUILD_AND_RUN)
     }
@@ -1893,7 +1922,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (reviewingChanges) return
         val selected = _state.value.activeProject ?: return
         val root = runCatching { projectWorkspaceRoot(selected) }.getOrNull() ?: return
-        when (val plan = ApkWorkflowAction.plan(selectedWorkflow(selected, root), action, cloudStore.buildOnlyEnabled)) {
+        when (val plan = ApkWorkflowAction.plan(selectedWorkflow(selected, root), action, cloudStore.buildOnlyEnabledFor(selected.id))) {
             ApkWorkflowAction.Unavailable ->
                 _state.update { it.copy(toastMessage = str(R.string.cloud_not_an_android_project)) }
             is ApkWorkflowAction.Cloud -> startCloudBuildOrAskRepository()
@@ -1912,6 +1941,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val project = current.activeProject ?: return false
         if (current.isRunning || current.projectTerminalRunning || current.androidBuildRunning) return false
         val workspace = selectedAndroidRoot(project) ?: return false
+        if (com.orqen.harness.cloud.LocalProjectApkSigning(getApplication())
+                .pinnedPackage(project.id) != null) return false
         val apk = findReusableDebugApk(workspace) ?: return false
         if (launch) {
             if (AndroidAppInstaller.openIfAlreadyInstalled(getApplication(), apk)) {
@@ -2082,14 +2113,52 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    private fun startAndroidGradleTask(task: String, action: AndroidAction) {
+    fun buildAndroidLocallyWithSelectedKey() {
+        val current = state.value
+        val project = current.activeProject ?: return
+        val root = runCatching { projectWorkspaceRoot(project) }.getOrNull() ?: return
+        if (!hasAndroidAppTarget(project, root) || current.projectSigningImportBusy || projectHasLiveWork(project.id, current)) return
+        val target = selectedAndroidRoot(project) ?: return
+        if (cloudStore.buildOnlyEnabledFor(project.id)) {
+            _state.update { it.copy(toastMessage = str(R.string.cloud_build_only_enabled)) }
+            return
+        }
+        val pkg = AndroidWorkflowTemplate.detect(target)?.applicationId
+        if (pkg == null || !com.orqen.harness.cloud.LocalProjectApkSigning(getApplication()).configured(project.id, pkg)) {
+            _state.update { it.copy(toastMessage = str(R.string.signing_import_title)) }
+            return
+        }
+        val action = AndroidAction.FORCE_BUILD
+        val plan = ApkWorkflowAction.plan(selectedWorkflow(project, root), action, false) as? ApkWorkflowAction.Gradle ?: return
+        startAndroidGradleTask(plan.task, action, forceLocal = true)
+    }
+
+    private fun startAndroidGradleTask(task: String, action: AndroidAction, forceLocal: Boolean = false) {
         val project = _state.value.activeProject ?: return
         if (_state.value.androidBuildRunning) return
-        if (task != "clean" && cloudStore.buildOnlyEnabled) {
-            startCloudBuildOrAskRepository()
+        if (task != "clean" && cloudStore.buildOnlyEnabledFor(project.id)) {
+            if (forceLocal) _state.update { it.copy(toastMessage = str(R.string.cloud_build_only_enabled)) }
+            else startCloudBuildOrAskRepository()
             return
         }
         if (!installer.isStackInstalled(DevStack.ANDROID)) {
+            if (!forceLocal && task != "clean") {
+                val current = state.value
+                val root = runCatching { projectWorkspaceRoot(project) }.getOrNull()
+                val repository = cloudStore.loadRepository(project.id)
+                if (root != null && hasAndroidAppTarget(project, root) &&
+                    current.activeProject?.id == project.id && current.activeProject?.rootPath == project.rootPath &&
+                    !projectHasLiveWork(project.id, current) && !current.projectSigningImportBusy &&
+                    !current.githubLogin.isNullOrBlank() && current.githubAuthStatus == GitHubAuthStatus.CONNECTED &&
+                    current.cloudRepositoryCanPush && repository != null &&
+                    current.cloudRepository?.projectId == project.id &&
+                    current.cloudRepository?.fullName.equals(repository.fullName, ignoreCase = true) &&
+                    current.cloudRepository?.defaultBranch == repository.defaultBranch &&
+                    projectGitHubAccountMismatch(project.id, current.githubLogin) == null) {
+                    startCloudBuild(project, repository, targetChatId = current.activeChatId)
+                    return
+                }
+            }
             _state.update {
                 it.copy(toastMessage = str(R.string.vm_android_tools_missing))
             }
@@ -2184,7 +2253,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
                 if (task == "clean") null else {
                     _state.update { it.copy(androidBuildStage = AndroidBuildStage.FINDING_APK, androidBuildMessage = str(R.string.an_finding_apk)) }
-                    findDebugApk(workspace) ?: error(str(R.string.an_no_debug_apk_found))
+                    val candidate = findDebugApk(workspace) ?: error(str(R.string.an_no_debug_apk_found))
+                    val plannedPackage = AndroidWorkflowTemplate.detect(workspace)?.applicationId
+                    val signing = com.orqen.harness.cloud.LocalProjectApkSigning(getApplication())
+                    if (!forceLocal && signing.pinnedPackage(project.id) == null) candidate else {
+                        check(plannedPackage != null && signing.configured(project.id, plannedPackage)) {
+                            "The configured local signer is unavailable or the APK package changed."
+                        }
+                        signing.sign(project.id, plannedPackage, workspace, candidate)
+                    }
                 }
             }.onSuccess { apk ->
                 val shouldInstallAndRun = apk != null && action == AndroidAction.BUILD_AND_RUN
@@ -2885,15 +2962,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         scopeKey: String = "",
         command: String? = null,
         vettedPrivateInstall: Boolean = false,
+        contextProvider: () -> com.orqen.harness.runtime.PermissionContinuationGate.Context = ::currentPermissionContext,
         retry: () -> Unit,
     ): Boolean {
-        val context = currentPermissionContext()
+        val context = contextProvider()
         val request = com.orqen.harness.runtime.PermissionRequest(category, context.projectId, scopeKey, detail, command, vettedPrivateInstall)
         return permissionContinuationGate.mayProceed(
             context = context,
             request = request,
             decide = { com.orqen.harness.runtime.ProjectSafetyDefaults.decide(request) },
-            currentContext = ::currentPermissionContext,
+            currentContext = contextProvider,
             showApproval = { reason, approve ->
                 _state.update {
                     it.copy(
@@ -5016,6 +5094,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         ParallelProjectWork.forget(project.id)
         configureBridgeRoots(project.id, project.rootPath)
         val terminal = loadProjectTerminal(project)
+        val terminalRun = projectTerminalRuns.matching(project.id, project.rootPath)
+        val terminalDisplay = current.scopedTerminals[project.id]?.takeIf { it.rootPath == project.rootPath }
         val suggestedRoot = if (project.rootPath.isBlank()) detectNestedProjectRoot(project) else null
         val chats = preferences.loadProjectChats(project.id).ifEmpty {
             listOf(ProjectChat(title = str(R.string.vm_main_chat))).also { preferences.saveProjectChats(project.id, it) }
@@ -5060,13 +5140,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 resolvedWorkspaceAction = null,
                 websiteProjectDetected = false,
                 filesLoading = true,
-                projectTerminalLines = terminal.lines,
-                projectTerminalLiveOutput = "",
-                projectTerminalRunning = false,
-                projectTerminalCwd = terminal.cwd,
-                projectTerminalCommand = null,
+                projectTerminalLines = terminalDisplay?.lines ?: terminal.lines,
+                projectTerminalLiveOutput = terminalDisplay?.liveOutput.orEmpty(),
+                projectTerminalRunning = terminalRun != null,
+                projectTerminalCwd = terminalDisplay?.cwd ?: terminal.cwd,
+                projectTerminalCommand = terminalDisplay?.command,
                 projectTerminalDraft = null,
-                pendingTerminalCommand = null,
                 suggestedProjectRoot = suggestedRoot,
                 previewReady = false,
                 previewUrl = null,
@@ -5385,7 +5464,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         } else {
             val verification = kotlinVerificationTask(project, chatId)
             if (verification != null) {
-                if (!cloudStore.buildOnlyEnabled) {
+                if (!cloudStore.buildOnlyEnabledFor(project.id)) {
                     _state.update { it.copy(toastMessage = str(R.string.cloud_kotlin_verify_enable)) }
                 } else {
                     startCloudBuildOrAskRepository()
@@ -5470,7 +5549,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
         val visible = ProjectChatProse.filter(AutomaticMemory.split(outcome.text).first)
         val root = runCatching { projectWorkspaceRoot(project) }.getOrNull()
-        val needsCloud = !outcome.failed && checkpoint != null && cloudStore.buildOnlyEnabled &&
+        val needsCloud = !outcome.failed && checkpoint != null && cloudStore.buildOnlyEnabledFor(project.id) &&
             root != null && hasAndroidAppTarget(project, root) &&
             (checkpoint.phase == TaskPhase.VERIFICATION_PENDING ||
                 ProjectAutoBuildIntent.allows(checkpoint.originalPrompt, checkpoint.originalPrompt, outcome.changedFiles))
@@ -5512,7 +5591,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (!ignoreRepositoryAction && current.cloudRepositoryActionRunning &&
             (current.projectRepositorySetup?.id ?: current.activeProject?.id) == projectId) return true
         if (AgentRunHost.ownsProjectWork(projectId) || ParallelProjectWork.owns(projectId) ||
-            cloudPushOwner == projectId || projectTerminalProjectId == projectId || projectId in scopedFilesPublishing ||
+            cloudPushOwner == projectId || projectTerminalRuns.get(projectId) != null || projectId in scopedFilesPublishing ||
             current.pendingDiscussionTurns.keys.any { it.first == projectId }) return true
         if (current.activeProject?.id != projectId) return false
         if (cloudBuildJob?.isCompleted == false || swarmJob?.isCompleted == false ||
@@ -5548,7 +5627,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         // remote run. A finished build isn't a new background task.
                         it.isRunning && !it.runPhase.isTerminal && it.taskFinishedAtMillis == null &&
                             cloudBuildJob?.isActive != true -> str(R.string.vm_task_continues_background)
-                        it.projectTerminalRunning && !projectTerminalStopRequested -> str(R.string.vm_terminal_continues_background)
+                        it.projectTerminalRunning && projectTerminalRuns.get(active.id)?.stopRequested != true -> str(R.string.vm_terminal_continues_background)
                         else -> null
                     },
                 )
@@ -5608,7 +5687,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 projectTerminalCwd = "/workspace",
                 projectTerminalCommand = null,
                 projectTerminalDraft = null,
-                pendingTerminalCommand = null,
                 suggestedProjectRoot = null,
                 previewReady = false,
                 previewUrl = null,
@@ -5796,6 +5874,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val workspace: com.orqen.harness.voice.AssistantWorkspaceBinding,
         val login: String,
         val destination: FilesPushDestination,
+        val buildWorkflow: String?,
+        val requestedFromChat: String?,
     )
 
 
@@ -5804,7 +5884,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             if (current.filesPushByProject[projectId]?.ticket != ticket ||
                 current.projects.none { it.id == projectId }) current
             else current.copy(filesPushByProject = current.filesPushByProject +
-                (projectId to WorkspaceFilesPushState(ticket, message = message)))
+                (projectId to WorkspaceFilesPushState(ticket, message = message,
+                    requestedFromChat = current.filesPushByProject[projectId]?.requestedFromChat)))
         }
     }
 
@@ -5815,6 +5896,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         FilesPushIssue.CHANGED -> R.string.files_push_target_changed
         FilesPushIssue.PRIVATE_FILES -> R.string.files_push_private_files
         FilesPushIssue.UNSAFE_CONFIG -> R.string.files_push_unsupported_config
+        FilesPushIssue.UNSAFE_METADATA -> when ((error as? FilesPushException)?.metadataIssue) {
+            FilesPushMetadataIssue.CONFIG_FILE -> R.string.files_push_metadata_config
+            FilesPushMetadataIssue.SHARED_OBJECTS -> R.string.files_push_metadata_shared
+            FilesPushMetadataIssue.WALK_LIMIT -> R.string.files_push_metadata_limit
+            FilesPushMetadataIssue.LINK -> R.string.files_push_metadata_link
+            FilesPushMetadataIssue.INSPECTION -> R.string.files_push_metadata_read
+            null -> R.string.files_push_git_metadata
+        }
+        FilesPushIssue.CONFIG_READ_FAILED -> R.string.files_push_git_config_read_failed
+        FilesPushIssue.OBJECT_REPAIR_FAILED -> R.string.files_push_git_object_repair_failed
+        FilesPushIssue.AUTHENTICATION -> R.string.files_push_remote_auth
+        FilesPushIssue.REMOTE_AHEAD -> R.string.files_push_remote_ahead
+        FilesPushIssue.BRANCH_PROTECTION -> R.string.files_push_remote_branch_protection
+        FilesPushIssue.WORKFLOW_PERMISSION -> R.string.files_push_remote_workflow_permission
+        FilesPushIssue.NETWORK -> R.string.files_push_remote_network
         else -> R.string.git_push_failed
     })
 
@@ -5829,15 +5925,89 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             parallelWorkspace(project) == binding
     }
 
-    internal fun openParallelFilesPush(projectId: String) {
-        val project = visibleParallelProject(projectId) ?: return
+    private fun visibleFilesPushProject(projectId: String): Project? {
+        val now = state.value
+        if (now.readOnlyProject != null) return visibleParallelProject(projectId)
+        return now.activeProject?.takeIf {
+            now.workspaceVisible && it.id == projectId && now.deletingProjectId != projectId
+        }
+    }
+
+    private fun visiblePushChat(projectId: String): String? = state.value.let { current ->
+        if (visibleFilesPushProject(projectId) == null) null
+        else if (current.readOnlyProject != null) current.readOnlyChatId
+        else current.activeChatId
+    }
+
+    internal fun repairLocalWorkspaceGit(projectId: String) {
+        val project = visibleFilesPushProject(projectId) ?: return
+        val current = state.value
+        if (current.filesPushByProject[projectId]?.busy == true) return
+        val lock = workspaceUploadLocks.getOrPut(projectId) { kotlinx.coroutines.sync.Mutex() }
+        if (projectHasLiveWork(projectId, current) || current.parallelImporting.any { it.first == projectId } ||
+            current.activeProject?.id == projectId && current.projectExportRunning ||
+            VoiceCallState.view.value?.owner?.projectId == projectId || !lock.tryLock()) {
+            _state.update { it.copy(toastMessage = str(R.string.cloud_repository_push_busy)) }
+            return
+        }
+        if (!scopedFilesPublishing.add(projectId)) {
+            lock.unlock()
+            return
+        }
+        val ticket = UUID.randomUUID().toString()
+        filesPushReviews.remove(projectId)
+        _state.update { it.copy(filesPushByProject = it.filesPushByProject +
+            (projectId to WorkspaceFilesPushState(ticket, busy = true,
+                message = str(R.string.files_git_local_repair_checking)))) }
+        viewModelScope.launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
+            try {
+                val repaired = withContext(Dispatchers.IO) {
+                    val binding = parallelWorkspace(project) ?: throw FilesPushException(FilesPushIssue.CHANGED)
+                    val backup = getApplication<Application>().filesDir.toPath().toRealPath().resolve("git-link-recovery")
+                    com.orqen.harness.cloud.repairWorkspaceGitLinks(binding.root.toFile(), backup) {
+                        val latest = state.value
+                        latest.deletingProjectId != projectId &&
+                            latest.filesPushByProject[projectId]?.ticket == ticket &&
+                            latest.projects.any { it.id == projectId && it.rootPath == project.rootPath } &&
+                            parallelWorkspace(project) == binding
+                    }
+                }
+                scopedPushMessage(projectId, ticket,
+                    if (repaired == 0) str(R.string.files_git_local_repair_clean)
+                    else str(R.string.files_git_local_repair_done, repaired))
+            } catch (cancelled: CancellationException) {
+                scopedPushMessage(projectId, ticket, str(R.string.files_git_local_repair_interrupted))
+                throw cancelled
+            } catch (failure: Exception) {
+                val problem = failure as? FilesPushException
+                scopedPushMessage(projectId, ticket, when {
+                    problem?.metadataIssue == FilesPushMetadataIssue.LINK ->
+                        str(R.string.files_git_local_repair_unsupported)
+                    problem?.issue == FilesPushIssue.NOT_REPO -> str(R.string.files_git_local_repair_layout)
+                    else -> scopedPushError(failure)
+                })
+            } finally {
+                scopedFilesPublishing.remove(projectId)
+                lock.unlock()
+                if (state.value.activeProject?.id == projectId && state.value.readOnlyProject == null) refreshProjectFiles()
+            }
+        }
+    }
+
+    internal fun openParallelFilesPush(projectId: String) = openFilesPushReview(projectId)
+
+    private fun openFilesPushReview(projectId: String, fromChat: String? = null,
+        request: ProjectChatPushRequest? = null) {
+        if (fromChat != null && visiblePushChat(projectId) != fromChat) return
+        val project = visibleFilesPushProject(projectId) ?: return
         val current = state.value
         if (!requireProjectGitHubAccount(projectId)) return
         if (current.filesPushByProject[projectId]?.busy == true) return
         val ticket = UUID.randomUUID().toString()
         filesPushReviews.remove(projectId)
         _state.update { it.copy(filesPushByProject = it.filesPushByProject +
-            (projectId to WorkspaceFilesPushState(ticket, busy = true, message = str(R.string.files_push_checking)))) }
+            (projectId to WorkspaceFilesPushState(ticket, busy = true, message = str(R.string.files_push_checking),
+                requestedFromChat = fromChat))) }
         val login = current.githubLogin?.takeIf(String::isNotBlank)
         if (login == null || current.githubAuthStatus != GitHubAuthStatus.CONNECTED) {
             scopedPushMessage(projectId, ticket, str(R.string.files_push_connect_github))
@@ -5852,9 +6022,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 val review = withContext(Dispatchers.IO) {
                     val binding = parallelWorkspace(project) ?: throw FilesPushException(FilesPushIssue.CHANGED)
                     val target = scopedFilesPublisher(project, binding, login).preview()
-                    FilesPushReview(ticket, project, binding, login, target)
+                    if (request != null && !request.matchesBranch(target.branch)) {
+                        throw FilesPushException(FilesPushIssue.NO_BRANCH)
+                    }
+                    val root = binding.root.toFile()
+                    val repository = cloudStore.loadRepository(project.id)
+                    val inspector = com.orqen.harness.cloud.WorkflowTriggerInspector
+                    val workflow = if (repository == null) inspector.inspect(root)
+                        else inspector.inspectExact(root, repository.workflowFile)
+                    val eligible = (repository == null || repository.fullName.equals(target.repository, true)) &&
+                        com.orqen.harness.cloud.eligibleFilesPushBuild(hasAndroidAppTarget(project, root),
+                            target.branch, repository?.defaultBranch, workflow)
+                    FilesPushReview(ticket, project, binding, login, target, workflow.workflowPath.takeIf { eligible }, fromChat)
                 }
-                if (visibleParallelProject(projectId)?.rootPath != project.rootPath ||
+                if (visibleFilesPushProject(projectId)?.rootPath != project.rootPath ||
+                    fromChat != null && visiblePushChat(projectId) != fromChat ||
                     _state.value.filesPushByProject[projectId]?.ticket != ticket) {
                     scopedPushMessage(projectId, ticket, str(R.string.files_push_target_changed))
                     return@launch
@@ -5862,11 +6044,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 filesPushReviews[projectId] = review
                 _state.update { it.copy(filesPushByProject = it.filesPushByProject +
                     (projectId to WorkspaceFilesPushState(ticket, destination = review.destination,
-                        canAutoRepairAndroid = hasAndroidAppTarget(project, projectWorkspaceRoot(project))))) }
+                        canTrackAndroidBuild = review.buildWorkflow != null, requestedFromChat = fromChat))) }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
-                scopedPushMessage(projectId, ticket, scopedPushError(failure))
+                val message = if (request?.branch != null && (failure as? FilesPushException)?.issue == FilesPushIssue.NO_BRANCH)
+                    str(R.string.files_push_chat_branch_mismatch, request.branch) else scopedPushError(failure)
+                scopedPushMessage(projectId, ticket, message)
             }
         }
     }
@@ -5877,8 +6061,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _state.update { it.copy(filesPushByProject = it.filesPushByProject - projectId) }
     }
 
-    internal fun confirmParallelFilesPush(projectId: String, ticket: String, message: String) {
+    internal fun confirmParallelFilesPush(
+        projectId: String, ticket: String, message: String, mode: com.orqen.harness.cloud.FilesPushMode,
+    ) {
         val review = filesPushReviews[projectId]?.takeIf { it.ticket == ticket } ?: return
+        if (mode == com.orqen.harness.cloud.FilesPushMode.PUSH_AND_BUILD && review.buildWorkflow == null) {
+            scopedPushMessage(projectId, ticket, str(R.string.files_push_build_unavailable))
+            return
+        }
         val commitMessage = resolveGitCommitMessage(false, "", message)
         if (commitMessage == null) {
             _state.update { it.copy(toastMessage = str(R.string.git_commit_message_invalid)) }
@@ -5886,7 +6076,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
         filesPushReviews.remove(projectId)
         val current = state.value
-        if (visibleParallelProject(projectId)?.rootPath != review.project.rootPath ||
+        if (visibleFilesPushProject(projectId)?.rootPath != review.project.rootPath ||
+            review.requestedFromChat != null && visiblePushChat(projectId) != review.requestedFromChat ||
             !scopedPushBound(review.project, review.workspace, review.login)) {
             scopedPushMessage(projectId, ticket, str(R.string.files_push_target_changed))
             return
@@ -5901,7 +6092,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         rememberProjectGitHubAccount(projectId, review.login)
         _state.update { it.copy(filesPushByProject = it.filesPushByProject +
             (projectId to WorkspaceFilesPushState(ticket, busy = true,
-                message = str(R.string.cloud_repository_pushing, review.destination.repository)))) }
+                message = str(R.string.cloud_repository_pushing, review.destination.repository),
+                requestedFromChat = review.requestedFromChat))) }
         viewModelScope.launch {
             try {
                 val (sha, pushed) = withContext(Dispatchers.IO) {
@@ -5911,7 +6103,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 scopedPushMessage(projectId, ticket, if (pushed)
                     str(R.string.cloud_repository_pushed, review.destination.repository)
                     else str(R.string.cloud_repository_push_nothing))
-                trackFilesPushBuild(review.project, review.login, review.destination, sha)
+                if (mode.observesBuild(review.buildWorkflow != null)) {
+                    trackFilesPushBuild(review.project, review.login, review.destination, sha, review.workspace,
+                        reviewedWorkflow = review.buildWorkflow, reviewedPushTicket = ticket)
+                }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
@@ -6100,6 +6295,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             VoiceCallState.owns(VoiceChatOwner(project.id, chat.id)) || swarmJob?.isActive == true ||
             current.pendingDiscussionTurns.keys.any { it.first == project.id })
             return unavailable(R.string.parallel_composer_busy)
+        if (current.parallelAttachments[project.id to chat.id].isNullOrEmpty() &&
+            (project.id to chat.id) !in current.parallelImporting) {
+            ProjectChatPushRequest.fromOwnerText(prompt)?.let { request ->
+                openFilesPushReview(project.id, chat.id, request)
+                return true
+            }
+        }
         if (!applyQueuedProjectProvider(project.id)) return unavailable(R.string.project_provider_next_unavailable)
         val selected = parallelComposerProfile(state.value, project.id, chat.id)
             ?: return unavailable(R.string.parallel_composer_api)
@@ -6121,7 +6323,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             ParallelProjectWork.start(app, project, chat, projectWorkspaceRoot(project),
                 primary?.let(::projectWorkspaceRoot) ?: File(app.filesDir, "assistant_no_primary"),
                 selected, secret, text, confirmedParallelRuns = confirmed?.tokens.orEmpty(), attachments = attachments,
-                resumableAgent = projectAgentKind(current, project.id).takeIf { it == AgentKind.DEEPSEEK_HARNESS })
+                projectAgent = projectAgentKind(state.value, project.id))
         }.getOrDefault(false)
         if (!accepted) return unavailable(R.string.parallel_work_incomplete)
         _state.update { it.copy(parallelAttachments = it.parallelAttachments - owner) }
@@ -6536,7 +6738,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     "GIT_CONFIG_NOSYSTEM" to "1", "GIT_ALLOW_PROTOCOL" to "https")
                 else environment, command,
                 guestWorkspacePath = guestPath, outputFile = output,
-                prepareAgentWorkspace = false, bindAgentBridge = false,
+                // Private workspaces support Git's normal filesystem operations. Do not
+                // turn Git object hardlinks into legacy PRoot symlink chains during clone.
+                emulateHardLinks = false, prepareAgentWorkspace = false, bindAgentBridge = false,
             )
             runCatching { process.outputStream.close() }
             val exit = awaitClone(process, output)
@@ -7241,6 +7445,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val project = current.projects.firstOrNull { it.id == projectId } ?: return
         if (current.cloudRepositoryActionRunning || current.deletingProjectId == projectId) return
         buildRequestedWhenLinkingProject = null
+        pendingFlutterWorkflow = null
         _state.update {
             it.copy(cloudRepositoryDialogVisible = true, projectRepositorySetup = project,
                 cloudRepositoryDialogMessage = null)
@@ -7272,6 +7477,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _state.update { it.copy(cloudRepositoryActionRunning = true, cloudRepositoryDialogMessage = null) }
         viewModelScope.launch {
             var failure = R.string.cloud_existing_link_failed
+            var resumeRequestedBuild = false
             try {
                 val result = withContext(Dispatchers.IO) {
                     val info = cloudGitHubApi.repository(cloudTokenProvider.token(), name)
@@ -7319,6 +7525,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 if (state.value.repositoryDialogProject()?.id == project.id) {
                     val canPush = permission && state.value.githubLogin == account &&
                         state.value.githubAuthStatus == GitHubAuthStatus.CONNECTED
+                    resumeRequestedBuild = canPush && buildRequestedWhenLinkingProject == project.id &&
+                        com.orqen.harness.workflow.WorkspaceWorkflowBinding(project).matches(state.value.activeProject)
                     buildRequestedWhenLinkingProject = null
                     _state.update {
                         val primary = it.activeProject?.id == project.id
@@ -7338,6 +7546,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 _state.update { it.copy(cloudRepositoryDialogMessage = str(R.string.cloud_existing_link_failed)) }
             } finally {
                 _state.update { it.copy(cloudRepositoryActionRunning = false) }
+                if (!state.value.cloudRepositoryDialogVisible && cloudStore.loadRepository(project.id) != null)
+                    viewModelScope.launch {
+                        if (resumeRequestedBuild && com.orqen.harness.workflow.WorkspaceWorkflowBinding(project)
+                                .matches(state.value.activeProject)) {
+                            val root = runCatching { projectWorkspaceRoot(project) }.getOrNull()
+                            if (root != null && com.orqen.harness.cloud.FlutterWorkflowTemplate.supports(root))
+                                prepareFlutterCiWorkflow()
+                            else startCloudBuildOrAskRepository(explicitAndroid = root != null && hasAndroidAppTarget(project, root))
+                        } else resumeFlutterWorkflowAfterLink(project)
+                    }
             }
         }
     }
@@ -7345,11 +7563,93 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun dismissCloudRepositoryDialog() {
         if (_state.value.cloudRepositoryActionRunning) return
         buildRequestedWhenLinkingProject = null
+        pendingFlutterWorkflow = null
         _state.update { it.copy(cloudRepositoryDialogVisible = false, projectRepositorySetup = null,
             cloudRepositoryDialogMessage = null) }
     }
 
     private var buildRequestedWhenLinkingProject: String? = null
+    private var pendingFlutterWorkflow: com.orqen.harness.workflow.WorkspaceWorkflowBinding? = null
+
+    /** Write only Orqen's fixed no-deploy Flutter workflow, never post model YAML to GitHub. */
+    fun prepareFlutterCiWorkflow() {
+        val now = state.value
+        val project = now.activeProject?.takeIf { now.workspaceVisible && now.readOnlyProject == null } ?: return
+        if (projectHasLiveWork(project.id, now) || now.cloudRepositoryActionRunning) {
+            _state.update { it.copy(toastMessage = str(R.string.cloud_build_already_running)) }
+            return
+        }
+        val binding = com.orqen.harness.workflow.WorkspaceWorkflowBinding(project)
+        val repository = cloudStore.loadRepository(project.id)
+        if (repository == null) {
+            showCloudRepositoryForProject(project.id)
+            if (_state.value.repositoryDialogProject()?.id == project.id) {
+                pendingFlutterWorkflow = binding
+                _state.update { it.copy(cloudRepositoryDialogMessage = str(R.string.flutter_ci_link_first)) }
+            }
+            return
+        }
+        val account = now.githubLogin?.takeIf(String::isNotBlank)
+        if (now.githubAuthStatus != GitHubAuthStatus.CONNECTED || account == null) {
+            _state.update { it.copy(cloudBuildConnectDialogVisible = true) }
+            return
+        }
+        if (!requireProjectGitHubAccount(project.id)) return
+        _state.update { it.copy(cloudRepositoryActionRunning = true) }
+        fun stillBound(): Boolean {
+            val latest = state.value
+            return latest.workspaceVisible && latest.readOnlyProject == null && binding.matches(latest.activeProject) &&
+                latest.githubLogin == account && latest.githubAuthStatus == GitHubAuthStatus.CONNECTED &&
+                !githubConnectionChanging() && projectGitHubAccountMismatch(project.id, account) == null &&
+                cloudStore.loadRepository(project.id) == repository &&
+                !projectHasLiveWork(project.id, latest, ignoreRepositoryAction = true)
+        }
+        viewModelScope.launch {
+            try {
+                val result = withContext(Dispatchers.IO) {
+                    val root = projectWorkspaceRoot(project)
+                    if (!com.orqen.harness.cloud.FlutterWorkflowTemplate.supports(root))
+                        return@withContext R.string.flutter_ci_unsupported
+                    if (!stillBound()) return@withContext R.string.flutter_ci_not_written
+                    val repo = cloudGitHubApi.repository(cloudTokenProvider.token(), repository.fullName)
+                    if (repo == null || !repo.fullName.equals(repository.fullName, true) ||
+                        repo.defaultBranch != repository.defaultBranch || !repo.canPush)
+                        return@withContext R.string.flutter_ci_not_written
+                    val target = com.orqen.harness.cloud.ScopedFilesPush(root, projectGuestRoot(project),
+                        scopedCloudGitRunner(), ::stillBound).preview()
+                    if (!target.repository.equals(repository.fullName, true) || target.branch != repository.defaultBranch)
+                        return@withContext R.string.flutter_ci_not_written
+                    GitSyncLocks.global.withLock(root) {
+                        if (!stillBound()) return@withLock R.string.flutter_ci_not_written
+                        com.orqen.harness.cloud.FlutterWorkflowTemplate.install(root)
+                        R.string.flutter_ci_ready
+                    }
+                }
+                if (binding.matches(state.value.activeProject)) {
+                    if (result == R.string.flutter_ci_ready) {
+                        folderMetadataCache.keys.removeAll { it.startsWith("${project.id}:") }
+                        refreshProjectFiles()
+                    }
+                    _state.update { it.copy(toastMessage = str(result)) }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                if (binding.matches(state.value.activeProject))
+                    _state.update { it.copy(toastMessage = str(R.string.flutter_ci_not_written)) }
+            } finally {
+                _state.update { it.copy(cloudRepositoryActionRunning = false) }
+            }
+        }
+    }
+
+    private fun resumeFlutterWorkflowAfterLink(project: Project) {
+        val pending = pendingFlutterWorkflow ?: return
+        if (!pending.matches(project)) return
+        pendingFlutterWorkflow = null
+        if (pending.matches(state.value.activeProject)) prepareFlutterCiWorkflow()
+    }
+
 
     internal fun createCloudRepository(expectedProjectId: String, name: String, private: Boolean) {
         val current = state.value
@@ -7445,21 +7745,36 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 _state.update { it.copy(cloudRepositoryDialogMessage = str(R.string.cloud_existing_link_failed)) }
             } finally {
                 _state.update { it.copy(cloudRepositoryActionRunning = false) }
+                if (!state.value.cloudRepositoryDialogVisible && cloudStore.loadRepository(project.id) != null)
+                    viewModelScope.launch { resumeFlutterWorkflowAfterLink(project) }
             }
         }
     }
 
+    fun importAndroidSigningKeyForBuilds(
+        uri: android.net.Uri, alias: String, storePassword: CharArray, keyPassword: CharArray?, fingerprint: String,
+    ) = importSigningKey(uri, alias, storePassword, keyPassword, fingerprint, localOnly = true, alsoGitHub = true)
+
+    fun importOriginalLocalSigningKey(
+        uri: android.net.Uri, alias: String, storePassword: CharArray, keyPassword: CharArray?, fingerprint: String,
+    ) = importSigningKey(uri, alias, storePassword, keyPassword, fingerprint, true)
+
     fun importOriginalSigningKey(
         uri: android.net.Uri, alias: String, storePassword: CharArray, keyPassword: CharArray?, fingerprint: String,
+    ) = importSigningKey(uri, alias, storePassword, keyPassword, fingerprint, !cloudStore.buildOnlyEnabledFor(state.value.activeProject?.id))
+
+    private fun importSigningKey(
+        uri: android.net.Uri, alias: String, storePassword: CharArray, keyPassword: CharArray?, fingerprint: String,
+        localOnly: Boolean,
+        alsoGitHub: Boolean = false,
     ) {
         val initial = state.value
         val project = initial.activeProject
         val repository = project?.let { cloudStore.loadRepository(it.id) }
         val application = getApplication<Application>()
-        if (project == null || repository == null || initial.projectSigningImportBusy ||
-            initial.githubAuthStatus != GitHubAuthStatus.CONNECTED || initial.githubLogin.isNullOrBlank() ||
-            githubConnectionChanging() || projectHasLiveWork(project.id, initial) ||
-            !requireProjectGitHubAccount(project.id)) {
+        if (project == null || initial.projectSigningImportBusy || projectHasLiveWork(project.id, initial) ||
+            (!localOnly && (repository == null || initial.githubAuthStatus != GitHubAuthStatus.CONNECTED ||
+                initial.githubLogin.isNullOrBlank() || githubConnectionChanging() || !requireProjectGitHubAccount(project.id)))) {
             storePassword.fill('\u0000')
             keyPassword?.fill('\u0000')
             if (!initial.projectSigningImportBusy) _state.update {
@@ -7470,21 +7785,50 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
         val binding = com.orqen.harness.workflow.WorkspaceWorkflowBinding(project)
         val login = initial.githubLogin
-        fun stillBound(): Boolean = binding.matches(state.value.activeProject) &&
+        fun localBound(): Boolean = binding.matches(state.value.activeProject) && !projectHasLiveWork(project.id, state.value)
+        fun cloudBound(): Boolean = localBound() && repository != null && !login.isNullOrBlank() &&
             state.value.githubLogin == login && state.value.githubAuthStatus == GitHubAuthStatus.CONNECTED &&
             !githubConnectionChanging() && projectGitHubAccountMismatch(project.id, login) == null &&
-            cloudStore.loadRepository(project.id) == repository && !projectHasLiveWork(project.id, state.value)
+            cloudStore.loadRepository(project.id) == repository
         _state.update { it.copy(projectSigningImportBusy = true,
             projectSigningImportScope = project.id to project.rootPath, projectSigningImportStatus = null) }
         viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
             try {
+                var githubNote: String? = null
                 val result = withContext(Dispatchers.IO) {
                     val root = projectWorkspaceRoot(project)
-                    val pkg = AndroidWorkflowTemplate.detect(root)?.applicationId
-                    if (!stillBound() || !hasAndroidAppTarget(project, root) || pkg.isNullOrBlank()) return@withContext null
-                    com.orqen.harness.cloud.AndroidProjectSigningBootstrap(application, cloudGitHubApi)
-                        .importOriginalKey(cloudTokenProvider.token(), repository, pkg, uri, alias,
-                            storePassword, keyPassword, fingerprint, stillBound = ::stillBound)
+                    val signingRoot = if (localOnly) selectedAndroidRoot(project) ?: return@withContext null else root
+                    val pkg = AndroidWorkflowTemplate.detect(signingRoot)?.applicationId
+                    if (!localBound() || !hasAndroidAppTarget(project, root) || pkg.isNullOrBlank()) return@withContext null
+                    val bootstrap = com.orqen.harness.cloud.AndroidProjectSigningBootstrap(application, cloudGitHubApi)
+                    fun importForGitHub(store: CharArray, key: CharArray?): com.orqen.harness.cloud.SigningImportResult? {
+                        try {
+                            if (!cloudBound() || AndroidWorkflowTemplate.detect(root)?.applicationId != pkg) return null
+                            return bootstrap.importOriginalKey(cloudTokenProvider.token(), requireNotNull(repository), pkg, uri, alias,
+                                store, key, fingerprint, stillBound = ::cloudBound)
+                        } finally {
+                            store.fill('\u0000')
+                            key?.fill('\u0000')
+                        }
+                    }
+                    if (!localOnly) return@withContext importForGitHub(storePassword, keyPassword)
+                    val local = com.orqen.harness.cloud.LocalProjectApkSigning(application)
+                        .importOriginal(project.id, pkg, uri, alias, storePassword.copyOf(), keyPassword?.copyOf(), fingerprint, ::localBound)
+                    if (alsoGitHub) {
+                        val github = if (local is com.orqen.harness.cloud.SigningImportResult.Saved) {
+                            try { importForGitHub(storePassword, keyPassword) }
+                            catch (cancel: CancellationException) { throw cancel }
+                            catch (_: Exception) { null }
+                        } else null
+                        githubNote = when (github) {
+                            is com.orqen.harness.cloud.SigningImportResult.Saved ->
+                                str(R.string.android_dashboard_key_git_saved)
+                            is com.orqen.harness.cloud.SigningImportResult.Blocked -> str(R.string.android_dashboard_key_git_blocked, github.message)
+                            null -> if (local is com.orqen.harness.cloud.SigningImportResult.Saved)
+                                str(R.string.android_dashboard_key_local_only) else null
+                        }
+                    }
+                    local
                 }
                 if (binding.matches(state.value.activeProject)) {
                     val message = when (result) {
@@ -7493,7 +7837,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         is com.orqen.harness.cloud.SigningImportResult.Blocked -> result.message
                         null -> str(R.string.project_signing_import_unavailable)
                     }
-                    _state.update { it.copy(projectSigningImportStatus = message) }
+                    _state.update { it.copy(projectSigningImportStatus = listOfNotNull(message, githubNote).joinToString("\n")) }
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -7532,25 +7876,61 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         startCloudBuild(project, repository, targetChatId = now.activeChatId, rebuildAndReinstall = true)
     }
 
+    /** Explicit Android dashboard request; never changes the automatic build preference. */
+    fun buildAndroidOnGitHub() {
+        val project = state.value.activeProject
+        val root = project?.let { runCatching { projectWorkspaceRoot(it) }.getOrNull() }
+        if (root != null && com.orqen.harness.cloud.FlutterWorkflowTemplate.supports(root)) {
+            prepareFlutterCiWorkflow()
+        } else {
+            startCloudBuildOrAskRepository(explicitAndroid = true)
+        }
+    }
+
     /** Entry point used by the workspace and by local build actions. */
-    fun startCloudBuildOrAskRepository() {
-        val project = _state.value.activeProject ?: return
-        if (!cloudStore.buildOnlyEnabled) return
+    fun startCloudBuildOrAskRepository() = startCloudBuildOrAskRepository(explicitAndroid = false)
+
+    private fun startCloudBuildOrAskRepository(explicitAndroid: Boolean) {
+        val state = _state.value
+        val project = state.activeProject ?: return
+        if (!explicitAndroid && !cloudStore.buildOnlyEnabledFor(project.id)) return
+        if (explicitAndroid && (projectHasLiveWork(project.id, state) || state.projectSigningImportBusy ||
+                githubConnectionChanging())) {
+            _state.update { it.copy(toastMessage = str(R.string.cloud_build_already_running)) }
+            return
+        }
         val root = runCatching { projectWorkspaceRoot(project) }.getOrNull()
-        if (root == null || !allowsSelectedApkTarget(project, root)) {
+        if (root == null || (if (explicitAndroid) !hasAndroidAppTarget(project, root)
+                            else !allowsSelectedApkTarget(project, root))) {
             _state.update { it.copy(toastMessage = str(R.string.cloud_not_an_android_project)) }
             return
         }
         if (!requireProjectGitHubAccount(project.id)) return
-        if (_state.value.githubLogin.isNullOrBlank()) {
+        if (_state.value.githubLogin.isNullOrBlank() || (explicitAndroid && _state.value.githubAuthStatus != GitHubAuthStatus.CONNECTED)) {
             _state.update { it.copy(cloudBuildConnectDialogVisible = true) }
             return
         }
         if (cloudBuildJob?.isCompleted == false) {
+            val linked = cloudStore.loadRepository(project.id)
+            val observed = cloudStore.loadRecord(project.id)
+            val login = state.githubLogin
+            // A second project's existing push-triggered CI does not need the shared repair job.
+            // Do not turn this observation into a second dispatch or build from an unknown commit.
+            if (explicitAndroid && cloudBuildJobProjectId != project.id &&
+                linked?.projectId == project.id && login != null &&
+                observed?.filesPushObserved == true && observed.status.isActive &&
+                observed.projectId == project.id && observed.branch == linked.defaultBranch &&
+                observed.repositoryFullName.equals(linked.fullName, true) &&
+                com.orqen.harness.cloud.CloudArtifactProof.exactCommit(observed.headSha, linked.lastPushedSha) &&
+                filesPushWatchAllowed(project, login)) {
+                if (filesBuildWatches[project.id]?.isActive != true) watchFilesPushBuild(project, linked, login)
+                return
+            }
             _state.update { it.copy(toastMessage = str(R.string.cloud_build_already_running)) }
             return
         }
-        val repository = _state.value.cloudRepository ?: cloudStore.loadRepository(project.id)
+        val repository = if (explicitAndroid) cloudStore.loadRepository(project.id)
+            else _state.value.cloudRepository?.takeIf { it.projectId == project.id } ?: cloudStore.loadRepository(project.id)
         if (repository == null) {
             buildRequestedWhenLinkingProject = project.id
             _state.update { it.copy(cloudRepositoryDialogVisible = true, projectRepositorySetup = null, cloudRepositoryDialogMessage = null) }
@@ -8027,16 +8407,27 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         login: String?,
         destination: FilesPushDestination? = null,
         sha: String? = null,
+        reviewedWorkspace: com.orqen.harness.voice.AssistantWorkspaceBinding? = null,
+        reviewedWorkflow: String? = null,
+        reviewedPushTicket: String? = null,
     ) {
         if (login.isNullOrBlank() || !filesPushWatchAllowed(project, login)) return
         val ticket = UUID.randomUUID()
         filesBuildTickets[project.id] = ticket
         viewModelScope.launch {
             val root = runCatching { projectWorkspaceRoot(project) }.getOrNull() ?: return@launch
-            if (!hasAndroidAppTarget(project, root)) return@launch
+            val binding = reviewedWorkspace ?: parallelWorkspace(project) ?: return@launch
+            fun stillBound(): Boolean = scopedPushBound(project, binding, login) &&
+                filesPushWatchAllowed(project, login)
+            if (root.canonicalFile != binding.root.toFile() || !stillBound() ||
+                !hasAndroidAppTarget(project, root)) return@launch
             val tracked = withContext(Dispatchers.IO) {
                 try {
-                    val git = cloudGitRunner()
+                    if (reviewedWorkflow != null && !com.orqen.harness.cloud.WorkflowTriggerInspector
+                            .inspectExact(root, reviewedWorkflow).shouldReusePushAutoBuild(destination?.branch.orEmpty(), true)) {
+                        return@withContext null
+                    }
+                    val git = scopedCloudGitRunner()
                     fun read(vararg args: String): String? =
                         git.run(root, projectGuestRoot(project), args.toList(), emptyMap())
                             .takeIf { it.succeeded }?.output?.trim()
@@ -8051,23 +8442,41 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         FilesPushDestination(remote, branch)
                     }
                     val head = sha ?: read("rev-parse", "HEAD") ?: return@withContext null
+                    if (!stillBound()) return@withContext null
                     val token = cloudTokenProvider.token()
+                    if (!stillBound()) return@withContext null
                     val info = cloudGitHubApi.repository(token, push.repository) ?: return@withContext null
                     if (info.defaultBranch != push.branch) return@withContext null
                     var remoteHead = cloudGitHubApi.branchHead(token, push.repository, push.branch)
                     for (wait in listOf(400L, 1_200L)) {
                         if (com.orqen.harness.cloud.CloudArtifactProof.exactCommit(head, remoteHead)) break
                         delay(wait)
+                        if (!stillBound()) return@withContext null
                         remoteHead = cloudGitHubApi.branchHead(token, push.repository, push.branch)
                     }
                     com.orqen.harness.cloud.FilesPushBuildTracking.repository(
                         project.id, cloudStore.loadRepository(project.id), push, head, info, remoteHead,
-                    )
+                    )?.let { tracked ->
+                        val workflowPath = reviewedWorkflow ?: com.orqen.harness.cloud.WorkflowTriggerInspector
+                            .inspect(root, tracked.workflowFile).workflowPath
+                        tracked.copy(workflowFile = workflowPath)
+                    }
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (_: Exception) { null }
-            } ?: return@launch
-            if (filesBuildTickets[project.id] != ticket || !filesPushWatchAllowed(project, login)) return@launch
+            }
+            if (tracked == null) {
+                if (reviewedWorkflow != null && filesBuildTickets[project.id] == ticket && stillBound()) {
+                    _state.update { current ->
+                        val pushState = current.filesPushByProject[project.id] ?: return@update current
+                        if (pushState.busy || pushState.ticket != reviewedPushTicket) current
+                        else current.copy(filesPushByProject = current.filesPushByProject +
+                            (project.id to pushState.copy(message = str(R.string.files_push_build_unverified))))
+                    }
+                }
+                return@launch
+            }
+            if (filesBuildTickets[project.id] != ticket || !stillBound()) return@launch
             val previous = cloudStore.loadRecord(project.id)
             val current = com.orqen.harness.cloud.FilesPushBuildTracking.begin(tracked, previous)
             cloudStore.saveRepository(tracked)
@@ -8077,14 +8486,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 com.orqen.harness.cloud.CloudArtifactProof.exactCommit(previous.headSha, tracked.lastPushedSha)) {
                 return@launch // Explicit rebuild is the retry control for an already settled commit.
             }
-            if (tracked.lastPushedSha != null &&
+            showFilesPushBuild(project, tracked, current)
+            // Scoped observation never needs the shared chat/repair slot. If occupied by any
+            // other project, keep watching this project's GitHub run instead of dropping it.
+            if (reviewedWorkflow == null && tracked.lastPushedSha != null && cloudBuildJob?.isCompleted != false &&
+                !latest.isRunning && latest.readOnlyProject == null &&
                 com.orqen.harness.workflow.WorkspaceWorkflowBinding(project).matches(latest.activeProject) &&
                 !projectHasLiveWork(project.id, latest) && !latest.projectSigningImportBusy &&
                 VoiceCallState.view.value?.owner?.projectId != project.id) {
                 startCloudBuild(project, tracked, targetChatId = latest.activeChatId, observedPushSha = tracked.lastPushedSha)
             } else {
-                showFilesPushBuild(project, tracked, current)
-                watchFilesPushBuild(project, tracked, login)
+                watchFilesPushBuild(project, tracked, login, binding)
             }
         }
     }
@@ -8119,16 +8531,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    private fun watchFilesPushBuild(project: Project, repository: ProjectRepository, login: String) {
+    private fun watchFilesPushBuild(
+        project: Project,
+        repository: ProjectRepository,
+        login: String,
+        expectedWorkspace: com.orqen.harness.voice.AssistantWorkspaceBinding? = parallelWorkspace(project),
+    ) {
+        if (expectedWorkspace == null || repository.projectId != project.id) return
         filesBuildWatches[project.id]?.cancel()
         val watch = viewModelScope.launch(start = CoroutineStart.LAZY) {
             val root = runCatching { projectWorkspaceRoot(project) }.getOrNull() ?: return@launch
-            val engine = cloudEngine(project)
-            fun stillCurrent(): Boolean = filesPushWatchAllowed(project, login) &&
-                cloudStore.loadRepository(project.id)?.let {
-                    it.fullName.equals(repository.fullName, true) && it.lastPushedSha == repository.lastPushedSha &&
-                        it.defaultBranch == repository.defaultBranch
-                } == true
+            if (root.canonicalFile != expectedWorkspace.root.toFile()) return@launch
+            val engine = cloudEngine(project, useScopedGit = true)
+            fun stillCurrent(): Boolean = scopedPushBound(project, expectedWorkspace, login) &&
+                filesPushWatchAllowed(project, login) &&
+                com.orqen.harness.cloud.FilesPushBuildTracking.sameBuild(repository, cloudStore.loadRepository(project.id))
             val until = android.os.SystemClock.elapsedRealtime() + 30 * 60_000L
             val discoverUntil = android.os.SystemClock.elapsedRealtime() + 2 * 60_000L
             while (stillCurrent()) {
@@ -8201,6 +8618,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val now = state.value
             val observedSha = tracked.lastPushedSha
             if (observed.status == CloudBuildStatus.FAILED && observedSha != null &&
+                cloudBuildJob?.isCompleted != false && !now.isRunning &&
                 !projectHasLiveWork(project.id, now) && !now.projectSigningImportBusy &&
                 VoiceCallState.view.value?.owner?.projectId != project.id) {
                 val root = runCatching { projectWorkspaceRoot(project) }.getOrNull()
@@ -8570,7 +8988,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     checkpoint.projectRootPath != project.rootPath)
             val accountMismatch = projectGitHubAccountMismatch(project.id)
             val unavailable = when {
-                !cloudStore.buildOnlyEnabled -> str(R.string.cloud_kotlin_verify_enable)
+                !cloudStore.buildOnlyEnabledFor(project.id) -> str(R.string.cloud_kotlin_verify_enable)
                 savedRootChanged -> str(R.string.cloud_automatic_workspace_changed)
                 root == null || !hasAndroidAppTarget(project, root) -> str(R.string.cloud_not_an_android_project)
                 githubConnectionChanging() || selected.githubLogin.isNullOrBlank() -> str(R.string.cloud_connect_github_first)
@@ -8614,7 +9032,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 _state.value.activeProject?.rootPath != project.rootPath ||
                 _state.value.activeChatId != current.chatId ||
                 _state.value.pendingCloudCompletion?.taskId != current.taskId) return@launch
-            if (!cloudStore.buildOnlyEnabled || githubConnectionChanging() ||
+            if (!cloudStore.buildOnlyEnabledFor(project.id) || githubConnectionChanging() ||
                 projectGitHubAccountMismatch(project.id) != null ||
                 cloudStore.loadRepository(project.id)?.fullName != repository?.fullName) {
                 finishWithoutBuild(failureNote(str(R.string.cloud_automatic_workspace_changed)), failed = true)
@@ -8841,7 +9259,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun shouldDeferCompletionForCloudBuild(project: Project?): Boolean {
-        if ((!cloudStore.buildOnlyEnabled && !_state.value.githubActionsBuildOnly) || project == null) return false
+        if (project == null || !cloudStore.buildOnlyEnabledFor(project.id)) return false
         if (!currentTurnMayAutoBuild()) return false
         val root = runCatching { projectWorkspaceRoot(project) }.getOrNull() ?: return false
         return hasAndroidAppTarget(project, root)
@@ -9606,6 +10024,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
                 transcriptWrites.discardProject(project.id) { preferences.deleteProjectChats(project.id) }
                 cloudStore.removeRepository(project.id)
+                cloudStore.setProjectBuildOnlyOverride(project.id, null)
                 preferences.forgetProjectGitHubAccount(project.id)
                 true
             } catch (cancel: kotlinx.coroutines.CancellationException) {
@@ -9625,6 +10044,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         folderMetadataCache.keys.removeAll { it.startsWith("${project.id}:") }
         _state.update {
             it.copy(projects = it.projects.filterNot { saved -> saved.id == project.id },
+                projectGitHubActionsOnlyOverrides = it.projectGitHubActionsOnlyOverrides - project.id,
                 projectGitHubAccounts = it.projectGitHubAccounts - project.id)
         }
         return true
@@ -9657,7 +10077,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val projects = current.projects.map { if (it.id == updated.id) updated else it }
         val guestRoot = projectGuestRoot(updated)
         preferences.saveProjects(projects)
-        saveProjectTerminal(updated.id, guestRoot, current.projectTerminalLines)
+        saveProjectTerminal(updated.id, updated.rootPath, guestRoot, current.projectTerminalLines)
         _state.update {
             it.copy(
                 projects = projects,
@@ -11561,6 +11981,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val phase = when {
                 alternate?.approval != null -> "waiting_for_approval"
                 alternate?.running == true -> "running"
+                alternate?.completion != null -> alternate.completion.status
                 alternate?.problem != null -> "failed"
                 alternate?.messages != null && alternate.fileOnly -> "finished_unverified"
                 !active -> null
@@ -11668,6 +12089,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             return JSONObject().put("project_id", projectId).put("state", when {
                 parallel?.approval != null -> "waiting_for_approval"
                 parallel?.running == true -> "running"
+                parallel?.completion != null -> parallel.completion.status
                 parallel?.problem != null -> "failed"
                 parallel?.messages != null -> if (parallel.fileOnly) "finished_unverified" else "finished"
                 selected && (current.pendingApproval != null || current.pendingPermission != null) -> "waiting_for_approval"
@@ -11731,6 +12153,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     parallel?.approval != null || current.pendingApproval != null || current.pendingPermission != null -> "waiting_for_approval"
                     parallel?.running == true || current.isRunning -> "running"
                     current.androidBuildRunning || current.cloudBuildRunning -> "building"
+                    parallel?.completion != null -> parallel.completion.status
                     parallel?.problem != null -> "failed"
                     parallel?.messages != null -> "finished_unverified"
                     current.interruptedTaskAvailable -> "interrupted"
@@ -12135,7 +12558,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     answer = when {
                         run.running -> ""
                         run.problem != null -> str(R.string.call_work_paused)
-                        run.fileOnly -> listOfNotNull(str(R.string.parallel_voice_not_verified),
+                        run.completion == com.orqen.harness.runtime.ParallelCompletion.UNVERIFIED ||
+                            run.completion == null && run.fileOnly -> listOfNotNull(str(R.string.parallel_voice_not_verified),
                             run.resultText.take(340).takeIf(String::isNotBlank)).joinToString(" ")
                         else -> run.resultText
                     },
@@ -12166,7 +12590,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val selected = _state.value
         val project = selected.activeProject ?: return
         val chat = selected.activeChatId ?: return
-        if (!cloudStore.buildOnlyEnabled || projectHasLiveWork(project.id, selected) ||
+        if (!cloudStore.buildOnlyEnabledFor(project.id) || projectHasLiveWork(project.id, selected) ||
             AgentRunHost.isRunning || AgentRunHost.isResuming || cloudBuildJob?.isActive == true ||
             selected.androidBuildRunning || currentTaskId != null) return
         val run = ParallelProjectWork.forProject(project.id)?.takeIf {
@@ -12250,6 +12674,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun sendPrompt(prompt: String, selectedSkill: String?): Boolean {
         val before = state.value
+        val project = before.activeProject
+        val chat = before.projectChats.firstOrNull { it.id == before.activeChatId && it.mode == ProjectChatMode.WORK }
+        if (project != null && chat != null && visiblePushChat(project.id) == chat.id &&
+            selectedSkill.isNullOrBlank() && before.pendingAttachments.isEmpty()) {
+            ProjectChatPushRequest.fromOwnerText(prompt)?.let { request ->
+                openFilesPushReview(project.id, chat.id, request)
+                return true
+            }
+        }
         sendPromptInternal(prompt, selectedSkill, confirmedIdea = false)
         return acceptedComposerSubmission(before, state.value)
     }
@@ -12491,6 +12924,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (ParallelProjectWork.owns(project.id) ||
             (ParallelProjectWork.busy() && !state.value.isRunning)) {
             _state.update { it.copy(toastMessage = str(R.string.parallel_work_slot_busy)) }
+            return
+        }
+        // These exact commands belong only to a saved, stopped plan, never a new model turn.
+        if (voice == null && replyTo == null && selectedSkill.isNullOrBlank() &&
+            state.value.pendingAttachments.isEmpty() &&
+            com.orqen.harness.runtime.ManagedWorkJournal.isOwnerPlanCommand(prompt)) {
+            if (!sendToInterruptedTask(project, prompt, emptyList(), null, null)) {
+                _state.update { it.copy(toastMessage = str(R.string.managed_plan_control_unavailable)) }
+            }
             return
         }
         // Route new text to its owning live task before standalone browser/survey handling.
@@ -13297,7 +13739,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 // thinking. The row reports the real stage and is replaced as the run advances.
                 liveProcess = listOf(
                     ActivityItem(
-                        str(R.string.rt_bridge_starting, it.agentKind.title),
+                        str(R.string.rt_bridge_starting, com.orqen.harness.runtime.RuntimeEngineIdentity.label(it.agentKind)),
                         requestPlanningSummary(requestText, it.agentKind),
                         false,
                     ),
@@ -13305,7 +13747,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 liveThinking = false,
                 runPhase = RunPhase.PREPARING_RUNTIME,
                 recovery = null,
-                statusRowTitle = str(R.string.rt_bridge_starting, it.agentKind.title),
+                statusRowTitle = str(R.string.rt_bridge_starting, com.orqen.harness.runtime.RuntimeEngineIdentity.label(it.agentKind)),
                 activeThinkingBlockId = null,
                 lastFinishedThinkingBlockId = null,
                 taskStartedAtMillis = startedAt,
@@ -14307,7 +14749,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             stateBeforeEvent.activeChatId != null && shouldDeferCompletionForCloudBuild(stateBeforeEvent.activeProject)
         val mayAutoVerifyManagedPlan = belongsToActiveSession && event is RuntimeEvent.SessionFailed &&
             event.reason.endsWith("(ORQEN_MANAGED_PLAN_INCOMPLETE)") &&
-            cloudStore.buildOnlyEnabled && !stateBeforeEvent.githubLogin.isNullOrBlank() &&
+            cloudStore.buildOnlyEnabledFor(stateBeforeEvent.activeProject?.id) && !stateBeforeEvent.githubLogin.isNullOrBlank() &&
             // The durable journal supplies actual edit evidence; this turn may have
             // resumed with no fresh writes or used a short "continue" request.
             stateBeforeEvent.activeProject?.let { cloudStore.loadRepository(it.id) != null } == true

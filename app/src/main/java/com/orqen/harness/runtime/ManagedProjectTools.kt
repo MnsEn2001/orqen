@@ -16,7 +16,10 @@ import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import org.json.JSONObject
 
 /** Managed tools use bounded file operations and a fixed non-executing syntax checker. */
+internal const val MANAGED_PROGRESS_NOTE = ".ai/PROGRESS.md"
 internal const val MANAGED_EXACT_SOURCE_BYTES = 512 * 1024
+internal const val MANAGED_PROTECTED_LAYOUT_DENIED =
+    "Managed moves and directory creation do not modify protected dot paths. Nothing moved; leave the layout step blocked if it requires them."
 
 /** Fixed, safe-to-display tool errors. Never include the document, user excerpts or filesystem paths. */
 internal class ManagedExactEditFailure(message: String) : IllegalArgumentException(message)
@@ -25,6 +28,7 @@ internal class ManagedProjectTools(
     workspace: Path,
     projectBase: Path = workspace,
     indexStorage: Path? = null,
+    workspaceMutation: ManagedWorkspaceMutation = ManagedWorkspaceNative,
     private val syntaxCheck: (ManagedSyntaxPlan, ByteArray) -> String = { _, _ -> "Syntax checker unavailable." },
 ) {
     private var scopedSyntaxBinding: (() -> Boolean)? = null
@@ -32,6 +36,7 @@ internal class ManagedProjectTools(
 
     private val root = workspace.toRealPath()
     private val base = projectBase.toRealPath().also { require(root.startsWith(it)) }
+    private val layout = ManagedWorkspaceMoves(root, ::valid, workspaceMutation)
     private val sourceIndex = ManagedSourceIndex(indexStorage?.let { PersistentSourceIndex(it, root.toString()) })
     private fun label(path: Path): String = (if (path.startsWith(root)) root else base).relativize(path).toString()
     data class Action(
@@ -46,6 +51,8 @@ internal class ManagedProjectTools(
         var fileEffect: CheckpointFileEffect? = null
         var rememberProjectEdit: Boolean = false
         var sourcePath: String? = null
+        var layoutReceipt: ManagedLayoutReceipt? = null
+        var guardedPerform: ((() -> Boolean) -> String)? = null
     }
 
     private fun valid(path: String): Boolean = path.length <= 350 &&
@@ -70,9 +77,17 @@ internal class ManagedProjectTools(
         }
     }
 
-    private fun resolve(path: String, readOnly: Boolean = false): Path {
+    private fun resolve(path: String, readOnly: Boolean = false, allowProgressNote: Boolean = false): Path {
         if (path == ".") return root
-        require(if (readOnly) readablePath(path) else valid(path)) { "The requested path is outside allowed source files." }
+        require(if (readOnly) readablePath(path) else valid(path) || allowProgressNote && path == MANAGED_PROGRESS_NOTE) {
+            "The requested path is outside allowed source files. Only .ai/PROGRESS.md is writable among hidden paths."
+        }
+        if (!readOnly && allowProgressNote && path == MANAGED_PROGRESS_NOTE && root != base) {
+            require(Files.exists(root.resolve(".ai"), NOFOLLOW_LINKS) ||
+                !Files.exists(base.resolve(".ai"), NOFOLLOW_LINKS)) {
+                "Create or update the progress note from the repository root; a subfolder must not shadow the inherited import area."
+            }
+        }
         fun under(start: Path): Path {
             var current = start
             for (part in path.split('/')) {
@@ -107,7 +122,7 @@ internal class ManagedProjectTools(
 
     /** Publish a complete sibling file; the checkpoint is settled only after checking visible bytes. */
     private fun persistText(path: String, expectedBefore: ByteArray?, content: ByteArray, limit: Int = MAX_FILE) {
-        val target = resolve(path)
+        val target = resolve(path, allowProgressNote = true)
         Files.createDirectories(target.parent)
         val temporary = Files.createTempFile(target.parent, ".orqen-pending-", null)
         try {
@@ -116,7 +131,7 @@ internal class ManagedProjectTools(
                 while (buffer.hasRemaining()) channel.write(buffer)
                 channel.force(true)
             }
-            val fresh = resolve(path)
+            val fresh = resolve(path, allowProgressNote = true)
             require(target == fresh)
             if (expectedBefore == null) {
                 // Hard linking publishes fully written bytes atomically and cannot clobber
@@ -136,22 +151,24 @@ internal class ManagedProjectTools(
                 Files.getFileAttributeView(fresh, PosixFileAttributeView::class.java, NOFOLLOW_LINKS)?.let {
                     Files.setPosixFilePermissions(temporary, it.readAttributes().permissions())
                 }
-                require(bytes(resolve(path), limit).contentEquals(expectedBefore)) { "The file changed after approval." }
+                require(bytes(resolve(path, allowProgressNote = true), limit).contentEquals(expectedBefore)) { "The file changed after approval." }
                 Files.move(temporary, fresh, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
             }
-            check(bytes(resolve(path), limit).contentEquals(content)) { "Could not verify saved file." }
+            check(bytes(resolve(path, allowProgressNote = true), limit).contentEquals(content)) { "Could not verify saved file." }
         } finally {
             Files.deleteIfExists(temporary)
         }
     }
 
-    private fun readProjectFile(path: String, startLine: Int?, endLine: Int?): String {
+    private fun readProjectFile(path: String, startLine: Int?, endLine: Int?, indexRead: Boolean = false): String {
         val target = resolve(path, readOnly = true)
         val attributes = Files.readAttributes(target, java.nio.file.attribute.BasicFileAttributes::class.java, NOFOLLOW_LINKS)
         require(attributes.isRegularFile && !attributes.isSymbolicLink) { "The requested path is not a regular file." }
         val size = attributes.size()
-        fun metadata(kind: String, note: String) = JSONObject()
-            .put("path", path).put("size_bytes", size).put("kind", kind).put("note", note).toString()
+        fun metadata(kind: String, note: String): String {
+            require(!indexRead) { "Not searchable text." }
+            return JSONObject().put("path", path).put("size_bytes", size).put("kind", kind).put("note", note).toString()
+        }
         if (path.substringAfterLast('.', "").lowercase() in BINARY_EXTENSIONS) {
             return metadata("binary", "Binary contents are not sent to the model.")
         }
@@ -288,11 +305,16 @@ internal class ManagedProjectTools(
         val results = org.json.JSONArray()
         var examined = 0
         var skipped = 0
+        var searched = 0
         var limited = false
         var scannedBytes = 0L
         fun inspect(file: Path) {
             val relative = label(file)
-            if (relative.substringAfterLast('.', "").lowercase() !in ManagedSourceIndex.EXTENSIONS) return
+            val extension = relative.substringAfterLast('.', "").lowercase()
+            if (extension !in ManagedSourceIndex.EXTENSIONS && (mode != "search_code" || extension !in ManagedSourceIndex.TEXT_SEARCH_EXTENSIONS)) {
+                if (file == root) skipped++
+                return
+            }
             val safe = try {
                 val target = resolve(relative, readOnly = true)
                 val size = Files.size(target)
@@ -301,18 +323,23 @@ internal class ManagedProjectTools(
                     null
                 } else {
                     scannedBytes += size
-                    readProjectFile(relative, null, null)
+                    readProjectFile(relative, null, null, indexRead = true)
                 }
             } catch (_: java.io.IOException) { null }
               catch (_: IllegalArgumentException) { null }
               catch (_: SecurityException) { null }
-            if (safe == null || safe.startsWith("{\"path\":") &&
-                runCatching { JSONObject(safe).optString("kind") in setOf("binary", "large") }.getOrDefault(false)
-            ) skipped++ else sourceIndex.append(relative, safe, mode, query, results)
+            if (safe == null) skipped++ else {
+                searched++
+                sourceIndex.append(relative, safe, mode, query, results)
+            }
         }
         if (Files.isRegularFile(root, NOFOLLOW_LINKS)) inspect(root)
         else {
-            require(mode != "get_file_outline" && Files.isDirectory(root, NOFOLLOW_LINKS))
+            if (mode == "get_file_outline" || !Files.isDirectory(root, NOFOLLOW_LINKS)) {
+                return JSONObject().put("results", results).put("status", "unavailable")
+                    .put("partial", true).put("skipped_unavailable", 1)
+                    .put("note", "Requested search target is unavailable or not a suitable source file.").toString()
+            }
             Files.walkFileTree(root, setOf(), 20, object : java.nio.file.SimpleFileVisitor<Path>() {
                 override fun preVisitDirectory(dir: Path, attrs: java.nio.file.attribute.BasicFileAttributes): java.nio.file.FileVisitResult =
                     if (dir != root && !readablePath(label(dir))) java.nio.file.FileVisitResult.SKIP_SUBTREE
@@ -333,8 +360,15 @@ internal class ManagedProjectTools(
                 }
             })
         }
-        return JSONObject().put("results", results).put("partial", limited || skipped > 0 || results.length() >= ManagedSourceIndex.LIMIT)
-            .put("skipped_unavailable", skipped).put("note", "Advisory matches; use read_file for exact source. Narrow path if results are partial.").toString()
+        val partial = limited || skipped > 0 || results.length() >= ManagedSourceIndex.LIMIT
+        return JSONObject().put("results", results).put("partial", partial)
+            .put("status", when {
+                partial && searched == 0 -> "unavailable"
+                partial -> "partial"
+                else -> "complete"
+            })
+            .put("searched_files", searched).put("skipped_unavailable", skipped)
+            .put("note", "Only complete scans can establish no matches within the requested supported source scope.").toString()
     }
 
     private fun readLineArgument(args: JSONObject, key: String): Int? {
@@ -348,7 +382,13 @@ internal class ManagedProjectTools(
     fun prepare(name: String, args: JSONObject): Action {
         val path = args.getString("path")
         val readOnly = name in setOf("list_files", "inspect_project", "read_file", "read_zip") || name in ManagedSourceIndex.TOOLS
-        val target = resolve(path, readOnly)
+        val progressNoteEdit = path == MANAGED_PROGRESS_NOTE && name in setOf("write_file", "edit_file")
+        if (name in MANAGED_LAYOUT_TOOLS) {
+            val source = if (name == MANAGED_MOVE_PATH) args.optString("source") else ""
+            if (listOf(path, source).any { candidate -> candidate != "." && candidate.split('/').any { it.startsWith('.') } })
+                throw ManagedExactEditFailure(MANAGED_PROTECTED_LAYOUT_DENIED)
+        }
+        val target = resolve(path, readOnly, allowProgressNote = progressNoteEdit)
         val reason = args.optString("reason").trim().take(180)
         fun read(block: () -> String) = Action(name, path, PermissionCategory.FILE_READ, reason, false, block)
         return when (name) {
@@ -423,6 +463,8 @@ internal class ManagedProjectTools(
                     Action(name, path, PermissionCategory.FILE_READ, "Parse strict JSON without executing code.", false) {
                         ScopedJsonSyntax.check(root, path, bound)
                     }
+                } else if (path.substringAfterLast('.', "").lowercase() in setOf("yaml", "yml")) {
+                    read { ManagedYamlSyntax.check(bytes(resolve(path, readOnly = true))) }
                 } else if (ManagedSyntaxPlan.isGodotPath(path)) {
                     Action(name, path, PermissionCategory.FILE_READ, "Check Godot verification capability.", false) {
                         require(Files.isRegularFile(resolve(path), NOFOLLOW_LINKS))
@@ -437,6 +479,34 @@ internal class ManagedProjectTools(
                     val plan = ManagedSyntaxPlan.forPath(path)
                     Action(name, path, PermissionCategory.FILE_READ, "Parse this file without running it.", false) {
                         syntaxCheck(plan, bytes(resolve(path)))
+                    }
+                }
+            }
+            MANAGED_MOVE_PATH, MANAGED_CREATE_DIRECTORY -> {
+                val moving = name == MANAGED_MOVE_PATH
+                val fields = if (moving) setOf("source", "path", "reason") else setOf("path", "reason")
+                require(args.keys().asSequence().toSet() == fields && reason.isNotBlank())
+                val source = if (moving) args.getString("source") else null
+                val plan = layout.plan(source, path)
+                // Lower modes review the exact source and destination. The dispatcher may
+                // admit the same confined operation under a live, explicit maximum grant.
+                val approvalReason = if (moving) "Move one project ${if (plan.before.directory) "folder" else "file"} without overwriting: $reason"
+                    else reason
+                Action(name, path, PermissionCategory.FILE_WRITE, approvalReason, alwaysAsk = moving) {
+                    error("Workspace layout operations require a live project guard.")
+                }.apply {
+                    sourcePath = source
+                    changesBytesOnSuccess = true
+                    fileEffect = CheckpointFileEffect(path, "missing", plan.before.sha256)
+                    guardedPerform = { checkBound ->
+                        val evidence = layout.publish(plan, checkBound)
+                        if (source != null) layoutReceipt = ManagedLayoutReceipt(source, path, evidence.sha256)
+                        JSONObject().put("status", "verified").put("operation", name)
+                            .put("destination", path).put("kind", if (evidence.directory) "directory" else "file")
+                            .put("verified_entries", evidence.entries).put("verified_bytes", evidence.bytes)
+                            .put("sha256", evidence.sha256).apply {
+                                if (source != null) put("source", source).put("source_absent", true)
+                            }.put("note", "Local file layout verified; no build, tests or Git command ran.").toString()
                     }
                 }
             }
@@ -468,13 +538,14 @@ internal class ManagedProjectTools(
                 require(target != root)
                 val content = args.getString("content").encodeToByteArray()
                 require(content.size <= MAX_FILE && content.none { it == 0.toByte() })
+                if (progressNoteEdit) requireSafeProgressNote(content)
                 val existed = Files.exists(target, NOFOLLOW_LINKS)
                 val before = if (existed) bytes(target) else null
                 val destructive = before != null && ManagedEditRisk.requiresApproval(path, before, content)
                 require(!destructive || reason.isNotBlank()) { "Explain why this file must be replaced." }
                 Action(name, path, if (destructive) PermissionCategory.FILE_DELETE else PermissionCategory.FILE_WRITE,
                     reason, destructive) action@{
-                    val fresh = resolve(path)
+                    val fresh = resolve(path, allowProgressNote = progressNoteEdit)
                     require(Files.exists(fresh, NOFOLLOW_LINKS) == existed)
                     require(before == null || bytes(fresh).contentEquals(before)) { "The file changed after approval." }
                     if (before != null && content.contentEquals(before)) return@action "File already has the requested contents."
@@ -509,12 +580,13 @@ internal class ManagedProjectTools(
                 val output = text.replaceRange(index, index + oldText.length, newText).encodeToByteArray()
                 if (output.size > limit || output.any { it == 0.toByte() })
                     throw ManagedExactEditFailure("The result would exceed the ${limit / 1024} KiB edit limit or contain binary data.")
+                if (progressNoteEdit) requireSafeProgressNote(output)
                 val destructive = ManagedEditRisk.requiresApproval(path, before, output)
                 val scopedExactEdit = oldText.length < text.length && ManagedEditRisk.canRememberExactEdit(path, before, output)
                 if (destructive && reason.isBlank()) throw ManagedExactEditFailure("Include a reason for this substantial edit; use a smaller exact edit if possible.")
                 Action(name, path, if (destructive && !scopedExactEdit) PermissionCategory.FILE_DELETE else PermissionCategory.FILE_WRITE,
                     reason, destructive) action@{
-                    val fresh = resolve(path)
+                    val fresh = resolve(path, allowProgressNote = progressNoteEdit)
                     if (!bytes(fresh, limit).contentEquals(before))
                         throw ManagedExactEditFailure("The file changed after approval. Read the updated lines before trying again.")
                     if (output.contentEquals(before)) return@action "No change: the replacement matches the existing text."
@@ -549,10 +621,27 @@ internal class ManagedProjectTools(
     private fun editLimit(path: String): Int =
         if (ManagedEditRisk.canUseWorkspaceRecovery(path)) MANAGED_EXACT_SOURCE_BYTES else MAX_FILE
 
+    private fun requireSafeProgressNote(content: ByteArray) {
+        val text = content.decodeToString(throwOnInvalidSequence = true)
+        require(!SENSITIVE_VALUE.containsMatchIn(text) && !KNOWN_TOKEN.containsMatchIn(text)) {
+            "Progress notes must not contain credentials."
+        }
+    }
+
     fun fingerprintPath(path: String): String {
-        val target = resolve(path)
+        val target = resolve(path, allowProgressNote = true)
         return fingerprint(if (Files.exists(target, NOFOLLOW_LINKS)) bytes(target, editLimit(path)) else null)
     }
+
+    fun layoutFingerprint(path: String): String {
+        val target = resolve(path)
+        if (Files.notExists(target, NOFOLLOW_LINKS)) return "missing"
+        return layout.evidence(path).sha256
+    }
+
+    fun matchesLayoutReceipt(receipt: ManagedLayoutReceipt): Boolean =
+        Files.notExists(resolve(receipt.source), NOFOLLOW_LINKS) &&
+            layoutFingerprint(receipt.destination) == receipt.sha256
 
     private fun fingerprint(data: ByteArray?): String = data?.let {
         java.security.MessageDigest.getInstance("SHA-256").digest(it)

@@ -60,16 +60,23 @@ class ProjectMcpSessionTest {
         assertNull(open(first.id, root(first.id), agent))
     }
 
-    @Test fun explicitMaximumIncludesEnabledCompatibleMcpAndRevocationRemovesImplicitGrant() = runBlocking {
+    @Test fun maximumDoesNotGrantAnotherProjectsMcpAndRevocationStillApplies() = runBlocking {
         fixture()
         val settings = com.orqen.harness.data.AgentSettingsStore(AppPreferences(app))
         settings.setProjectPermissionMode(first.id, PermissionMode.FULL_ACCESS)
+        settings.setProjectPermissionMode(second.id, PermissionMode.FULL_ACCESS)
+        assertNull(open(first.id, root(first.id), agent))
+        val grants = ProjectMcpGrants(app, registry)
+        assertTrue(grants.save(server, setOf(first.id)))
         val scoped = requireNotNull(open(first.id, root(first.id), agent))
         assertTrue(scoped.discover(JSONObject()).wire().contains("lookup"))
         assertNull(open(second.id, root(second.id), agent))
         settings.setProjectPermissionMode(first.id, PermissionMode.CONFIRM_RISKY)
+        assertTrue(scoped.discover(JSONObject()).wire().contains("lookup"))
+        assertTrue(grants.save(server, setOf(second.id)))
         assertFalse(scoped.discover(JSONObject()).wire().contains("lookup"))
         assertNull(open(first.id, root(first.id), agent))
+        assertNotNull(open(second.id, root(second.id), agent))
     }
 
     @Test fun changedEndpointCannotInheritAnEarlierProjectGrant() {

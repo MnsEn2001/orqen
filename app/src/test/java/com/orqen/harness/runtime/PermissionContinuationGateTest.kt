@@ -59,6 +59,26 @@ class PermissionContinuationGateTest {
     }
 
     @Test
+    fun terminalApprovalCannotCrossProjectOrWorkspaceRoot() {
+        val selected = PermissionContinuationGate.Context("project", "project/chat:app")
+        val terminal = PermissionRequest(PermissionCategory.TERMINAL_COMMAND, "project", "echo test")
+        for (other in listOf(selected.copy(chatKey = "project/chat:other"), selected.copy(projectId = "another"))) {
+            var visible = selected
+            var ran = false
+            var deferred: (() -> Unit)? = null
+            assertFalse(gate.mayProceed(selected, terminal,
+                { PermissionDecision.Ask(PermissionReason.MODE_CONFIRM_ALL) },
+                { visible }, { _, proceed -> deferred = proceed }, { ran = true }))
+            val approve = checkNotNull(deferred)
+            visible = other
+            approve()
+            visible = selected
+            approve()
+            assertFalse(ran)
+        }
+    }
+
+    @Test
     fun globalSettingsToolInstallsAskAndResumeWithoutAnActiveProject() {
         val settings = PermissionContinuationGate.Context(projectId = "", chatKey = "")
         for (stack in listOf("ANDROID", "CPP", "PHP")) {

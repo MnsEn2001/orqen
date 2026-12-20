@@ -75,7 +75,9 @@ object WorkflowTriggerInspector {
      */
     fun findExistingAutoBuildWorkflow(root: File): WorkflowTriggerInfo? {
         val workflowsDir = File(root, ".github/workflows")
-        if (!workflowsDir.isDirectory) return null
+        if (!workflowsDir.isDirectory ||
+            runCatching { workflowsDir.canonicalFile != File(root.canonicalFile, ".github/workflows") }
+                .getOrDefault(true)) return null
         val files = workflowsDir.listFiles { file ->
             file.isFile && (file.name.endsWith(".yml", ignoreCase = true) || file.name.endsWith(".yaml", ignoreCase = true))
         }?.sortedBy { it.name }.orEmpty()
@@ -91,8 +93,9 @@ object WorkflowTriggerInspector {
         }
 
         for (file in prioritized) {
-            val content = runCatching { file.readText() }.getOrNull() ?: continue
             val path = ".github/workflows/${file.name}"
+            if (!safeWorkflowFile(root, path, file)) continue
+            val content = runCatching { file.readText() }.getOrNull() ?: continue
             if (path in DEFAULT_PATHS || looksLikeAndroidApkWorkflow(content)) {
                 return parseYaml(path, content)
             }
@@ -106,8 +109,12 @@ object WorkflowTriggerInspector {
      */
     fun inspect(root: File, fallbackPath: String = AndroidWorkflowTemplate.WORKFLOW_PATH): WorkflowTriggerInfo {
         findExistingAutoBuildWorkflow(root)?.let { return it }
+        return inspectExact(root, fallbackPath)
+    }
+
+    fun inspectExact(root: File, fallbackPath: String): WorkflowTriggerInfo {
         val file = File(root, fallbackPath)
-        if (!file.isFile) {
+        if (!safeWorkflowFile(root, fallbackPath, file)) {
             return WorkflowTriggerInfo(
                 workflowPath = fallbackPath,
                 hasPushTrigger = false,
@@ -124,6 +131,11 @@ object WorkflowTriggerInspector {
             )
         return parseYaml(fallbackPath, content)
     }
+
+    private fun safeWorkflowFile(root: File, path: String, file: File): Boolean =
+        Regex("""[.]github/workflows/[A-Za-z0-9_.-]+[.]ya?ml""", RegexOption.IGNORE_CASE).matches(path) &&
+            file.isFile && file.length() in 1L..262144L &&
+            runCatching { file.canonicalFile == File(root.canonicalFile, path) }.getOrDefault(false)
 
     fun parseYaml(workflowPath: String, yaml: String): WorkflowTriggerInfo {
         val lines = yaml.lines()

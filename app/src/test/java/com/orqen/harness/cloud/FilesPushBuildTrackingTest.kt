@@ -34,6 +34,16 @@ class FilesPushBuildTrackingTest {
         assertNull(observed.runId)
     }
 
+    @Test fun observerCannotAdoptAnotherProjectBranchWorkflowOrCommit() {
+        val repo = requireNotNull(FilesPushBuildTracking.repository("project-1", null, target, head, remote, head))
+        assertTrue(FilesPushBuildTracking.sameBuild(repo, repo.copy(fullName = repo.fullName.uppercase())))
+        assertFalse(FilesPushBuildTracking.sameBuild(repo, repo.copy(projectId = "project-2")))
+        assertFalse(FilesPushBuildTracking.sameBuild(repo, repo.copy(defaultBranch = "release")))
+        assertFalse(FilesPushBuildTracking.sameBuild(repo, repo.copy(workflowFile = ".github/workflows/other.yml")))
+        assertFalse(FilesPushBuildTracking.sameBuild(repo, repo.copy(lastPushedSha = "b".repeat(40))))
+        assertFalse(FilesPushBuildTracking.sameBuild(repo, repo.copy(lastPushedSha = null)))
+    }
+
     @Test fun repeatedPushKeepsExistingRunAndNewShaClearsOldArtifact() {
         val repository = requireNotNull(FilesPushBuildTracking.repository("project-1", null, target, head, remote, head))
         val watched = FilesPushBuildTracking.begin(repository, null)
